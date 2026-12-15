@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.9.8
+//@version 0.9.9
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.9.8
+//@display-name 퍼즐온리 블라스트 0.9.9
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.9.8)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.9.9)
  *
  * - 총 36종의 귀여운 전신 몬스터 (일반 27종[제트버드 W.61+ 일반 등장] + 보스 9종 · W.10~70 고정 보스전 배치) · 총 70웨이브 클리어 완결!
  * - 항상 5색 동적 보드: 장착 스킬 속성 + 현재 필드 적 약점 + 랜덤 속성으로 매 웨이브 5종 재배치 (웨이브 클리어 시 WAVE CLEAR 연출 + 부스터/스킬 아이템 유지)
@@ -71,6 +71,7 @@
       soundOn: true,
       seenMonsters: [],
       seenGimmicks: [],
+      basicTutorialSeen: false,
       activeRun: null,
     };
   }
@@ -121,6 +122,7 @@
       }
       if (!Array.isArray(merged.seenMonsters)) merged.seenMonsters = [];
       if (!Array.isArray(merged.seenGimmicks)) merged.seenGimmicks = [];
+      if (typeof merged.basicTutorialSeen !== 'boolean') merged.basicTutorialSeen = false;
       if (merged.activeRun && (!Array.isArray(merged.activeRun.grid) || !Array.isArray(merged.activeRun.monsters))) {
         merged.activeRun = null;
       }
@@ -867,7 +869,7 @@
   function createMonsterInstance(base, waveNum, isBoss, countInWave, slotIndex) {
     const tier = Math.floor((waveNum - 1) / 5);
     const scaleFactor = countInWave >= 4 ? 0.62 : countInWave === 3 ? 0.7 : countInWave === 2 ? 0.88 : 1.15;
-    // v0.9.8: 초반(W.1~10) 텐션은 유지하고 W.11+ HP 성장 기울기를 완만하게 조정해 각 구간 종결 풀강 기준 약 40%대 클리어율 달성
+    // v0.9.9: 초반(W.1~10) 텐션은 유지하고 W.11+ HP 성장 기울기를 완만하게 조정해 각 구간 종결 풀강 기준 약 40%대 클리어율 달성
     const effWaveHp = waveNum <= 10 ? waveNum * 2.35 : 10 * 2.35 + (waveNum - 10) * 0.68;
     const effBossTier = tier <= 1 ? tier * 16 : 16 + (tier - 1) * 4.7;
     const maxHp = isBoss
@@ -4646,6 +4648,7 @@
       }
       .mp-modal.show { display: flex; }
       #mp-unlock-modal { z-index: 35; }
+      #mp-basic-tut-modal { z-index: 38; }
       .mp-card.victory {
         border-color: #fde047;
         box-shadow: 0 0 34px rgba(253, 224, 71, 0.48), 0 18px 40px rgba(0,0,0,0.65);
@@ -4658,11 +4661,11 @@
       }
       .mp-start.show { display: flex; }
       .mp-start-inner { width: 100%; max-width: 330px; text-align: center; }
-      .mp-start-mons { display: flex; justify-content: center; align-items: flex-end; gap: 2px; height: 92px; margin-bottom: 4px; }
-      .mp-start-mons img { width: 64px; height: 64px; object-fit: contain; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.4)); animation: mpStartBob 1.8s ease-in-out infinite; }
-      .mp-start-mons img.big { width: 88px; height: 88px; }
-      .mp-start-mons img:nth-child(2) { animation-delay: .3s; }
-      .mp-start-mons img:nth-child(3) { animation-delay: .6s; }
+      .mp-start-mons { display: flex; justify-content: center; align-items: flex-end; gap: 4px; height: 82px; margin-bottom: 6px; }
+      .mp-start-mons img { width: 62px; height: 62px; object-fit: contain; filter: drop-shadow(0 4px 4px rgba(0,0,0,0.4)); animation: mpStartBob 1.8s ease-in-out infinite; }
+      .mp-start-mons img:nth-child(2) { animation-delay: .22s; }
+      .mp-start-mons img:nth-child(3) { animation-delay: .44s; }
+      .mp-start-mons img:nth-child(4) { animation-delay: .66s; }
       @keyframes mpStartBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
       .mp-start-logo {
         font-size: 30px; font-weight: 900; line-height: 1.05; color: #fff6c2; letter-spacing: -0.5px;
@@ -5014,6 +5017,13 @@
               </div>
               <div class="mp-set-row">
                 <div>
+                  <strong>📖 기본 튜토리얼</strong>
+                  <small>게임의 기본 규칙과 조작법을 다시 확인</small>
+                </div>
+                <button class="mp-btn" id="mp-set-tut-btn">보기</button>
+              </div>
+              <div class="mp-set-row">
+                <div>
                   <strong>🗑️ 진행 상황 초기화</strong>
                   <small>코인·스킬·도감·랭킹·진행 중인 판을 모두 초기화</small>
                 </div>
@@ -5034,6 +5044,28 @@
               <div class="mp-modal-actions">
                 <button class="mp-btn" id="mp-unlock-shop">🛒 상점 바로가기</button>
                 <button class="mp-btn mp-btn-gold" id="mp-unlock-close">확인</button>
+              </div>
+            </div>
+          </div>
+
+
+          <!-- Basic Game Tutorial Popup Modal -->
+          <div class="mp-modal" id="mp-basic-tut-modal">
+            <div class="mp-card" style="max-width:372px;max-height:86%;overflow-y:auto;">
+              <div style="display:flex;justify-content:center;margin-bottom:4px;">
+                <span class="mp-gimmick-wave" style="background:rgba(255,216,77,0.2);border-color:rgba(255,216,77,0.55);color:#ffe78a;">🎮 기본 튜토리얼</span>
+              </div>
+              <h3>퍼즐온리 블라스트 가이드</h3>
+              <p style="font-size:11.5px;color:#fff6b3;font-weight:800;margin-bottom:6px;">블록을 터트려 원소 구체로 몬스터를 물리치고 WAVE 70 완주에 도전하세요!</p>
+              <div class="mp-tut-box">
+                <div class="mp-tut-row"><strong>🧩 블록 터트리기 &amp; 약점:</strong> 같은 색 블록 <b>2개 이상</b>을 터치해 터트리면 원소 구체가 날아가 적을 공격합니다. (1개당 피해 1 · <b>약점 속성은 ×2 피해!</b>)</div>
+                <div class="mp-tut-row"><strong>🎯 타겟 지정 &amp; 특수 아이템:</strong> 몬스터를 터치하면 공격 대상을 고정할 수 있습니다. 블록을 <b>5개(로켓) · 7개(폭탄) · 9개(무지개)</b> 이상 묶으면 아이템이 생성되며 웨이브가 넘어가도 유지됩니다!</div>
+                <div class="mp-tut-row"><strong>⚡ 스킬 블록 &amp; 상점:</strong> 게이지가 가득 차면 보드 위 블록 하나가 <b>스킬 블록</b>으로 변신합니다. 터치해 발동하고, 모은 코인으로 상점에서 최대 <b>4개 스킬</b>을 해금·장착·강화하세요!</div>
+                <div class="mp-tut-row"><strong>❤️ 체력 · 회복 · 5색 보드:</strong> 적의 턴이 0이 되면 반격하지만, 처치하면 해당 적의 공격력만큼 체력을 회복합니다. 보드는 매 웨이브 <b>장착 스킬 속성 + 적 약점</b>에 맞춰 5색으로 재배치됩니다!</div>
+                <div class="mp-tut-row"><strong>👑 보스전 &amp; 구간 기믹:</strong> 10웨이브마다 보스전이 열리며, 새로운 구간 기믹은 처음 만날 때 안내되고 <b>도감(📖)</b>에서 언제든 다시 볼 수 있어요!</div>
+              </div>
+              <div class="mp-modal-actions" style="margin-top:10px;">
+                <button class="mp-btn mp-btn-gold" id="mp-basic-tut-close">확인 · 탐험 준비 완료!</button>
               </div>
             </div>
           </div>
@@ -5285,6 +5317,23 @@
       document.getElementById('mp-unlock-modal').classList.remove('show');
       openShop();
     });
+    const openBasicTutorial = () => {
+      const m = document.getElementById('mp-basic-tut-modal');
+      if (m) m.classList.add('show');
+    };
+    document.getElementById('mp-set-tut-btn').addEventListener('click', () => {
+      settingsResetArmed = false;
+      document.getElementById('mp-settings-modal').classList.remove('show');
+      openBasicTutorial();
+    });
+    document.getElementById('mp-basic-tut-close').addEventListener('click', async () => {
+      document.getElementById('mp-basic-tut-modal').classList.remove('show');
+      if (!saveData.basicTutorialSeen) {
+        saveData.basicTutorialSeen = true;
+        await saveGameData(saveData);
+      }
+      flushPendingGimmickTutorial();
+    });
     document.getElementById('mp-gimmick-tut-close').addEventListener('click', () => {
       document.getElementById('mp-gimmick-modal').classList.remove('show');
       flushPendingGimmickTutorial();
@@ -5356,6 +5405,9 @@
       game.cb.onWaveSpawn([], 1);
       showStartScreen();
     }
+    if (!saveData.basicTutorialSeen) {
+      openBasicTutorial();
+    }
   }
 
   function showStartScreen() {
@@ -5364,7 +5416,7 @@
     if (game && (game.status === 'playing' || game.status === 'animating')) {
       game.persistActiveRun();
     }
-    for (const id of ['mp-codex-modal', 'mp-shop-modal', 'mp-lb-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal', 'mp-gimmick-modal']) {
+    for (const id of ['mp-codex-modal', 'mp-shop-modal', 'mp-lb-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal', 'mp-gimmick-modal', 'mp-basic-tut-modal']) {
       const m = document.getElementById(id);
       if (m) m.classList.remove('show');
     }
@@ -5380,18 +5432,12 @@
     const mons = document.getElementById('mp-start-mons');
     if (mons && !mons.dataset.ready) {
       mons.dataset.ready = '1';
-      const picks = ['salamander', 'peppergolem', 'squitling'];
+      const picks = ['salamander', 'orangerat', 'squitling', 'crewcrab'];
       const arts = picks.map((k) => {
         const m = [...NORMAL_MONSTERS, ...BOSS_MONSTERS].find((x) => x.key === k);
-        return m ? MONSTER_SPRITES[m.art] : null;
-      });
-      if (arts.every(Boolean)) {
-        mons.innerHTML = arts.map((src, i) => `<img src="${src}" class="${i === 1 ? 'big' : ''}" draggable="false" alt="" />`).join('');
-      } else {
-        const all = [...NORMAL_MONSTERS, ...BOSS_MONSTERS];
-        mons.innerHTML = [all[0], all[all.length - 1], all[2]].filter(Boolean)
-          .map((m, i) => `<img src="${MONSTER_SPRITES[m.art] || ''}" class="${i === 1 ? 'big' : ''}" draggable="false" alt="" />`).join('');
-      }
+        return m ? { src: MONSTER_SPRITES[m.art], name: m.name } : null;
+      }).filter(Boolean);
+      mons.innerHTML = arts.map((item) => `<img src="${item.src}" draggable="false" alt="${item.name}" title="${item.name}" />`).join('');
     }
     el.classList.add('show');
   }
@@ -6053,7 +6099,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.9.8 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.9.9 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
