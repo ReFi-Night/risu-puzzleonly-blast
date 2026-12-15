@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.9.6
+//@version 0.9.7
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.9.6
+//@display-name 퍼즐온리 블라스트 0.9.7
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.9.6)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.9.7)
  *
  * - 총 36종의 귀여운 전신 몬스터 (일반 27종[제트버드 W.61+ 일반 등장] + 보스 9종 · W.10~70 고정 보스전 배치) · 총 70웨이브 클리어 완결!
  * - 항상 5색 동적 보드: 장착 스킬 속성 + 현재 필드 적 약점 + 랜덤 속성으로 매 웨이브 5종 재배치 (웨이브 클리어 시 WAVE CLEAR 연출 + 부스터/스킬 아이템 유지)
@@ -597,7 +597,7 @@
       element: 5,
       unlockType: 'reach',
       unlockWave: 51,
-      desc: '거대한 곡괭이를 내리찍어 주변 20칸을 대지진으로 붕괴시켜 🟫 땅 속성 피해를 주고, 그중 8곳에 🟫 땅 블록을 생성합니다.',
+      desc: '거대한 곡괭이 충격을 대각선 네 방향으로 날려 벽에 튕겨가며 정확히 30칸을 붕괴시켜 🟫 땅 속성 피해를 입힙니다.',
     },
     marine_screw: {
       id: 'marine_screw',
@@ -611,7 +611,7 @@
       element: 3,
       unlockType: 'reach',
       unlockWave: 61,
-      desc: '자기 칸과 양옆 세로줄 3줄 전체를 거센 소용돌이로 휩쓸어 💧 물 속성 피해를 입힙니다.',
+      desc: '거대한 소용돌이로 자기 주변 35칸을 통째로 휩쓸어 파괴하고 💧 물 속성 피해를 입힙니다.',
     },
     pirate_sword: {
       id: 'pirate_sword',
@@ -625,7 +625,7 @@
       element: 4,
       unlockType: 'reach',
       unlockWave: 61,
-      desc: '자기 칸과 위아래 가로줄 3줄 전체를 해적의 대검으로 베어 🌙 어둠 속성 피해를 입힙니다.',
+      desc: '자기 칸과 위아래 가로줄 3줄 전체를 해적의 대검으로 베어 🌙 어둠 속성 피해를 주고 용사의 체력을 +15 회복합니다.',
     },
   };
 
@@ -867,7 +867,7 @@
   function createMonsterInstance(base, waveNum, isBoss, countInWave, slotIndex) {
     const tier = Math.floor((waveNum - 1) / 5);
     const scaleFactor = countInWave >= 4 ? 0.62 : countInWave === 3 ? 0.7 : countInWave === 2 ? 0.88 : 1.15;
-    // v0.9.6: 초반(W.1~10) 텐션은 유지하고 W.11+ HP 성장 기울기를 완만하게 조정해 각 구간 종결 풀강 기준 약 40%대 클리어율 달성
+    // v0.9.7: 초반(W.1~10) 텐션은 유지하고 W.11+ HP 성장 기울기를 완만하게 조정해 각 구간 종결 풀강 기준 약 40%대 클리어율 달성
     const effWaveHp = waveNum <= 10 ? waveNum * 2.35 : 10 * 2.35 + (waveNum - 10) * 0.68;
     const effBossTier = tier <= 1 ? tier * 16 : 16 + (tier - 1) * 4.7;
     const maxHp = isBoss
@@ -2744,11 +2744,76 @@
         for (let row = 0; row < GRID_SIZE; row++) addCrossSpot(row, c2);
         this.addScore(640);
       } else if (sid === 'heavy_dynamite') {
-        // 헤비 픽스액스: 거대한 곡괭이 대지진으로 주변 20칸 붕괴(🟫 땅 속성 피해) 후 그중 8곳에 땅 블록(color 5) 생성
+        // 헤비 픽스액스: 대각선 4방향으로 발사, 벽에 튕겨가며 정확히 30칸 파괴 · 🟫 땅 속성 피해
         this.sound.playFireball();
         this.screenShake = 0.4;
-        this.spawnPopup(c + 0.5, r + 0.5, '⛏️ 헤비 픽스액스!! (20칸 + 땅 8칸)', '#e5b887', 1.38);
-        this.spawnShockwave(c + 0.5, r + 0.5, 4.0, '#b45309');
+        this.spawnPopup(c + 0.5, r + 0.5, '⛏️ 헤비 픽스액스!! (30칸 반사)', '#e5b887', 1.38);
+        this.spawnShockwave(c + 0.5, r + 0.5, 3.4, '#b45309');
+        const dirs = [[-1, -1], [-1, 1], [1, 1], [1, -1]];
+        const rays = dirs.map(([dr, dc]) => ({ cr: r, cc: c, dr, dc }));
+        const visited = new Set([`${r},${c}`]);
+        const targets = [];
+        let safety = 0;
+        while (targets.length < 30 && safety < 400) {
+          safety++;
+          let progressed = false;
+          for (const ray of rays) {
+            if (targets.length >= 30) break;
+            const prevR = ray.cr, prevC = ray.cc;
+            let nr = ray.cr + ray.dr;
+            let nc = ray.cc + ray.dc;
+            let bouncedR = false, bouncedC = false;
+            if (nr < 0 || nr >= GRID_SIZE) { ray.dr = -ray.dr; nr = ray.cr + ray.dr; bouncedR = true; }
+            if (nc < 0 || nc >= GRID_SIZE) { ray.dc = -ray.dc; nc = ray.cc + ray.dc; bouncedC = true; }
+            if ((bouncedR && bouncedC) || visited.has(`${nr},${nc}`)) {
+              const alts = [
+                [ray.cr + ray.dr, ray.cc],
+                [ray.cr, ray.cc + ray.dc],
+                [ray.cr - ray.dr, ray.cc],
+                [ray.cr, ray.cc - ray.dc],
+              ];
+              let found = false;
+              for (const [ar, ac] of alts) {
+                if (ar >= 0 && ar < GRID_SIZE && ac >= 0 && ac < GRID_SIZE && !visited.has(`${ar},${ac}`)) {
+                  nr = ar; nc = ac; found = true; break;
+                }
+              }
+              if (!found) {
+                let bestDist = 1e9, bestPt = null;
+                for (let rr = 0; rr < GRID_SIZE; rr++) {
+                  for (let cc = 0; cc < GRID_SIZE; cc++) {
+                    if (!visited.has(`${rr},${cc}`)) {
+                      const d = Math.abs(rr - ray.cr) + Math.abs(cc - ray.cc);
+                      if (d < bestDist) { bestDist = d; bestPt = [rr, cc]; }
+                    }
+                  }
+                }
+                if (bestPt) { nr = bestPt[0]; nc = bestPt[1]; }
+              }
+            }
+            ray.cr = nr;
+            ray.cc = nc;
+            this.spawnBeam(prevC, prevR, nc, nr, (bouncedR || bouncedC) ? '#e5b887' : '#b45309');
+            const k = `${nr},${nc}`;
+            if (!visited.has(k)) {
+              visited.add(k);
+              targets.push({ rr: nr, cc: nc });
+              progressed = true;
+            }
+          }
+          if (!progressed && safety > 64) break;
+        }
+        for (const p of targets) {
+          this.blastCell(p.rr, p.cc, chainQueue, true);
+        }
+        this.addScore(660);
+      } else if (sid === 'marine_screw') {
+        // 마린 스크류: 자기 주변 35칸 거대한 소용돌이로 파괴 · 💧 물 속성 피해
+        this.sound.playFireball();
+        this.sound.playSlash();
+        this.screenShake = 0.42;
+        this.spawnPopup(c + 0.5, r + 0.5, '⚓️ 마린 스크류!! (주변 35칸 물)', '#96d4ff', 1.38);
+        this.spawnShockwave(c + 0.5, r + 0.5, 4.9, '#0ea5e9');
         const cands = [];
         for (let rr = 0; rr < GRID_SIZE; rr++) {
           for (let cc = 0; cc < GRID_SIZE; cc++) {
@@ -2758,51 +2823,16 @@
           }
         }
         cands.sort((a, b) => a.d2 - b.d2);
-        const picks = cands.slice(0, 20);
-        for (const p of picks) {
+        for (const p of cands.slice(0, 35)) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        for (let i = picks.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [picks[i], picks[j]] = [picks[j], picks[i]];
-        }
-        let filled = 0;
-        for (const p of picks) {
-          if (filled >= 8) break;
-          const cur = this.grid[p.rr][p.cc];
-          if (!cur) {
-            this.grid[p.rr][p.cc] = makeCell(5, { vx: p.cc, vy: p.rr, scale: 1.35 });
-            filled++;
-          } else if (cur.kind === 'block' && !cur.booster) {
-            cur.color = 5;
-            cur.scale = 1.35;
-            filled++;
-          }
-        }
-        this.addScore(640);
-      } else if (sid === 'marine_screw') {
-        // 마린 스크류: 자기 칸 + 양옆 세로줄 3줄 전체 파괴(💧 물 속성 피해)
-        this.sound.playFireball();
-        this.sound.playSlash();
-        this.screenShake = 0.36;
-        this.spawnPopup(c + 0.5, r + 0.5, '⚓️ 마린 스크류!! (물 3열)', '#96d4ff', 1.36);
-        this.spawnShockwave(c + 0.5, r + 0.5, 3.2, '#0ea5e9');
-        const cols = [c - 1, c, c + 1].filter((col) => col >= 0 && col < GRID_SIZE);
-        for (const col of cols) {
-          this.spawnLineBeam(r, col, false, '#38bdf8');
-          for (let row = 0; row < GRID_SIZE; row++) {
-            if (!(row === r && col === c)) {
-              this.blastCell(row, col, chainQueue, true);
-            }
-          }
-        }
-        this.addScore(680);
+        this.addScore(720);
       } else if (sid === 'pirate_sword') {
-        // 파이럿 소드: 자기 칸 + 위아래 가로줄 3줄 전체 파괴(🌙 어둠 속성 피해)
+        // 파이럿 소드: 자기 칸 + 위아래 가로줄 3줄 전체 파괴(🌙 어둠 속성 피해) 후 용사 체력 +15 회복
         this.sound.playSlash();
         this.sound.playArcane();
         this.screenShake = 0.36;
-        this.spawnPopup(c + 0.5, r + 0.5, '🦞 파이럿 소드!! (어둠 3행)', '#ddb8ff', 1.36);
+        this.spawnPopup(c + 0.5, r + 0.5, '🦞 파이럿 소드!! (어둠 3행 · HP +15)', '#ddb8ff', 1.36);
         this.spawnShockwave(c + 0.5, r + 0.5, 3.2, '#7c3aed');
         const rows = [r - 1, r, r + 1].filter((row) => row >= 0 && row < GRID_SIZE);
         for (const row of rows) {
@@ -2813,6 +2843,7 @@
             }
           }
         }
+        this.healHero(15);
         this.addScore(680);
       } else if (sid === 'treasure_hunting') {
         // 트레져 헌팅: 보드 위 랜덤 27칸 파괴 + 🟫 땅 속성 피해
@@ -6023,7 +6054,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.9.6 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.9.7 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
