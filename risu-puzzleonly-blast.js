@@ -1,24 +1,24 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.9.4
+//@version 0.9.5
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.9.4
+//@display-name 퍼즐온리 블라스트 0.9.5
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.9.4)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.9.5)
  *
  * - 총 36종의 귀여운 전신 몬스터 (일반 27종[제트버드 W.61+ 일반 등장] + 보스 9종 · W.10~70 고정 보스전 배치) · 총 70웨이브 클리어 완결!
- * - 항상 5색 동적 보드: 장착 스킬 속성 + 현재 필드 적 약점 + 랜덤 속성으로 매 웨이브 5종 재배치 (웨이브 클리어 시 WAVE CLEAR 연출 + 보드 초기화)
+ * - 항상 5색 동적 보드: 장착 스킬 속성 + 현재 필드 적 약점 + 랜덤 속성으로 매 웨이브 5종 재배치 (웨이브 클리어 시 WAVE CLEAR 연출 + 부스터/스킬 아이템 유지)
  * - 스킬 도달 해금 완화(W.6~W.61 도달) & 해금된 스킬만 상점 노출 · 플라즈마 대쉬 4방향 반사 14칸 파괴
- * - 비기믹 방해(빙결·속박·일반 돌멩이) 전면 제거! 스테이지 공식 기믹 6종 + 튜토리얼 & 기믹 도감:
+ * - 스테이지 공식 기믹 6종 + 튜토리얼 & 기믹 도감:
  *   · W.1~10: 기믹 없음
  *   · W.11~20: 🍇 포도 폭탄 (올라임·망고버드·애플펭귄 처치 시 & 매 웨이브 1개[⏳])
  *   · W.21~30: 👻 영혼 블록 (카타드 계열 공격 시 2~3개 & 매 웨이브 2개[⏳], 주인 처치 전 파괴 불가)
- *   · W.31~40: 🧻 미라 블록 (미이라 계열 공격 시 2개[보스 3개] & 매 웨이브 1개, 2턴마다 주변 4칸 확산 · 최대 16칸) + 🟫 땅 블록 출현
+ *   · W.31~40: 🧻 미라 블록 (미이라 계열 공격 시 2개[보스 3개] & 매 웨이브 1개, 2턴마다 주변 2칸 확산 · 최대 16칸)
  *   · W.41~50: ✨ 빛의 조각 (브릴리·로즈바인·선데드 처치 시 & 매 웨이브 1개[⏳], 주변 3블록 파괴 시 발동)
- *   · W.51~60: 🪨 바위 블록 (보석 골렘·스톤 이터 공격 시 2~3개 & 매 웨이브 2개[⏳], 2단계 금→파괴)
+ *   · W.51~60: 🪨 바위 블록 (보석 골렘·스톤 이터 공격 시 2~3개 & 매 웨이브 2개[⏳], 주변 폭발 1회로 파괴)
  *   · W.61~70: 🫧 거품 (매 웨이브 시작 1곳 + 크루크랩·소다웨일·망고버드·제트버드 반격 시마다 3곳이 거품에 잠김)
  * - 상점에서 12종 스킬 해금(⛏️ 헤비 픽스액스 · ⚓️ 마린 스크류 · 🦞 파이럿 소드 포함) & 최대 4개 동시 장착 · 스킬 강화
  * - 원소 스킬로 파괴된 블록은 스킬 속성의 구체가 되어 공격
@@ -541,7 +541,7 @@
       element: 4,
       unlockType: 'reach',
       unlockWave: 11,
-      desc: '무작위 15곳을 파괴해 🌙 어둠 속성 피해를 주고, 그중 8곳을 🌙 어둠 블록으로 변환합니다.',
+      desc: '무작위 20곳을 파괴해 🌙 어둠 속성 피해를 주고, 그중 8곳을 🌙 어둠 블록으로 변환합니다.',
     },
     healing_light: {
       id: 'healing_light',
@@ -569,7 +569,7 @@
       element: 5,
       unlockType: 'reach',
       unlockWave: 31,
-      desc: '보드 위 무작위 35칸을 통째로 휩쓸어 파괴하고 모두 🟫 땅 속성 피해를 입힙니다.',
+      desc: '보드 위 무작위 27칸을 통째로 휩쓸어 파괴하고 모두 🟫 땅 속성 피해를 입힙니다.',
     },
     shining_road: {
       id: 'shining_road',
@@ -583,7 +583,7 @@
       element: 1,
       unlockType: 'reach',
       unlockWave: 41,
-      desc: '빛의 검으로 이 위치와 무작위 1곳의 십자 2구간을 전부 베어 ✨ 빛 속성 피해를 주고, 그중 10곳을 ✨ 빛 블록으로 변환합니다.',
+      desc: '빛의 검으로 이 위치와 무작위 1곳의 십자 2구간을 전부 베어 ✨ 빛 속성 피해를 입힙니다.',
     },
     heavy_dynamite: {
       id: 'heavy_dynamite',
@@ -597,7 +597,7 @@
       element: 5,
       unlockType: 'reach',
       unlockWave: 51,
-      desc: '거대한 곡괭이를 내리찍어 주변 25칸을 대지진으로 붕괴시키고 모두 🟫 땅 속성 피해를 입힙니다.',
+      desc: '거대한 곡괭이를 내리찍어 주변 20칸을 대지진으로 붕괴시켜 🟫 땅 속성 피해를 주고, 그중 8곳에 🟫 땅 블록을 생성합니다.',
     },
     marine_screw: {
       id: 'marine_screw',
@@ -611,7 +611,7 @@
       element: 3,
       unlockType: 'reach',
       unlockWave: 61,
-      desc: '자기 칸과 양옆 세로줄 3줄 전체를 거센 소용돌이로 휩쓸어 💧 물 속성 피해를 주고, 파괴한 자리 중 10칸을 💧 물 블록으로 채워넣습니다.',
+      desc: '자기 칸과 양옆 세로줄 3줄 전체를 거센 소용돌이로 휩쓸어 💧 물 속성 피해를 주고, 파괴한 자리 중 5칸을 💧 물 블록으로 채워넣습니다.',
     },
     pirate_sword: {
       id: 'pirate_sword',
@@ -1212,21 +1212,6 @@
       tip: '영혼을 건 카타드 몬스터를 집중 공격해 처치하면 묶인 영혼 블록이 즉시 해방됩니다!',
     },
     {
-      id: 'earth_block',
-      waveRange: 'W.1 ~ 70',
-      minWave: 1,
-      maxWave: 70,
-      isElementIntro: true,
-      icon: '🟫',
-      name: '땅 블록',
-      isHelpful: true,
-      accent: '#c07a42',
-      summary: '6대 원소 중 보드 5색에 배정될 때 등장하는 갈색 흙 블록!',
-      spawnRule: '장착한 땅 스킬 · 필드 위 땅 약점 몬스터 · 랜덤 5색 배정에 포함될 때 보드에 출현',
-      effectRule: '다른 원소 블록처럼 2개 이상 묶어 터트려 땅 약점 몬스터에게 ×2 피해를 주며, 💎 트레져 헌팅 · ⛏️ 헤비 픽스액스 게이지를 충전합니다.',
-      tip: '보드는 항상 5색으로 유지되며 웨이브 클리어마다 장착 스킬 속성과 다음 적 약점에 맞춰 재배치됩니다!',
-    },
-    {
       id: 'mummy',
       waveRange: 'W.31 ~ 40',
       minWave: 31,
@@ -1235,10 +1220,10 @@
       name: '미라 블록',
       isHelpful: false,
       accent: '#eab308',
-      summary: '2턴마다 주변 4칸을 미라로 감염시키는 고전염성 방해 블록!',
+      summary: '2턴마다 주변 2칸을 미라로 감염시키는 전염성 방해 블록!',
       spawnRule: '매 웨이브 1개 생성 · 미이라 계열 공격 시 2개(보스 3개) 변환 (최대 16칸)',
-      effectRule: '우측 하단 숫자가 0이 될 때마다(2턴 주기) 인접한 블록 4칸을 미라 블록으로 바꿉니다.',
-      tip: '적게 생성되지만 방치하면 2턴 뒤 4칸씩 빠르게 번지니, 빨간 카운터(1) 미라부터 최우선으로 제거하세요!',
+      effectRule: '우측 하단 숫자가 0이 될 때마다(2턴 주기) 인접한 블록 2칸을 미라 블록으로 바꿉니다.',
+      tip: '방치하면 2턴마다 주변 2칸씩 번지니, 빨간 카운터(1)가 뜬 미라 블록부터 우선적으로 제거하세요!',
     },
     {
       id: 'light_shard',
@@ -1263,10 +1248,10 @@
       name: '바위 블록',
       isHelpful: false,
       accent: '#a8a29e',
-      summary: '2번 충격을 줘야 부서지는 단단한 암석 장애물 (온전 → 금 간 바위 → 파괴)!',
+      summary: '보드를 가로막지만 주변 폭발 1회로 부서지는 암석 장애물!',
       spawnRule: '매 웨이브 2개 임시 생성(⏳) · 보석 골렘/스톤 이터 공격 시 2개(보스 3개) 생성',
-      effectRule: '주변 블록이 1회 터지면 금 간 바위로 변하고, 한 번 더 주변이 터지면 완전히 파괴됩니다.',
-      tip: '폭탄·로켓이나 광역 스킬로도 금을 내거나 부술 수 있으니 보드가 막히기 전에 틈틈이 깨주세요!',
+      effectRule: '직접 터치할 수는 없지만 주변 블록이 터지거나 폭탄·스킬에 맞으면 즉시 파괴됩니다.',
+      tip: '폭탄·로켓이나 광역 스킬로 한꺼번에 부술 수 있으니 보드가 막히기 전에 틈틈이 깨주세요!',
     },
     {
       id: 'bubble',
@@ -1289,7 +1274,7 @@
   }
 
   function getStageGimmickInfo(waveNum) {
-    return STAGE_GIMMICKS.find((g) => !g.isElementIntro && waveNum >= g.minWave && waveNum <= g.maxWave) || null;
+    return STAGE_GIMMICKS.find((g) => waveNum >= g.minWave && waveNum <= g.maxWave) || null;
   }
 
   let nextUid = 1;
@@ -1680,7 +1665,8 @@
           for (let c = 0; c < GRID_SIZE; c++) {
             const cell = this.grid[r]?.[c];
             if (!cell) continue;
-            if (cell.booster === 'skill' || ((cell.kind === 'grape_bomb' || cell.kind === 'light_shard') && !cell.waveTemp)) {
+            if (cell.booster || ((cell.kind === 'grape_bomb' || cell.kind === 'light_shard') && !cell.waveTemp)) {
+              cell.bubble = 0;
               preserved.push({ r, c, cell });
             }
           }
@@ -1977,9 +1963,6 @@
     }
 
     applyWaveStartGimmicks(waveNum) {
-      if (Array.isArray(this.activeColors) && this.activeColors.includes(5)) {
-        this.markGimmickSeen('earth_block');
-      }
       if (waveNum >= 11 && waveNum <= 20) {
         this.spawnGimmickBlocks('grape_bomb', 1, { waveTemp: true });
       } else if (waveNum >= 21 && waveNum <= 30) {
@@ -1993,7 +1976,7 @@
       } else if (waveNum >= 41 && waveNum <= 50) {
         this.spawnGimmickBlocks('light_shard', 1, { hitsLeft: 3, waveTemp: true });
       } else if (waveNum >= 51 && waveNum <= 60) {
-        this.spawnGimmickBlocks('boulder', 2, { hp: 2, waveTemp: true });
+        this.spawnGimmickBlocks('boulder', 2, { hp: 1, waveTemp: true });
       } else if (waveNum >= 61 && waveNum <= 70) {
         this.spawnBubbleGimmick(1);
       }
@@ -2057,7 +2040,7 @@
             }
             return arr;
           };
-          const targets = [...shuffle(cardinal), ...shuffle(diag)].slice(0, Math.min(4, MAX_MUMMY_ON_BOARD - curMummy));
+          const targets = [...shuffle(cardinal), ...shuffle(diag)].slice(0, Math.min(2, MAX_MUMMY_ON_BOARD - curMummy));
           for (const { nr, nc } of targets) {
             this.grid[nr][nc] = makeCell(-1, { kind: 'mummy', spreadTurns: 2, waveTemp: false, vx: nc, vy: nr, scale: 1.3 });
             this.spawnBurst(nc, nr, '#e3c28e', 6);
@@ -2074,16 +2057,9 @@
     damageBoulder(r, c) {
       const cell = this.grid[r]?.[c];
       if (!cell || cell.kind !== 'boulder') return;
-      cell.hp -= 1;
-      cell.shake = 0.24;
-      if (cell.hp <= 0) {
-        this.spawnBurst(c, r, '#a8a29e', 11);
-        this.grid[r][c] = null;
-        this.addScore(110);
-      } else {
-        cell.scale = 1.2;
-        this.spawnBurst(c, r, '#fcd34d', 8);
-      }
+      this.spawnBurst(c, r, '#a8a29e', 11);
+      this.grid[r][c] = null;
+      this.addScore(110);
     }
 
     // -----------------------------------------------------------------------
@@ -2696,9 +2672,9 @@
         }
         this.addScore(420);
       } else if (sid === 'block_convert') {
-        // 어둠의 연금술: 무작위 15곳 파괴(🌙 어둠 속성 피해) 후 그중 8곳을 어둠 블록(color 4)으로 변환
+        // 어둠의 연금술: 무작위 20곳 파괴(🌙 어둠 속성 피해) 후 그중 8곳을 어둠 블록(color 4)으로 변환
         this.sound.playArcane();
-        this.spawnPopup(c + 0.5, r + 0.5, '🧬 어둠의 연금술!! (어둠 변환)', '#ddb8ff', 1.32);
+        this.spawnPopup(c + 0.5, r + 0.5, '🧬 어둠의 연금술!! (20칸 + 어둠 8칸)', '#ddb8ff', 1.32);
         const cands = [];
         for (let rr = 0; rr < GRID_SIZE; rr++) {
           for (let cc = 0; cc < GRID_SIZE; cc++) {
@@ -2710,7 +2686,7 @@
           const j = Math.floor(Math.random() * (i + 1));
           [cands[i], cands[j]] = [cands[j], cands[i]];
         }
-        const picks = cands.slice(0, 15);
+        const picks = cands.slice(0, 20);
         for (let i = 0; i < picks.length; i++) {
           const p = picks[i];
           this.spawnBeam(c, r, p.cc, p.rr, '#ddb8ff');
@@ -2748,7 +2724,7 @@
         this.healHero(15);
         this.addScore(520);
       } else if (sid === 'shining_road') {
-        // 샤이닝 로드: 이 위치와 무작위 1곳의 십자 2구간 전체 파괴(✨ 빛 속성 피해) 후 그중 10곳을 ✨ 빛 블록으로 변환
+        // 샤이닝 로드: 이 위치와 무작위 1곳의 십자 2구간 전체 파괴(✨ 빛 속성 피해)
         this.sound.playSlash();
         this.spawnPopup(c + 0.5, r + 0.5, '🔒 샤이닝 로드!! (더블 크로스)', '#fef08a', 1.36);
         const rChoices = [];
@@ -2766,38 +2742,23 @@
         this.spawnShockwave(c2 + 0.5, r2 + 0.5, 2.4, '#fef08a');
 
         const seenCross = new Set([`${r},${c}`]);
-        const crossCells = [];
         const addCrossSpot = (rr, cc) => {
           const k = `${rr},${cc}`;
           if (seenCross.has(k)) return;
           seenCross.add(k);
           this.blastCell(rr, cc, chainQueue, true);
-          crossCells.push({ rr, cc });
         };
         for (let col = 0; col < GRID_SIZE; col++) addCrossSpot(r, col);
         for (let row = 0; row < GRID_SIZE; row++) addCrossSpot(row, c);
         for (let col = 0; col < GRID_SIZE; col++) addCrossSpot(r2, col);
         for (let row = 0; row < GRID_SIZE; row++) addCrossSpot(row, c2);
-
-        for (let i = crossCells.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [crossCells[i], crossCells[j]] = [crossCells[j], crossCells[i]];
-        }
-        for (const p of crossCells.slice(0, 10)) {
-          if (!this.grid[p.rr][p.cc]) {
-            this.grid[p.rr][p.cc] = makeCell(1, { vx: p.cc, vy: p.rr, scale: 1.35 });
-          } else if (this.grid[p.rr][p.cc].kind === 'block' && !this.grid[p.rr][p.cc].booster) {
-            this.grid[p.rr][p.cc].color = 1;
-            this.grid[p.rr][p.cc].scale = 1.35;
-          }
-        }
         this.addScore(640);
       } else if (sid === 'heavy_dynamite') {
-        // 헤비 픽스액스: 거대한 곡괭이 대지진으로 주변 25칸 붕괴 + 🟫 땅 속성 피해
+        // 헤비 픽스액스: 거대한 곡괭이 대지진으로 주변 20칸 붕괴(🟫 땅 속성 피해) 후 그중 8곳에 땅 블록(color 5) 생성
         this.sound.playFireball();
         this.screenShake = 0.4;
-        this.spawnPopup(c + 0.5, r + 0.5, '⛏️ 헤비 픽스액스!! (땅 속성)', '#e5b887', 1.38);
-        this.spawnShockwave(c + 0.5, r + 0.5, 4.2, '#b45309');
+        this.spawnPopup(c + 0.5, r + 0.5, '⛏️ 헤비 픽스액스!! (20칸 + 땅 8칸)', '#e5b887', 1.38);
+        this.spawnShockwave(c + 0.5, r + 0.5, 4.0, '#b45309');
         const cands = [];
         for (let rr = 0; rr < GRID_SIZE; rr++) {
           for (let cc = 0; cc < GRID_SIZE; cc++) {
@@ -2807,16 +2768,34 @@
           }
         }
         cands.sort((a, b) => a.d2 - b.d2);
-        for (const p of cands.slice(0, 25)) {
+        const picks = cands.slice(0, 20);
+        for (const p of picks) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
+        }
+        for (let i = picks.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [picks[i], picks[j]] = [picks[j], picks[i]];
+        }
+        let filled = 0;
+        for (const p of picks) {
+          if (filled >= 8) break;
+          const cur = this.grid[p.rr][p.cc];
+          if (!cur) {
+            this.grid[p.rr][p.cc] = makeCell(5, { vx: p.cc, vy: p.rr, scale: 1.35 });
+            filled++;
+          } else if (cur.kind === 'block' && !cur.booster) {
+            cur.color = 5;
+            cur.scale = 1.35;
+            filled++;
+          }
         }
         this.addScore(640);
       } else if (sid === 'marine_screw') {
-        // 마린 스크류: 자기 칸 + 양옆 세로줄 3줄 전체 파괴(💧 물 속성 피해) 후 해당 자리 중 10칸을 물 블록(color 3)으로 채움
+        // 마린 스크류: 자기 칸 + 양옆 세로줄 3줄 전체 파괴(💧 물 속성 피해) 후 해당 자리 중 5칸을 물 블록(color 3)으로 채움
         this.sound.playFireball();
         this.sound.playSlash();
         this.screenShake = 0.36;
-        this.spawnPopup(c + 0.5, r + 0.5, '⚓️ 마린 스크류!! (물 3열 + 물 10칸)', '#96d4ff', 1.36);
+        this.spawnPopup(c + 0.5, r + 0.5, '⚓️ 마린 스크류!! (물 3열 + 물 5칸)', '#96d4ff', 1.36);
         this.spawnShockwave(c + 0.5, r + 0.5, 3.2, '#0ea5e9');
         const cols = [c - 1, c, c + 1].filter((col) => col >= 0 && col < GRID_SIZE);
         const colSpots = [];
@@ -2835,7 +2814,7 @@
         }
         let filled = 0;
         for (const p of colSpots) {
-          if (filled >= 10) break;
+          if (filled >= 5) break;
           const cur = this.grid[p.rr][p.cc];
           if (!cur) {
             this.grid[p.rr][p.cc] = makeCell(3, { vx: p.cc, vy: p.rr, scale: 1.35 });
@@ -2866,11 +2845,11 @@
         this.healHero(10);
         this.addScore(680);
       } else if (sid === 'treasure_hunting') {
-        // 트레져 헌팅: 보드 위 랜덤 35칸 파괴 + 🟫 땅 속성 피해
+        // 트레져 헌팅: 보드 위 랜덤 27칸 파괴 + 🟫 땅 속성 피해
         this.sound.playArcane();
         this.sound.playFireball();
         this.screenShake = 0.42;
-        this.spawnPopup(c + 0.5, r + 0.5, '💎 트레져 헌팅!! (35칸 땅)', '#e5b887', 1.4);
+        this.spawnPopup(c + 0.5, r + 0.5, '💎 트레져 헌팅!! (27칸 땅)', '#e5b887', 1.4);
         this.spawnShockwave(c + 0.5, r + 0.5, 5.2, '#d97706');
         const cands = [];
         for (let rr = 0; rr < GRID_SIZE; rr++) {
@@ -2883,7 +2862,7 @@
           const j = Math.floor(Math.random() * (i + 1));
           [cands[i], cands[j]] = [cands[j], cands[i]];
         }
-        for (const p of cands.slice(0, 35)) {
+        for (const p of cands.slice(0, 27)) {
           this.spawnBeam(c, r, p.cc, p.rr, '#e5b887');
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
@@ -3322,7 +3301,7 @@
           : 0;
         penaltyParts.push(`🧻미라${cnt}`);
       } else if (BOULDER_MONSTERS.has(m.key)) {
-        const cnt = this.spawnGimmickBlocks('boulder', m.isBoss ? 3 : 2, { hp: 2, waveTemp: false });
+        const cnt = this.spawnGimmickBlocks('boulder', m.isBoss ? 3 : 2, { hp: 1, waveTemp: false });
         penaltyParts.push(`🪨바위${cnt}`);
       }
       if (this.waveNum >= 61 && BUBBLE_MONSTERS.has(m.key)) {
@@ -4046,7 +4025,7 @@
     }
 
     drawMummyBlock(ctx, x, y, s, rad, cell) {
-      // 🧻 미라 블록 (W.31~40): 붕대 감긴 블록 + 2턴마다 주변 4칸 확산 카운터
+      // 🧻 미라 블록 (W.31~40): 붕대 감긴 블록 + 2턴마다 주변 2칸 확산 카운터
       const cx = x + s / 2;
       const cy = y + s / 2;
 
@@ -4188,8 +4167,7 @@
     }
 
     drawBoulderBlock(ctx, x, y, s, rad, cell) {
-      // 🪨 바위 블록 (W.51~60): hp 2 = 온전한 바위, hp 1 = 금 간 바위
-      const cracked = (cell.hp || 1) <= 1;
+      // 🪨 바위 블록 (W.51~60): 주변 폭발 1회로 파괴되는 암석 장애물
       const cx = x + s / 2;
       const cy = y + s / 2;
 
@@ -4199,15 +4177,9 @@
 
       this.roundRect(ctx, x, y, s, s - 2, rad * 0.8);
       const grad = ctx.createLinearGradient(x, y, x + s, y + s);
-      if (cracked) {
-        grad.addColorStop(0, '#a8a29e');
-        grad.addColorStop(0.5, '#78716c');
-        grad.addColorStop(1, '#44403c');
-      } else {
-        grad.addColorStop(0, '#8c837a');
-        grad.addColorStop(0.5, '#57534e');
-        grad.addColorStop(1, '#292524');
-      }
+      grad.addColorStop(0, '#8c837a');
+      grad.addColorStop(0.5, '#57534e');
+      grad.addColorStop(1, '#292524');
       ctx.fillStyle = grad;
       ctx.fill();
 
@@ -4221,52 +4193,26 @@
       ctx.lineTo(x + s * 0.22, y + s * 0.82);
       ctx.lineTo(x + s * 0.1, y + s * 0.48);
       ctx.closePath();
-      ctx.fillStyle = cracked ? 'rgba(214, 211, 209, 0.22)' : 'rgba(255, 255, 255, 0.14)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
       ctx.fill();
-      ctx.strokeStyle = cracked ? '#d6d3d1' : '#a8a29e';
+      ctx.strokeStyle = '#a8a29e';
       ctx.lineWidth = 1.6;
       ctx.stroke();
 
-      if (cracked) {
-        // 금 간 바위: 굵은 갈라짐 금(Crack) 라인
-        ctx.strokeStyle = '#1c1917';
-        ctx.lineWidth = 2.4;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.beginPath();
-        ctx.moveTo(x + s * 0.22, y + s * 0.18);
-        ctx.lineTo(cx - s * 0.04, cy - s * 0.02);
-        ctx.lineTo(cx + s * 0.08, cy + s * 0.12);
-        ctx.lineTo(x + s * 0.74, y + s * 0.78);
-        ctx.moveTo(cx - s * 0.04, cy - s * 0.02);
-        ctx.lineTo(x + s * 0.78, y + s * 0.34);
-        ctx.moveTo(cx + s * 0.04, cy + s * 0.08);
-        ctx.lineTo(x + s * 0.24, y + s * 0.74);
-        ctx.stroke();
-        // 금 테두리 하이라이트
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(x + s * 0.25, y + s * 0.18);
-        ctx.lineTo(cx - s * 0.01, cy - s * 0.02);
-        ctx.lineTo(x + s * 0.79, y + s * 0.36);
-        ctx.stroke();
-      } else {
-        // 온전한 바위: 단단한 광택 및 암석 반점
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.26)';
-        ctx.beginPath();
-        ctx.moveTo(x + s * 0.22, y + s * 0.2);
-        ctx.lineTo(x + s * 0.64, y + s * 0.18);
-        ctx.lineTo(x + s * 0.52, y + s * 0.32);
-        ctx.lineTo(x + s * 0.2, y + s * 0.36);
-        ctx.closePath();
-        ctx.fill();
-        ctx.fillStyle = 'rgba(28, 25, 23, 0.36)';
-        ctx.beginPath();
-        ctx.arc(cx + s * 0.14, cy + s * 0.16, s * 0.05, 0, Math.PI * 2);
-        ctx.arc(cx - s * 0.16, cy + s * 0.18, s * 0.038, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      // 단단한 광택 및 암석 반점
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.26)';
+      ctx.beginPath();
+      ctx.moveTo(x + s * 0.22, y + s * 0.2);
+      ctx.lineTo(x + s * 0.64, y + s * 0.18);
+      ctx.lineTo(x + s * 0.52, y + s * 0.32);
+      ctx.lineTo(x + s * 0.2, y + s * 0.36);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(28, 25, 23, 0.36)';
+      ctx.beginPath();
+      ctx.arc(cx + s * 0.14, cy + s * 0.16, s * 0.05, 0, Math.PI * 2);
+      ctx.arc(cx - s * 0.16, cy + s * 0.18, s * 0.038, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
 
       if (cell.waveTemp) this.drawHourglassTag(ctx, x, y, s);
@@ -4297,30 +4243,7 @@
       } else if (gimmickId === 'light_shard') {
         this.drawLightShard(ctx, pad, pad, s, rad, { hitsLeft: opts.hitsLeft ?? 3, waveTemp: Boolean(opts.waveTemp) });
       } else if (gimmickId === 'boulder') {
-        this.drawBoulderBlock(ctx, pad, pad, s, rad, { hp: opts.hp ?? 2, waveTemp: Boolean(opts.waveTemp) });
-      } else if (gimmickId === 'earth_block') {
-        const blk = BLOCKS[5];
-        this.roundRect(ctx, pad, pad + 2, s, s, rad);
-        ctx.fillStyle = blk.dark;
-        ctx.fill();
-        this.roundRect(ctx, pad, pad, s, s - 2, rad);
-        const bg = ctx.createLinearGradient(pad, pad, pad, pad + s);
-        bg.addColorStop(0, blk.light);
-        bg.addColorStop(0.28, blk.fill);
-        bg.addColorStop(1, blk.dark);
-        ctx.fillStyle = bg;
-        ctx.fill();
-        this.roundRect(ctx, pad + s * 0.16, pad + s * 0.08, s * 0.68, s * 0.2, rad * 0.5);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
-        ctx.fill();
-        this.roundRect(ctx, pad + 1, pad + 1, s - 2, s - 4, rad - 1);
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
-        ctx.lineWidth = 1.4;
-        ctx.stroke();
-        this.drawClearIcon(ctx, pad + s / 2, pad + s / 2 + 0.5, s * 0.3, blk.shape, blk.dark);
-        if (opts.hintBadge) {
-          this.drawHintBadge(ctx, pad + s - 8.5, pad + 8.5, opts.hintBadge);
-        }
+        this.drawBoulderBlock(ctx, pad, pad, s, rad, { hp: 1, waveTemp: Boolean(opts.waveTemp) });
       } else if (gimmickId === 'bubble') {
         const blk = BLOCKS[opts.color ?? 3] || BLOCKS[3];
         this.roundRect(ctx, pad, pad + 2, s, s, rad);
@@ -5506,7 +5429,7 @@
     const sumEl = document.getElementById('mp-gimmick-tut-summary');
     const prevRow = document.getElementById('mp-gimmick-tut-previews');
     const bodyEl = document.getElementById('mp-gimmick-tut-body');
-    if (waveEl) waveEl.textContent = info.isElementIntro ? `${info.waveRange} 신규 블록` : `${info.waveRange} 신규 기믹`;
+    if (waveEl) waveEl.textContent = `${info.waveRange} 신규 기믹`;
     if (titleEl) titleEl.textContent = `${info.icon} ${info.name} 등장!`;
     if (sumEl) sumEl.textContent = info.summary;
     if (bodyEl) {
@@ -5522,9 +5445,8 @@
           : info.id === 'soul' ? [{ label: '몬스터 영혼', opts: { waveTemp: false } }, { label: '웨이브 임시(⏳)', opts: { waveTemp: true } }]
             : info.id === 'mummy' ? [{ label: '확산 대기(2턴)', opts: { spreadTurns: 2 } }, { label: '확산 직전(1턴)', opts: { spreadTurns: 1 } }]
               : info.id === 'light_shard' ? [{ label: '영구 조각(3회)', opts: { hitsLeft: 3, waveTemp: false } }, { label: '웨이브 임시(⏳)', opts: { hitsLeft: 1, waveTemp: true } }]
-                : info.id === 'earth_block' ? [{ label: '땅 블록 (6번째 원소)', opts: {} }, { label: '5개 이상 묶음 시', opts: { hintBadge: 'rocket' } }]
                 : info.id === 'bubble' ? [{ label: '거품 보호(1회 무적)', opts: { color: 3, bubbled: true } }, { label: '거품 해제 후', opts: { color: 3, bubbled: false } }]
-                  : [{ label: '온전한 바위', opts: { hp: 2, waveTemp: false } }, { label: '금 간 바위', opts: { hp: 1, waveTemp: false } }];
+                  : [{ label: '몬스터 바위', opts: { waveTemp: false } }, { label: '웨이브 임시(⏳)', opts: { waveTemp: true } }];
       prevRow.innerHTML = variants
         .map((v, idx) => `<div class="mp-tut-preview-item"><canvas id="mp-tut-cv-${idx}"></canvas><span>${v.label}</span></div>`)
         .join('');
@@ -5575,7 +5497,7 @@
           <div class="mp-gimmick-card ${g.isHelpful ? 'helpful' : ''}">
             <div class="mp-gimmick-preview">
               <canvas id="mp-cdx-gm-${g.id}"></canvas>
-              <span style="font-size:9px;font-weight:900;color:${g.isElementIntro ? '#e5b887' : g.isHelpful ? '#fde047' : '#fda4af'};">${g.isElementIntro ? '🟫 원소' : g.isHelpful ? '✨ 도우미' : '⚠️ 방해'}</span>
+              <span style="font-size:9px;font-weight:900;color:${g.isHelpful ? '#fde047' : '#fda4af'};">${g.isHelpful ? '✨ 도우미' : '⚠️ 방해'}</span>
             </div>
             <div class="mp-gimmick-body">
               <div class="mp-gimmick-head">
@@ -5600,7 +5522,7 @@
 
     if (grid) grid.style.display = 'grid';
     if (gList) gList.style.display = 'none';
-    if (sub) sub.textContent = '만난 적 있는 몬스터만 기록돼요. 6대 약점(💧물 · 🌙어둠 · 🔥불 · 🍃풀 · ✨빛 · 🟫땅)을 노려보세요! (W.31+ 🟫땅 출현)';
+    if (sub) sub.textContent = '만난 적 있는 몬스터만 기록돼요. 6대 약점(💧물 · 🌙어둠 · 🔥불 · 🍃풀 · ✨빛 · 🟫땅)을 노려보세요!';
     if (!grid) return;
     const all = [
       ...NORMAL_MONSTERS.map((m) => ({ ...m, isBoss: false })),
@@ -6131,7 +6053,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.9.4 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.9.5 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
