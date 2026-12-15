@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.9.0
+//@version 0.9.1
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.9.0
+//@display-name 퍼즐온리 블라스트 0.9.1
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.9.0)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.9.1)
  *
  * - 총 36종의 귀여운 전신 몬스터 (일반 26종 + 보스 10종, W.70 최종 보스 👑 제트버드) · 총 70웨이브 클리어 완결!
  * - W.51부터 신규 원소 블록 🟫 땅 블록 등장! (기존 5원소 → 6원소 보드)
@@ -1190,6 +1190,21 @@
       tip: '폭탄·로켓이나 광역 스킬로도 금을 내거나 부술 수 있으니 보드가 막히기 전에 틈틈이 깨주세요!',
     },
     {
+      id: 'earth_block',
+      waveRange: 'W.51 ~ 70',
+      minWave: 51,
+      maxWave: 70,
+      isElementIntro: true,
+      icon: '🟫',
+      name: '땅 블록',
+      isHelpful: true,
+      accent: '#c07a42',
+      summary: 'W.51부터 보드에 새롭게 합류하는 6번째 원소 블록!',
+      spawnRule: 'W.51 진입 시 즉시 등장하며, W.51~70 구간 동안 일반 원소 블록으로 계속 출현',
+      effectRule: '다른 원소 블록처럼 2개 이상 묶어 터트릴 수 있으며, ⛏️ 헤비 픽스액스 스킬 게이지를 충전합니다.',
+      tip: '보드 블록이 5색에서 6색으로 늘어나므로 큰 묶음 부스터와 광역 스킬을 적극 활용해 보드를 정리하세요!',
+    },
+    {
       id: 'bubble',
       waveRange: 'W.61 ~ 70',
       minWave: 61,
@@ -1210,7 +1225,7 @@
   }
 
   function getStageGimmickInfo(waveNum) {
-    return STAGE_GIMMICKS.find((g) => waveNum >= g.minWave && waveNum <= g.maxWave) || null;
+    return STAGE_GIMMICKS.find((g) => !g.isElementIntro && waveNum >= g.minWave && waveNum <= g.maxWave) || null;
   }
 
   let nextUid = 1;
@@ -1872,8 +1887,10 @@
       } else if (waveNum >= 41 && waveNum <= 50) {
         this.spawnGimmickBlocks('light_shard', 1, { hitsLeft: 3, waveTemp: true });
       } else if (waveNum >= 51 && waveNum <= 60) {
+        this.markGimmickSeen('earth_block');
         this.spawnGimmickBlocks('boulder', 2, { hp: 2, waveTemp: true });
       } else if (waveNum >= 61 && waveNum <= 70) {
+        this.markGimmickSeen('earth_block');
         this.spawnBubbleGimmick(5);
       }
     }
@@ -4159,6 +4176,29 @@
         this.drawLightShard(ctx, pad, pad, s, rad, { hitsLeft: opts.hitsLeft ?? 3, waveTemp: Boolean(opts.waveTemp) });
       } else if (gimmickId === 'boulder') {
         this.drawBoulderBlock(ctx, pad, pad, s, rad, { hp: opts.hp ?? 2, waveTemp: Boolean(opts.waveTemp) });
+      } else if (gimmickId === 'earth_block') {
+        const blk = BLOCKS[5];
+        this.roundRect(ctx, pad, pad + 2, s, s, rad);
+        ctx.fillStyle = blk.dark;
+        ctx.fill();
+        this.roundRect(ctx, pad, pad, s, s - 2, rad);
+        const bg = ctx.createLinearGradient(pad, pad, pad, pad + s);
+        bg.addColorStop(0, blk.light);
+        bg.addColorStop(0.28, blk.fill);
+        bg.addColorStop(1, blk.dark);
+        ctx.fillStyle = bg;
+        ctx.fill();
+        this.roundRect(ctx, pad + s * 0.16, pad + s * 0.08, s * 0.68, s * 0.2, rad * 0.5);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+        ctx.fill();
+        this.roundRect(ctx, pad + 1, pad + 1, s - 2, s - 4, rad - 1);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        this.drawClearIcon(ctx, pad + s / 2, pad + s / 2 + 0.5, s * 0.3, blk.shape, blk.dark);
+        if (opts.hintBadge) {
+          this.drawHintBadge(ctx, pad + s - 8.5, pad + 8.5, opts.hintBadge);
+        }
       } else if (gimmickId === 'bubble') {
         const blk = BLOCKS[opts.color ?? 3] || BLOCKS[3];
         this.roundRect(ctx, pad, pad + 2, s, s, rad);
@@ -5344,7 +5384,7 @@
     const sumEl = document.getElementById('mp-gimmick-tut-summary');
     const prevRow = document.getElementById('mp-gimmick-tut-previews');
     const bodyEl = document.getElementById('mp-gimmick-tut-body');
-    if (waveEl) waveEl.textContent = `${info.waveRange} 신규 기믹`;
+    if (waveEl) waveEl.textContent = info.isElementIntro ? `${info.waveRange} 신규 블록` : `${info.waveRange} 신규 기믹`;
     if (titleEl) titleEl.textContent = `${info.icon} ${info.name} 등장!`;
     if (sumEl) sumEl.textContent = info.summary;
     if (bodyEl) {
@@ -5360,6 +5400,7 @@
           : info.id === 'soul' ? [{ label: '몬스터 영혼', opts: { waveTemp: false } }, { label: '웨이브 임시(⏳)', opts: { waveTemp: true } }]
             : info.id === 'mummy' ? [{ label: '확산 대기(2턴)', opts: { spreadTurns: 2 } }, { label: '확산 직전(1턴)', opts: { spreadTurns: 1 } }]
               : info.id === 'light_shard' ? [{ label: '영구 조각(3회)', opts: { hitsLeft: 3, waveTemp: false } }, { label: '웨이브 임시(⏳)', opts: { hitsLeft: 1, waveTemp: true } }]
+                : info.id === 'earth_block' ? [{ label: '땅 블록 (6번째 원소)', opts: {} }, { label: '5개 이상 묶음 시', opts: { hintBadge: 'rocket' } }]
                 : info.id === 'bubble' ? [{ label: '거품 보호(1회 무적)', opts: { color: 3, bubbled: true } }, { label: '거품 해제 후', opts: { color: 3, bubbled: false } }]
                   : [{ label: '온전한 바위', opts: { hp: 2, waveTemp: false } }, { label: '금 간 바위', opts: { hp: 1, waveTemp: false } }];
       prevRow.innerHTML = variants
@@ -5412,7 +5453,7 @@
           <div class="mp-gimmick-card ${g.isHelpful ? 'helpful' : ''}">
             <div class="mp-gimmick-preview">
               <canvas id="mp-cdx-gm-${g.id}"></canvas>
-              <span style="font-size:9px;font-weight:900;color:${g.isHelpful ? '#fde047' : '#fda4af'};">${g.isHelpful ? '✨ 도우미' : '⚠️ 방해'}</span>
+              <span style="font-size:9px;font-weight:900;color:${g.isElementIntro ? '#e5b887' : g.isHelpful ? '#fde047' : '#fda4af'};">${g.isElementIntro ? '🟫 원소' : g.isHelpful ? '✨ 도우미' : '⚠️ 방해'}</span>
             </div>
             <div class="mp-gimmick-body">
               <div class="mp-gimmick-head">
@@ -5958,7 +5999,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.9.0 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.9.1 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
