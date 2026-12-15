@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.9.7
+//@version 0.9.8
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.9.7
+//@display-name 퍼즐온리 블라스트 0.9.8
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.9.7)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.9.8)
  *
  * - 총 36종의 귀여운 전신 몬스터 (일반 27종[제트버드 W.61+ 일반 등장] + 보스 9종 · W.10~70 고정 보스전 배치) · 총 70웨이브 클리어 완결!
  * - 항상 5색 동적 보드: 장착 스킬 속성 + 현재 필드 적 약점 + 랜덤 속성으로 매 웨이브 5종 재배치 (웨이브 클리어 시 WAVE CLEAR 연출 + 부스터/스킬 아이템 유지)
@@ -607,11 +607,11 @@
       reqColor: 3, // 물
       reqLabel: '💧 물 블록 35개',
       chargeMax: 35,
-      cost: 2500,
+      cost: 2000,
       element: 3,
       unlockType: 'reach',
       unlockWave: 61,
-      desc: '거대한 소용돌이로 자기 주변 35칸을 통째로 휩쓸어 파괴하고 💧 물 속성 피해를 입힙니다.',
+      desc: '거대한 소용돌이로 자기 주변 27칸을 통째로 휩쓸어 파괴하고 💧 물 속성 피해를 입힙니다.',
     },
     pirate_sword: {
       id: 'pirate_sword',
@@ -621,11 +621,11 @@
       reqColor: 4, // 어둠
       reqLabel: '🌙 어둠 블록 35개',
       chargeMax: 35,
-      cost: 2500,
+      cost: 2000,
       element: 4,
       unlockType: 'reach',
       unlockWave: 61,
-      desc: '자기 칸과 위아래 가로줄 3줄 전체를 해적의 대검으로 베어 🌙 어둠 속성 피해를 주고 용사의 체력을 +15 회복합니다.',
+      desc: '해적의 대검으로 십자 네 방향 가로·세로줄 전체(14칸)를 베어 🌙 어둠 속성 피해를 주고 용사의 체력을 +10 회복합니다.',
     },
   };
 
@@ -867,7 +867,7 @@
   function createMonsterInstance(base, waveNum, isBoss, countInWave, slotIndex) {
     const tier = Math.floor((waveNum - 1) / 5);
     const scaleFactor = countInWave >= 4 ? 0.62 : countInWave === 3 ? 0.7 : countInWave === 2 ? 0.88 : 1.15;
-    // v0.9.7: 초반(W.1~10) 텐션은 유지하고 W.11+ HP 성장 기울기를 완만하게 조정해 각 구간 종결 풀강 기준 약 40%대 클리어율 달성
+    // v0.9.8: 초반(W.1~10) 텐션은 유지하고 W.11+ HP 성장 기울기를 완만하게 조정해 각 구간 종결 풀강 기준 약 40%대 클리어율 달성
     const effWaveHp = waveNum <= 10 ? waveNum * 2.35 : 10 * 2.35 + (waveNum - 10) * 0.68;
     const effBossTier = tier <= 1 ? tier * 16 : 16 + (tier - 1) * 4.7;
     const maxHp = isBoss
@@ -2808,12 +2808,12 @@
         }
         this.addScore(660);
       } else if (sid === 'marine_screw') {
-        // 마린 스크류: 자기 주변 35칸 거대한 소용돌이로 파괴 · 💧 물 속성 피해
+        // 마린 스크류: 자기 주변 27칸 거대한 소용돌이로 파괴 · 💧 물 속성 피해
         this.sound.playFireball();
         this.sound.playSlash();
-        this.screenShake = 0.42;
-        this.spawnPopup(c + 0.5, r + 0.5, '⚓️ 마린 스크류!! (주변 35칸 물)', '#96d4ff', 1.38);
-        this.spawnShockwave(c + 0.5, r + 0.5, 4.9, '#0ea5e9');
+        this.screenShake = 0.4;
+        this.spawnPopup(c + 0.5, r + 0.5, '⚓️ 마린 스크류!! (주변 27칸 물)', '#96d4ff', 1.38);
+        this.spawnShockwave(c + 0.5, r + 0.5, 4.4, '#0ea5e9');
         const cands = [];
         for (let rr = 0; rr < GRID_SIZE; rr++) {
           for (let cc = 0; cc < GRID_SIZE; cc++) {
@@ -2823,28 +2823,27 @@
           }
         }
         cands.sort((a, b) => a.d2 - b.d2);
-        for (const p of cands.slice(0, 35)) {
+        for (const p of cands.slice(0, 27)) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.addScore(720);
+        this.addScore(680);
       } else if (sid === 'pirate_sword') {
-        // 파이럿 소드: 자기 칸 + 위아래 가로줄 3줄 전체 파괴(🌙 어둠 속성 피해) 후 용사 체력 +15 회복
+        // 파이럿 소드: 십자 네 방향 가로·세로줄 전체 파괴(14칸 · 🌙 어둠 속성 피해) + 용사 체력 +10 회복
         this.sound.playSlash();
         this.sound.playArcane();
-        this.screenShake = 0.36;
-        this.spawnPopup(c + 0.5, r + 0.5, '🦞 파이럿 소드!! (어둠 3행 · HP +15)', '#ddb8ff', 1.36);
-        this.spawnShockwave(c + 0.5, r + 0.5, 3.2, '#7c3aed');
-        const rows = [r - 1, r, r + 1].filter((row) => row >= 0 && row < GRID_SIZE);
-        for (const row of rows) {
-          this.spawnLineBeam(row, c, true, '#a855f7');
-          for (let col = 0; col < GRID_SIZE; col++) {
-            if (!(row === r && col === c)) {
-              this.blastCell(row, col, chainQueue, true);
-            }
-          }
+        this.screenShake = 0.34;
+        this.spawnPopup(c + 0.5, r + 0.5, '🦞 파이럿 소드!! (십자 어둠 · HP +10)', '#ddb8ff', 1.36);
+        this.spawnShockwave(c + 0.5, r + 0.5, 2.8, '#7c3aed');
+        this.spawnLineBeam(r, c, true, '#a855f7');
+        this.spawnLineBeam(r, c, false, '#a855f7');
+        for (let col = 0; col < GRID_SIZE; col++) {
+          if (col !== c) this.blastCell(r, col, chainQueue, true);
         }
-        this.healHero(15);
-        this.addScore(680);
+        for (let row = 0; row < GRID_SIZE; row++) {
+          if (row !== r) this.blastCell(row, c, chainQueue, true);
+        }
+        this.healHero(10);
+        this.addScore(640);
       } else if (sid === 'treasure_hunting') {
         // 트레져 헌팅: 보드 위 랜덤 27칸 파괴 + 🟫 땅 속성 피해
         this.sound.playArcane();
@@ -6054,7 +6053,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.9.7 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.9.8 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
