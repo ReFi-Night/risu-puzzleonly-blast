@@ -1,24 +1,24 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.9.1
+//@version 0.9.2
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.9.1
+//@display-name 퍼즐온리 블라스트 0.9.2
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.9.1)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.9.2)
  *
  * - 총 36종의 귀여운 전신 몬스터 (일반 26종 + 보스 10종, W.70 최종 보스 👑 제트버드) · 총 70웨이브 클리어 완결!
- * - W.51부터 신규 원소 블록 🟫 땅 블록 등장! (기존 5원소 → 6원소 보드)
+ * - W.31부터 신규 원소 블록 🟫 땅 블록 등장! (기존 5원소 → 6원소 보드 · 첫 조우 팝업 & 도감)
  * - 비기믹 방해(빙결·속박·일반 돌멩이) 전면 제거! 스테이지 공식 기믹 6종 + 튜토리얼 & 기믹 도감:
  *   · W.1~10: 기믹 없음
  *   · W.11~20: 🍇 포도 폭탄 (올라임·망고버드·애플펭귄 처치 시 & 매 웨이브 1개[⏳])
  *   · W.21~30: 👻 영혼 블록 (카타드 계열 공격 시 2~3개 & 매 웨이브 2개[⏳], 주인 처치 전 파괴 불가)
- *   · W.31~40: 🧻 미라 블록 (미이라 계열 공격 시 2개[보스 3개] & 매 웨이브 1개, 2턴마다 주변 4칸 확산 · 최대 16칸)
+ *   · W.31~40: 🧻 미라 블록 (미이라 계열 공격 시 2개[보스 3개] & 매 웨이브 1개, 2턴마다 주변 4칸 확산 · 최대 16칸) + 🟫 땅 블록 출현
  *   · W.41~50: ✨ 빛의 조각 (브릴리·로즈바인·선데드 처치 시 & 매 웨이브 1개[⏳], 주변 3블록 파괴 시 발동)
- *   · W.51~60: 🪨 바위 블록 (보석 골렘·스톤 이터 공격 시 2~3개 & 매 웨이브 2개[⏳], 2단계 금→파괴) + 🟫 땅 블록 출현
- *   · W.61~70: 🫧 거품 (매 웨이브 5곳이 거품에 잠겨 1회 파괴 무적 방어)
+ *   · W.51~60: 🪨 바위 블록 (보석 골렘·스톤 이터 공격 시 2~3개 & 매 웨이브 2개[⏳], 2단계 금→파괴)
+ *   · W.61~70: 🫧 거품 (매 웨이브 시작 5곳 + 몬스터 반격 시마다 3곳이 거품에 잠겨 1회 파괴 무적 방어)
  * - 상점에서 12종 스킬 해금(⛏️ 헤비 픽스액스 · ⚓️ 마린 스크류 · 🦞 파이럿 소드 포함) & 최대 4개 동시 장착 · 스킬 강화
  * - 원소 스킬로 파괴된 블록은 스킬 속성의 구체가 되어 공격
  * - 시작 화면(시작 · 상점 · 랭킹 · 도감 · 설정 · 종료) + 몬스터/기믹 도감
@@ -43,7 +43,7 @@
   const GRID_SIZE = 8;
   const MAX_WAVE = 70;
   function getColorCountForWave(waveNum) {
-    return waveNum >= 51 ? 6 : 5;
+    return waveNum >= 31 ? 6 : 5;
   }
   const MAX_SEALED_LIMIT = 28;
   const MAX_EQUIPPED_SKILLS = 4;
@@ -480,8 +480,8 @@
       icon: '🔥',
       color: '#ff4757',
       reqColor: 0, // 불
-      reqLabel: '🔥 불 블록 20개',
-      chargeMax: 20,
+      reqLabel: '🔥 불 블록 30개',
+      chargeMax: 30,
       cost: 500,
       element: 0,
       unlockType: 'clear',
@@ -494,8 +494,8 @@
       icon: '⚡',
       color: '#ffc312',
       reqColor: 1, // 빛
-      reqLabel: '✨ 빛 블록 20개',
-      chargeMax: 20,
+      reqLabel: '✨ 빛 블록 30개',
+      chargeMax: 30,
       cost: 500,
       element: 1,
       unlockType: 'clear',
@@ -508,8 +508,8 @@
       icon: '🍀',
       color: '#26c963',
       reqColor: 2, // 풀
-      reqLabel: '🍃 풀 블록 20개',
-      chargeMax: 20,
+      reqLabel: '🍃 풀 블록 30개',
+      chargeMax: 30,
       cost: 500,
       element: 2,
       unlockType: 'clear',
@@ -522,8 +522,8 @@
       icon: '💧',
       color: '#258fff',
       reqColor: 3, // 물
-      reqLabel: '💧 물 블록 20개',
-      chargeMax: 20,
+      reqLabel: '💧 물 블록 30개',
+      chargeMax: 30,
       cost: 500,
       element: 3,
       unlockType: 'clear',
@@ -536,8 +536,8 @@
       icon: '🧬',
       color: '#9b4dff',
       reqColor: 4, // 어둠
-      reqLabel: '🌙 어둠 블록 25개',
-      chargeMax: 25,
+      reqLabel: '🌙 어둠 블록 35개',
+      chargeMax: 35,
       cost: 1500,
       element: 4,
       unlockType: 'clear',
@@ -550,8 +550,8 @@
       icon: '⚜️',
       color: '#fde047',
       reqColor: 1, // 빛
-      reqLabel: '✨ 빛 블록 30개',
-      chargeMax: 30,
+      reqLabel: '✨ 빛 블록 40개',
+      chargeMax: 40,
       cost: 1500,
       element: 1,
       unlockType: 'clear',
@@ -562,15 +562,15 @@
       id: 'treasure_hunting',
       name: '트레져 헌팅',
       icon: '💎',
-      color: '#a855f7',
-      reqColor: 4, // 어둠
-      reqLabel: '🌙 어둠 블록 30개',
-      chargeMax: 30,
+      color: '#d97706',
+      reqColor: 5, // 땅
+      reqLabel: '🟫 땅 블록 40개',
+      chargeMax: 40,
       cost: 2000,
-      element: 4,
+      element: 5,
       unlockType: 'clear',
       unlockWave: 40,
-      desc: '보드 위 무작위 35칸을 통째로 휩쓸어 파괴하고 모두 🌙 어둠 속성 피해를 입힙니다.',
+      desc: '보드 위 무작위 35칸을 통째로 휩쓸어 파괴하고 모두 🟫 땅 속성 피해를 입힙니다.',
     },
     shining_road: {
       id: 'shining_road',
@@ -578,8 +578,8 @@
       icon: '🔒',
       color: '#fbbf24',
       reqColor: 1, // 빛
-      reqLabel: '✨ 빛 블록 30개',
-      chargeMax: 30,
+      reqLabel: '✨ 빛 블록 40개',
+      chargeMax: 40,
       cost: 2000,
       element: 1,
       unlockType: 'clear',
@@ -592,8 +592,8 @@
       icon: '⛏️',
       color: '#b45309',
       reqColor: 5, // 땅
-      reqLabel: '🟫 땅 블록 25개',
-      chargeMax: 25,
+      reqLabel: '🟫 땅 블록 35개',
+      chargeMax: 35,
       cost: 2000,
       element: 5,
       unlockType: 'clear',
@@ -606,8 +606,8 @@
       icon: '⚓️',
       color: '#0ea5e9',
       reqColor: 3, // 물
-      reqLabel: '💧 물 블록 25개',
-      chargeMax: 25,
+      reqLabel: '💧 물 블록 35개',
+      chargeMax: 35,
       cost: 2500,
       element: 3,
       unlockType: 'clear',
@@ -620,8 +620,8 @@
       icon: '🦞',
       color: '#7c3aed',
       reqColor: 4, // 어둠
-      reqLabel: '🌙 어둠 블록 25개',
-      chargeMax: 25,
+      reqLabel: '🌙 어둠 블록 35개',
+      chargeMax: 35,
       cost: 2500,
       element: 4,
       unlockType: 'clear',
@@ -630,32 +630,32 @@
     },
   };
 
-  // 스킬 기본 요구 블록 수(60 / 20 / 25 / 30개 급)별 강화 테이블
+  // 스킬 기본 요구 블록 수(60 / 30 / 35 / 40개 급)별 강화 테이블
   const SKILL_UPGRADE_TIERS = {
     60: [
       { level: 1, cost: 50, chargeMax: 55 },
       { level: 2, cost: 100, chargeMax: 50 },
     ],
-    20: [
-      { level: 1, cost: 100, chargeMax: 19 },
-      { level: 2, cost: 200, chargeMax: 18 },
-      { level: 3, cost: 300, chargeMax: 17 },
-      { level: 4, cost: 400, chargeMax: 16 },
-      { level: 5, cost: 500, chargeMax: 15 },
-    ],
-    25: [
-      { level: 1, cost: 200, chargeMax: 24 },
-      { level: 2, cost: 400, chargeMax: 23 },
-      { level: 3, cost: 600, chargeMax: 22 },
-      { level: 4, cost: 800, chargeMax: 21 },
-      { level: 5, cost: 1500, chargeMax: 20 },
-    ],
     30: [
-      { level: 1, cost: 200, chargeMax: 29 },
-      { level: 2, cost: 400, chargeMax: 28 },
-      { level: 3, cost: 600, chargeMax: 27 },
-      { level: 4, cost: 800, chargeMax: 26 },
-      { level: 5, cost: 1500, chargeMax: 25 },
+      { level: 1, cost: 100, chargeMax: 29 },
+      { level: 2, cost: 200, chargeMax: 28 },
+      { level: 3, cost: 300, chargeMax: 27 },
+      { level: 4, cost: 400, chargeMax: 26 },
+      { level: 5, cost: 500, chargeMax: 25 },
+    ],
+    35: [
+      { level: 1, cost: 200, chargeMax: 34 },
+      { level: 2, cost: 400, chargeMax: 33 },
+      { level: 3, cost: 600, chargeMax: 32 },
+      { level: 4, cost: 800, chargeMax: 31 },
+      { level: 5, cost: 1500, chargeMax: 30 },
+    ],
+    40: [
+      { level: 1, cost: 200, chargeMax: 39 },
+      { level: 2, cost: 400, chargeMax: 38 },
+      { level: 3, cost: 600, chargeMax: 37 },
+      { level: 4, cost: 800, chargeMax: 36 },
+      { level: 5, cost: 1500, chargeMax: 35 },
     ],
   };
 
@@ -770,16 +770,16 @@
     { key: 'catadslime', name: '카타드 슬라임', art: 'catadslime', accent: '#df8636', weakness: 0, minWave: 21, atkTurns: 5, atkDmg: 11 },
     // W.31+ Mummy Tomb (2)
     { key: 'mummy', name: '미이라', art: 'mummy', accent: '#ddb67f', weakness: 0, minWave: 31, atkTurns: 4, atkDmg: 13 },
-    { key: 'mummycat', name: '미이라캣', art: 'mummycat', accent: '#e3c28e', weakness: 0, minWave: 31, atkTurns: 4, atkDmg: 12 },
+    { key: 'mummycat', name: '미이라캣', art: 'mummycat', accent: '#e3c28e', weakness: 5, minWave: 31, atkTurns: 4, atkDmg: 12 },
     // W.41+ Haunted Garden (3)
     { key: 'brilly', name: '브릴리', art: 'brilly', accent: '#e5a08c', weakness: 0, minWave: 41, atkTurns: 4, atkDmg: 13 },
-    { key: 'rosevine', name: '로즈바인', art: 'rosevine', accent: '#d68256', weakness: 1, minWave: 41, atkTurns: 4, atkDmg: 14 },
+    { key: 'rosevine', name: '로즈바인', art: 'rosevine', accent: '#d68256', weakness: 5, minWave: 41, atkTurns: 4, atkDmg: 14 },
     { key: 'sundead', name: '선데드', art: 'sundead', accent: '#e5b368', weakness: 1, minWave: 41, atkTurns: 4, atkDmg: 14 },
     // W.51+ Gem Cavern (4)
     { key: 'rubyrock', name: '루비록', art: 'rubyrock', accent: '#ff4757', weakness: 3, minWave: 51, atkTurns: 4, atkDmg: 15 },
     { key: 'sapphirock', name: '사피록', art: 'sapphirock', accent: '#38bdf8', weakness: 2, minWave: 51, atkTurns: 4, atkDmg: 15 },
     { key: 'emerock', name: '에메록', art: 'emerock', accent: '#22c55e', weakness: 0, minWave: 51, atkTurns: 4, atkDmg: 15 },
-    { key: 'diarock', name: '디아록', art: 'diarock', accent: '#7dd3fc', weakness: 4, minWave: 51, atkTurns: 4, atkDmg: 16 },
+    { key: 'diarock', name: '디아록', art: 'diarock', accent: '#7dd3fc', weakness: 5, minWave: 51, atkTurns: 4, atkDmg: 16 },
   ];
 
   // All 10 Boss Monsters:
@@ -793,8 +793,8 @@
     { key: 'sweetfruitsgolem', name: '스위트 후르츠 골렘', art: 'sweetfruitsgolem', accent: '#cf447c', weakness: 1, minWave: 20, bossWave: 20, atkTurns: 4, atkDmg: 18 },
     { key: 'catadknight', name: '카타드 나이트', art: 'catadknight', accent: '#94a3b8', weakness: 1, minWave: 30, bossWave: 30, atkTurns: 4, atkDmg: 20 },
     { key: 'giantmummy', name: '자이언트 미이라', art: 'giantmummy', accent: '#b58350', weakness: 3, minWave: 40, bossWave: 40, atkTurns: 4, atkDmg: 21 },
-    { key: 'nightmarepumpkin', name: '나이트메어 펌킨', art: 'nightmarepumpkin', accent: '#f26b1d', weakness: 4, minWave: 50, bossWave: 50, atkTurns: 4, atkDmg: 22 },
-    { key: 'stoneeater', name: '스톤 이터', art: 'stoneeater', accent: '#f97316', weakness: 1, minWave: 60, bossWave: 60, atkTurns: 4, atkDmg: 24 },
+    { key: 'nightmarepumpkin', name: '나이트메어 펌킨', art: 'nightmarepumpkin', accent: '#f26b1d', weakness: 5, minWave: 50, bossWave: 50, atkTurns: 4, atkDmg: 22 },
+    { key: 'stoneeater', name: '스톤 이터', art: 'stoneeater', accent: '#f97316', weakness: 5, minWave: 60, bossWave: 60, atkTurns: 4, atkDmg: 24 },
     { key: 'jetbird', name: '제트버드', art: 'jetbird', accent: '#38bdf8', weakness: 2, minWave: 70, bossWave: 70, atkTurns: 4, atkDmg: 26 },
   ];
 
@@ -1148,6 +1148,21 @@
       tip: '영혼을 건 카타드 몬스터를 집중 공격해 처치하면 묶인 영혼 블록이 즉시 해방됩니다!',
     },
     {
+      id: 'earth_block',
+      waveRange: 'W.31 ~ 70',
+      minWave: 31,
+      maxWave: 70,
+      isElementIntro: true,
+      icon: '🟫',
+      name: '땅 블록',
+      isHelpful: true,
+      accent: '#c07a42',
+      summary: 'W.31부터 보드에 새롭게 합류하는 6번째 원소 블록!',
+      spawnRule: 'W.31 진입 시 즉시 등장하며, W.31~70 구간 동안 일반 원소 블록으로 계속 출현',
+      effectRule: '다른 원소 블록처럼 2개 이상 묶어 터트려 땅 약점 몬스터에게 ×2 피해를 주며, 💎 트레져 헌팅 · ⛏️ 헤비 픽스액스 게이지를 충전합니다.',
+      tip: '미이라캣·로즈바인·디아록·나이트메어 펌킨·스톤 이터의 약점이 땅 속성이니 적극 활용하세요!',
+    },
+    {
       id: 'mummy',
       waveRange: 'W.31 ~ 40',
       minWave: 31,
@@ -1173,7 +1188,7 @@
       summary: '주변 블록 3개가 터지면 발동해 빛 공격 + 빛 블록을 채워주는 결정체!',
       spawnRule: '매 웨이브 1개 임시 생성(⏳) · 브릴리/로즈바인/선데드 처치 시 1개 영구 생성',
       effectRule: '인접 블록 3개 파괴(카운터 3→0) 시 랜덤 3칸을 빛 속성으로 파괴 후 빛 블록으로 채웁니다.',
-      tip: '한 번에 조각 주변을 여러 칸 감싸 터트리면 단번에 발동시켜 로즈바인·선데드 약점을 찌를 수 있어요!',
+      tip: '한 번에 조각 주변을 여러 칸 감싸 터트리면 단번에 발동시켜 선데드의 약점을 찌를 수 있어요!',
     },
     {
       id: 'boulder',
@@ -1190,21 +1205,6 @@
       tip: '폭탄·로켓이나 광역 스킬로도 금을 내거나 부술 수 있으니 보드가 막히기 전에 틈틈이 깨주세요!',
     },
     {
-      id: 'earth_block',
-      waveRange: 'W.51 ~ 70',
-      minWave: 51,
-      maxWave: 70,
-      isElementIntro: true,
-      icon: '🟫',
-      name: '땅 블록',
-      isHelpful: true,
-      accent: '#c07a42',
-      summary: 'W.51부터 보드에 새롭게 합류하는 6번째 원소 블록!',
-      spawnRule: 'W.51 진입 시 즉시 등장하며, W.51~70 구간 동안 일반 원소 블록으로 계속 출현',
-      effectRule: '다른 원소 블록처럼 2개 이상 묶어 터트릴 수 있으며, ⛏️ 헤비 픽스액스 스킬 게이지를 충전합니다.',
-      tip: '보드 블록이 5색에서 6색으로 늘어나므로 큰 묶음 부스터와 광역 스킬을 적극 활용해 보드를 정리하세요!',
-    },
-    {
       id: 'bubble',
       waveRange: 'W.61 ~ 70',
       minWave: 61,
@@ -1213,10 +1213,10 @@
       name: '거품',
       isHelpful: false,
       accent: '#67e8f9',
-      summary: '매 웨이브 5곳의 블록을 감싸 1회 파괴를 막아내는 반짝이는 방어 거품!',
-      spawnRule: 'W.61~70 매 웨이브 시작 시 보드 위 랜덤한 일반 블록 5곳이 거품에 잠김',
+      summary: '블록을 감싸 1회 파괴를 막아내는 반짝이는 방어 거품!',
+      spawnRule: 'W.61~70 매 웨이브 시작 시 5곳 + 몬스터 공격 시마다 랜덤 3곳이 거품에 잠김',
       effectRule: '거품에 잠긴 블록은 한 번 터트릴 때 파괴되지 않고 거품만 터지며 무적이 됩니다(1회 방어).',
-      tip: '거품이 씌워진 블록도 같은 색으로 묶어 터트리거나 스킬·부스터로 한 번 건드리면 거품이 톡 터져 일반 블록으로 돌아옵니다!',
+      tip: '몬스터가 반격할 때마다 거품이 3개씩 늘어나니, 반격 전에 빠르게 처치하거나 광역 스킬로 거품을 한꺼번에 벗겨내세요!',
     },
   ];
 
@@ -1874,6 +1874,9 @@
     }
 
     applyWaveStartGimmicks(waveNum) {
+      if (waveNum >= 31) {
+        this.markGimmickSeen('earth_block');
+      }
       if (waveNum >= 11 && waveNum <= 20) {
         this.spawnGimmickBlocks('grape_bomb', 1, { waveTemp: true });
       } else if (waveNum >= 21 && waveNum <= 30) {
@@ -1887,10 +1890,8 @@
       } else if (waveNum >= 41 && waveNum <= 50) {
         this.spawnGimmickBlocks('light_shard', 1, { hitsLeft: 3, waveTemp: true });
       } else if (waveNum >= 51 && waveNum <= 60) {
-        this.markGimmickSeen('earth_block');
         this.spawnGimmickBlocks('boulder', 2, { hp: 2, waveTemp: true });
       } else if (waveNum >= 61 && waveNum <= 70) {
-        this.markGimmickSeen('earth_block');
         this.spawnBubbleGimmick(5);
       }
     }
@@ -2746,12 +2747,12 @@
         this.healHero(10);
         this.addScore(680);
       } else if (sid === 'treasure_hunting') {
-        // 트레져 헌팅: 보드 위 랜덤 35칸 파괴 + 🌙 어둠 속성 피해
+        // 트레져 헌팅: 보드 위 랜덤 35칸 파괴 + 🟫 땅 속성 피해
         this.sound.playArcane();
         this.sound.playFireball();
         this.screenShake = 0.42;
-        this.spawnPopup(c + 0.5, r + 0.5, '💎 트레져 헌팅!! (35칸 어둠)', '#ddb8ff', 1.4);
-        this.spawnShockwave(c + 0.5, r + 0.5, 5.2, '#a855f7');
+        this.spawnPopup(c + 0.5, r + 0.5, '💎 트레져 헌팅!! (35칸 땅)', '#e5b887', 1.4);
+        this.spawnShockwave(c + 0.5, r + 0.5, 5.2, '#d97706');
         const cands = [];
         for (let rr = 0; rr < GRID_SIZE; rr++) {
           for (let cc = 0; cc < GRID_SIZE; cc++) {
@@ -2764,7 +2765,7 @@
           [cands[i], cands[j]] = [cands[j], cands[i]];
         }
         for (const p of cands.slice(0, 35)) {
-          this.spawnBeam(c, r, p.cc, p.rr, '#c084fc');
+          this.spawnBeam(c, r, p.cc, p.rr, '#e5b887');
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
         this.addScore(750);
@@ -3192,22 +3193,27 @@
       this.screenShake = 0.28;
       m.turnsLeft = m.atkTurns;
 
-      // Attack: deals Hero HP damage + zone gimmick ONLY for official gimmick monsters
+      // Attack: deals Hero HP damage + zone gimmick ONLY for official gimmick monsters (+ W.61~70 bubble 3)
       this.damageHero(m.atkDmg);
-      let penaltyText = '';
+      const penaltyParts = [];
       if (SOUL_MONSTERS.has(m.key)) {
         const cnt = this.spawnGimmickBlocks('soul', m.isBoss ? 3 : 2, { ownerMonsterId: m.id, waveTemp: false });
-        penaltyText = ` · 👻영혼${cnt}`;
+        penaltyParts.push(`👻영혼${cnt}`);
       } else if (MUMMY_MONSTERS.has(m.key)) {
         const cap = Math.max(0, MAX_MUMMY_ON_BOARD - this.countKind('mummy'));
         const cnt = cap > 0
           ? this.spawnGimmickBlocks('mummy', Math.min(m.isBoss ? 3 : 2, cap), { spreadTurns: 2, waveTemp: false })
           : 0;
-        penaltyText = ` · 🧻미라${cnt}`;
+        penaltyParts.push(`🧻미라${cnt}`);
       } else if (BOULDER_MONSTERS.has(m.key)) {
         const cnt = this.spawnGimmickBlocks('boulder', m.isBoss ? 3 : 2, { hp: 2, waveTemp: false });
-        penaltyText = ` · 🪨바위${cnt}`;
+        penaltyParts.push(`🪨바위${cnt}`);
       }
+      if (this.waveNum >= 61 && this.waveNum <= 70) {
+        const bCnt = this.spawnBubbleGimmick(3);
+        if (bCnt > 0) penaltyParts.push(`🫧거품${bCnt}`);
+      }
+      const penaltyText = penaltyParts.length > 0 ? ` · ${penaltyParts.join(' ')}` : '';
 
       this.cb.onMonsterVisual(m.id, 'attack');
       this.spawnPopup(
@@ -5478,7 +5484,7 @@
 
     if (grid) grid.style.display = 'grid';
     if (gList) gList.style.display = 'none';
-    if (sub) sub.textContent = '만난 적 있는 몬스터만 기록돼요. 약점(💧물 · 🌙어둠 · 🔥불 · 🍃풀 · ✨빛)을 노려보세요! (W.51+ 🟫땅 블록 출현)';
+    if (sub) sub.textContent = '만난 적 있는 몬스터만 기록돼요. 6대 약점(💧물 · 🌙어둠 · 🔥불 · 🍃풀 · ✨빛 · 🟫땅)을 노려보세요! (W.31+ 🟫땅 출현)';
     if (!grid) return;
     const all = [
       ...NORMAL_MONSTERS.map((m) => ({ ...m, isBoss: false })),
@@ -5586,8 +5592,11 @@
       .map((m, idx) => {
         const src = MONSTER_SPRITES[m.art] || MONSTER_SPRITES.salamander || '';
         const wk = BLOCKS[m.weakness];
-        const gmIcon = SOUL_MONSTERS.has(m.key) ? '👻' : MUMMY_MONSTERS.has(m.key) ? '🧻' : BOULDER_MONSTERS.has(m.key) ? '🪨' : '';
-        const gmName = SOUL_MONSTERS.has(m.key) ? ' + 영혼 블록' : MUMMY_MONSTERS.has(m.key) ? ' + 미라 블록' : BOULDER_MONSTERS.has(m.key) ? ' + 바위 블록' : '';
+        const baseGmIcon = SOUL_MONSTERS.has(m.key) ? '👻' : MUMMY_MONSTERS.has(m.key) ? '🧻' : BOULDER_MONSTERS.has(m.key) ? '🪨' : '';
+        const baseGmName = SOUL_MONSTERS.has(m.key) ? ' + 영혼 블록' : MUMMY_MONSTERS.has(m.key) ? ' + 미라 블록' : BOULDER_MONSTERS.has(m.key) ? ' + 바위 블록' : '';
+        const bubbleWave = waveNum >= 61 && waveNum <= 70;
+        const gmIcon = baseGmIcon + (bubbleWave ? '🫧' : '');
+        const gmName = baseGmName + (bubbleWave ? ' + 거품 3개' : '');
         return `
           <div class="mp-mon-slot ${m.isBoss ? 'is-boss' : ''}" id="mp-slot-${m.id}" data-mid="${m.id}" data-slot="${idx}">
             <div class="mp-focus-pin">🎯 집중</div>
@@ -5999,7 +6008,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.9.1 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.9.2 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
