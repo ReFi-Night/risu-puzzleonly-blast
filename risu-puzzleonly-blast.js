@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.9.5
+//@version 0.9.6
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.9.5
+//@display-name 퍼즐온리 블라스트 0.9.6
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.9.5)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.9.6)
  *
  * - 총 36종의 귀여운 전신 몬스터 (일반 27종[제트버드 W.61+ 일반 등장] + 보스 9종 · W.10~70 고정 보스전 배치) · 총 70웨이브 클리어 완결!
  * - 항상 5색 동적 보드: 장착 스킬 속성 + 현재 필드 적 약점 + 랜덤 속성으로 매 웨이브 5종 재배치 (웨이브 클리어 시 WAVE CLEAR 연출 + 부스터/스킬 아이템 유지)
@@ -541,7 +541,7 @@
       element: 4,
       unlockType: 'reach',
       unlockWave: 11,
-      desc: '무작위 20곳을 파괴해 🌙 어둠 속성 피해를 주고, 그중 8곳을 🌙 어둠 블록으로 변환합니다.',
+      desc: '무작위 20곳을 파괴해 🌙 어둠 속성 피해를 입힙니다.',
     },
     healing_light: {
       id: 'healing_light',
@@ -611,7 +611,7 @@
       element: 3,
       unlockType: 'reach',
       unlockWave: 61,
-      desc: '자기 칸과 양옆 세로줄 3줄 전체를 거센 소용돌이로 휩쓸어 💧 물 속성 피해를 주고, 파괴한 자리 중 5칸을 💧 물 블록으로 채워넣습니다.',
+      desc: '자기 칸과 양옆 세로줄 3줄 전체를 거센 소용돌이로 휩쓸어 💧 물 속성 피해를 입힙니다.',
     },
     pirate_sword: {
       id: 'pirate_sword',
@@ -625,7 +625,7 @@
       element: 4,
       unlockType: 'reach',
       unlockWave: 61,
-      desc: '자기 칸과 위아래 가로줄 3줄 전체를 해적의 대검으로 베어 🌙 어둠 속성 피해를 주고 용사의 체력을 +10 회복합니다.',
+      desc: '자기 칸과 위아래 가로줄 3줄 전체를 해적의 대검으로 베어 🌙 어둠 속성 피해를 입힙니다.',
     },
   };
 
@@ -867,9 +867,9 @@
   function createMonsterInstance(base, waveNum, isBoss, countInWave, slotIndex) {
     const tier = Math.floor((waveNum - 1) / 5);
     const scaleFactor = countInWave >= 4 ? 0.62 : countInWave === 3 ? 0.7 : countInWave === 2 ? 0.88 : 1.15;
-    // v0.8.6: 초반(W.1~15)은 기존 텐션 유지, 중후반부(W.16+) HP/공격력 증가 기울기를 플레이어 성장 속도에 맞춰 완만하게 하향
-    const effWaveHp = waveNum <= 15 ? waveNum * 2.35 : 15 * 2.35 + (waveNum - 15) * 1.25;
-    const effBossTier = tier <= 2 ? tier * 16 : 2 * 16 + (tier - 2) * 9.5;
+    // v0.9.6: 초반(W.1~10) 텐션은 유지하고 W.11+ HP 성장 기울기를 완만하게 조정해 각 구간 종결 풀강 기준 약 40%대 클리어율 달성
+    const effWaveHp = waveNum <= 10 ? waveNum * 2.35 : 10 * 2.35 + (waveNum - 10) * 0.68;
+    const effBossTier = tier <= 1 ? tier * 16 : 16 + (tier - 1) * 4.7;
     const maxHp = isBoss
       ? Math.round((44 + effBossTier) * (countInWave === 1 ? 1.18 : countInWave >= 4 ? 0.86 : 0.92))
       : Math.max(10, Math.round((15 + effWaveHp) * scaleFactor));
@@ -1193,7 +1193,7 @@
       isHelpful: true,
       accent: '#c084fc',
       summary: '주변 블록이 터지면 3×3 범위로 함께 대폭발하는 도우미 폭탄!',
-      spawnRule: '매 웨이브 1개 임시 생성(⏳) · 올라임/망고버드/애플펭귄 처치 시 1개 영구 생성',
+      spawnRule: '매 웨이브 시작 시 1개 임시 생성(⏳) · 올라임/망고버드/애플펭귄을 처치할 때 1개 영구 생성',
       effectRule: '인접한 블록을 터트리면 폭탄과 동일하게 주변 3×3 범위를 모두 파괴합니다.',
       tip: '모래시계(⏳) 표식이 있는 폭탄은 다음 웨이브에 사라지니 미리 터트려 활용하세요!',
     },
@@ -1207,7 +1207,7 @@
       isHelpful: false,
       accent: '#94a3b8',
       summary: '주인 몬스터를 처치하기 전까지 절대 깨지지 않는 유령 방해 블록!',
-      spawnRule: '매 웨이브 2개 임시 생성(⏳) · 카타드 계열 공격 시 2개(보스 3개) 생성',
+      spawnRule: '매 웨이브 시작 시 2개 임시 생성(⏳) · 카타드 계열이 공격할 때 2개(보스는 3개) 생성',
       effectRule: '어떤 폭발이나 스킬로도 파괴되지 않으며 보드 공간을 차지합니다.',
       tip: '영혼을 건 카타드 몬스터를 집중 공격해 처치하면 묶인 영혼 블록이 즉시 해방됩니다!',
     },
@@ -1221,7 +1221,7 @@
       isHelpful: false,
       accent: '#eab308',
       summary: '2턴마다 주변 2칸을 미라로 감염시키는 전염성 방해 블록!',
-      spawnRule: '매 웨이브 1개 생성 · 미이라 계열 공격 시 2개(보스 3개) 변환 (최대 16칸)',
+      spawnRule: '매 웨이브 시작 시 1개 생성 · 미이라 계열이 공격할 때 2개(보스는 3개) 변환 (최대 16칸)',
       effectRule: '우측 하단 숫자가 0이 될 때마다(2턴 주기) 인접한 블록 2칸을 미라 블록으로 바꿉니다.',
       tip: '방치하면 2턴마다 주변 2칸씩 번지니, 빨간 카운터(1)가 뜬 미라 블록부터 우선적으로 제거하세요!',
     },
@@ -1234,9 +1234,9 @@
       name: '빛의 조각',
       isHelpful: true,
       accent: '#fde047',
-      summary: '주변 블록 3개가 터지면 발동해 빛 공격 + 빛 블록을 채워주는 결정체!',
-      spawnRule: '매 웨이브 1개 임시 생성(⏳) · 브릴리/로즈바인/선데드 처치 시 1개 영구 생성',
-      effectRule: '인접 블록 3개 파괴(카운터 3→0) 시 랜덤 3칸을 빛 속성으로 파괴 후 빛 블록으로 채웁니다.',
+      summary: '주변 블록 3개가 터지면 발동해 빛 속성 공격과 함께 빛 블록을 채워주는 결정체!',
+      spawnRule: '매 웨이브 시작 시 1개 임시 생성(⏳) · 브릴리/로즈바인/선데드를 처치할 때 1개 영구 생성',
+      effectRule: '인접한 블록 3개가 파괴되면(카운터 3→0) 무작위 3칸을 빛 속성으로 파괴한 뒤 빛 블록으로 채웁니다.',
       tip: '한 번에 조각 주변을 여러 칸 감싸 터트리면 단번에 발동시켜 선데드의 약점을 찌를 수 있어요!',
     },
     {
@@ -1249,7 +1249,7 @@
       isHelpful: false,
       accent: '#a8a29e',
       summary: '보드를 가로막지만 주변 폭발 1회로 부서지는 암석 장애물!',
-      spawnRule: '매 웨이브 2개 임시 생성(⏳) · 보석 골렘/스톤 이터 공격 시 2개(보스 3개) 생성',
+      spawnRule: '매 웨이브 시작 시 2개 임시 생성(⏳) · 루비록/사피록/에메록/디아록/스톤 이터가 공격할 때 2개(보스는 3개) 생성',
       effectRule: '직접 터치할 수는 없지만 주변 블록이 터지거나 폭탄·스킬에 맞으면 즉시 파괴됩니다.',
       tip: '폭탄·로켓이나 광역 스킬로 한꺼번에 부술 수 있으니 보드가 막히기 전에 틈틈이 깨주세요!',
     },
@@ -1263,8 +1263,8 @@
       isHelpful: false,
       accent: '#67e8f9',
       summary: '블록을 감싸 1회 파괴를 막아내는 반짝이는 방어 거품!',
-      spawnRule: 'W.61~70 매 웨이브 시작 시 1곳 + 크루크랩/소다웨일/망고버드/제트버드 공격 시마다 랜덤 3곳이 거품에 잠김',
-      effectRule: '거품에 잠긴 블록은 한 번 터트릴 때 파괴되지 않고 거품만 터지며 무적이 됩니다(1회 방어).',
+      spawnRule: 'W.61~70 매 웨이브 시작 시 1곳 · 크루크랩/소다웨일/망고버드/제트버드가 공격할 때마다 무작위 3곳이 거품에 잠김',
+      effectRule: '거품에 잠긴 블록은 1회 파괴를 막아주며, 첫 타격 시 블록 대신 거품만 먼저 터집니다.',
       tip: 'W.61부터 크루크랩·소다웨일·망고버드·제트버드가 반격할 때마다 거품이 3개씩 생기니 우선 처치하거나 광역 스킬로 거품을 벗겨내세요!',
     },
   ];
@@ -2672,9 +2672,9 @@
         }
         this.addScore(420);
       } else if (sid === 'block_convert') {
-        // 어둠의 연금술: 무작위 20곳 파괴(🌙 어둠 속성 피해) 후 그중 8곳을 어둠 블록(color 4)으로 변환
+        // 어둠의 연금술: 무작위 20곳 파괴(🌙 어둠 속성 피해)
         this.sound.playArcane();
-        this.spawnPopup(c + 0.5, r + 0.5, '🧬 어둠의 연금술!! (20칸 + 어둠 8칸)', '#ddb8ff', 1.32);
+        this.spawnPopup(c + 0.5, r + 0.5, '🧬 어둠의 연금술!! (20칸 어둠)', '#ddb8ff', 1.32);
         const cands = [];
         for (let rr = 0; rr < GRID_SIZE; rr++) {
           for (let cc = 0; cc < GRID_SIZE; cc++) {
@@ -2686,19 +2686,9 @@
           const j = Math.floor(Math.random() * (i + 1));
           [cands[i], cands[j]] = [cands[j], cands[i]];
         }
-        const picks = cands.slice(0, 20);
-        for (let i = 0; i < picks.length; i++) {
-          const p = picks[i];
+        for (const p of cands.slice(0, 20)) {
           this.spawnBeam(c, r, p.cc, p.rr, '#ddb8ff');
           this.blastCell(p.rr, p.cc, chainQueue, true);
-          if (i < 8) {
-            if (!this.grid[p.rr][p.cc]) {
-              this.grid[p.rr][p.cc] = makeCell(4, { vx: p.cc, vy: p.rr, scale: 1.35 });
-            } else if (this.grid[p.rr][p.cc].kind === 'block' && !this.grid[p.rr][p.cc].booster) {
-              this.grid[p.rr][p.cc].color = 4;
-              this.grid[p.rr][p.cc].scale = 1.35;
-            }
-          }
         }
         this.addScore(520);
       } else if (sid === 'healing_light') {
@@ -2791,47 +2781,28 @@
         }
         this.addScore(640);
       } else if (sid === 'marine_screw') {
-        // 마린 스크류: 자기 칸 + 양옆 세로줄 3줄 전체 파괴(💧 물 속성 피해) 후 해당 자리 중 5칸을 물 블록(color 3)으로 채움
+        // 마린 스크류: 자기 칸 + 양옆 세로줄 3줄 전체 파괴(💧 물 속성 피해)
         this.sound.playFireball();
         this.sound.playSlash();
         this.screenShake = 0.36;
-        this.spawnPopup(c + 0.5, r + 0.5, '⚓️ 마린 스크류!! (물 3열 + 물 5칸)', '#96d4ff', 1.36);
+        this.spawnPopup(c + 0.5, r + 0.5, '⚓️ 마린 스크류!! (물 3열)', '#96d4ff', 1.36);
         this.spawnShockwave(c + 0.5, r + 0.5, 3.2, '#0ea5e9');
         const cols = [c - 1, c, c + 1].filter((col) => col >= 0 && col < GRID_SIZE);
-        const colSpots = [];
         for (const col of cols) {
           this.spawnLineBeam(r, col, false, '#38bdf8');
           for (let row = 0; row < GRID_SIZE; row++) {
             if (!(row === r && col === c)) {
               this.blastCell(row, col, chainQueue, true);
             }
-            colSpots.push({ rr: row, cc: col });
-          }
-        }
-        for (let i = colSpots.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [colSpots[i], colSpots[j]] = [colSpots[j], colSpots[i]];
-        }
-        let filled = 0;
-        for (const p of colSpots) {
-          if (filled >= 5) break;
-          const cur = this.grid[p.rr][p.cc];
-          if (!cur) {
-            this.grid[p.rr][p.cc] = makeCell(3, { vx: p.cc, vy: p.rr, scale: 1.35 });
-            filled++;
-          } else if (cur.kind === 'block' && !cur.booster) {
-            cur.color = 3;
-            cur.scale = 1.35;
-            filled++;
           }
         }
         this.addScore(680);
       } else if (sid === 'pirate_sword') {
-        // 파이럿 소드: 자기 칸 + 위아래 가로줄 3줄 전체 파괴(🌙 어둠 속성 피해) 후 용사 체력 +10 회복
+        // 파이럿 소드: 자기 칸 + 위아래 가로줄 3줄 전체 파괴(🌙 어둠 속성 피해)
         this.sound.playSlash();
         this.sound.playArcane();
         this.screenShake = 0.36;
-        this.spawnPopup(c + 0.5, r + 0.5, '🦞 파이럿 소드!! (어둠 3행 · HP +10)', '#ddb8ff', 1.36);
+        this.spawnPopup(c + 0.5, r + 0.5, '🦞 파이럿 소드!! (어둠 3행)', '#ddb8ff', 1.36);
         this.spawnShockwave(c + 0.5, r + 0.5, 3.2, '#7c3aed');
         const rows = [r - 1, r, r + 1].filter((row) => row >= 0 && row < GRID_SIZE);
         for (const row of rows) {
@@ -2842,7 +2813,6 @@
             }
           }
         }
-        this.healHero(10);
         this.addScore(680);
       } else if (sid === 'treasure_hunting') {
         // 트레져 헌팅: 보드 위 랜덤 27칸 파괴 + 🟫 땅 속성 피해
@@ -6053,7 +6023,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.9.5 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.9.6 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
