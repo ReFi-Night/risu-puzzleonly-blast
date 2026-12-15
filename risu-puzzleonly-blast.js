@@ -1,16 +1,17 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.9.3
+//@version 0.9.4
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.9.3
+//@display-name 퍼즐온리 블라스트 0.9.4
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.9.3)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.9.4)
  *
  * - 총 36종의 귀여운 전신 몬스터 (일반 27종[제트버드 W.61+ 일반 등장] + 보스 9종 · W.10~70 고정 보스전 배치) · 총 70웨이브 클리어 완결!
- * - W.31부터 신규 원소 블록 🟫 땅 블록 등장! (기존 5원소 → 6원소 보드 · 첫 조우 팝업 & 도감)
+ * - 항상 5색 동적 보드: 장착 스킬 속성 + 현재 필드 적 약점 + 랜덤 속성으로 매 웨이브 5종 재배치 (웨이브 클리어 시 WAVE CLEAR 연출 + 보드 초기화)
+ * - 스킬 도달 해금 완화(W.6~W.61 도달) & 해금된 스킬만 상점 노출 · 플라즈마 대쉬 4방향 반사 14칸 파괴
  * - 비기믹 방해(빙결·속박·일반 돌멩이) 전면 제거! 스테이지 공식 기믹 6종 + 튜토리얼 & 기믹 도감:
  *   · W.1~10: 기믹 없음
  *   · W.11~20: 🍇 포도 폭탄 (올라임·망고버드·애플펭귄 처치 시 & 매 웨이브 1개[⏳])
@@ -42,9 +43,7 @@
   const STORAGE_KEY = 'risu_cute_monster_rpg_v5';
   const GRID_SIZE = 8;
   const MAX_WAVE = 70;
-  function getColorCountForWave(waveNum) {
-    return waveNum >= 31 ? 6 : 5;
-  }
+  const BOARD_COLOR_COUNT = 5;
   const MAX_SEALED_LIMIT = 28;
   const MAX_EQUIPPED_SKILLS = 4;
   const BASE_MAX_HERO_HP = 100;
@@ -484,8 +483,8 @@
       chargeMax: 30,
       cost: 500,
       element: 0,
-      unlockType: 'clear',
-      unlockWave: 10,
+      unlockType: 'reach',
+      unlockWave: 6,
       desc: '십자 방향 가로·세로줄 전체(14칸)에 불꽃을 뻗어 불태웁니다. 파괴된 블록은 🔥 불 속성 피해!',
     },
     plasma_dash: {
@@ -498,9 +497,9 @@
       chargeMax: 30,
       cost: 500,
       element: 1,
-      unlockType: 'clear',
-      unlockWave: 10,
-      desc: '양 대각선과 그 안쪽 대각선줄까지 2줄 두께로 전기를 흘려보내 감전 파괴합니다. 파괴된 블록은 ✨ 빛 속성 피해!',
+      unlockType: 'reach',
+      unlockWave: 6,
+      desc: '대각선 네 방향으로 전기를 쏘아 벽에 튕겨가며 정확히 14칸을 감전 파괴합니다. 파괴된 블록은 ✨ 빛 속성 피해!',
     },
     grass_arrow: {
       id: 'grass_arrow',
@@ -512,8 +511,8 @@
       chargeMax: 30,
       cost: 500,
       element: 2,
-      unlockType: 'clear',
-      unlockWave: 10,
+      unlockType: 'reach',
+      unlockWave: 6,
       desc: '풀잎 화살로 십자 가로·세로줄 전체(14칸)를 관통 파괴합니다. 파괴된 블록은 🍃 풀 속성 피해!',
     },
     aqua_ball: {
@@ -526,8 +525,8 @@
       chargeMax: 30,
       cost: 500,
       element: 3,
-      unlockType: 'clear',
-      unlockWave: 10,
+      unlockType: 'reach',
+      unlockWave: 6,
       desc: '거대한 물 구체를 터트려 가까운 주변 14칸을 휩쓸어 파괴합니다. 파괴된 블록은 💧 물 속성 피해!',
     },
     block_convert: {
@@ -540,8 +539,8 @@
       chargeMax: 35,
       cost: 1500,
       element: 4,
-      unlockType: 'clear',
-      unlockWave: 20,
+      unlockType: 'reach',
+      unlockWave: 11,
       desc: '무작위 15곳을 파괴해 🌙 어둠 속성 피해를 주고, 그중 8곳을 🌙 어둠 블록으로 변환합니다.',
     },
     healing_light: {
@@ -554,8 +553,8 @@
       chargeMax: 40,
       cost: 1500,
       element: 1,
-      unlockType: 'clear',
-      unlockWave: 30,
+      unlockType: 'reach',
+      unlockWave: 21,
       desc: '빛의 건틀릿으로 무작위 15곳을 파괴해 ✨ 빛 속성 피해를 주고 용사의 체력을 +15 회복합니다.',
     },
     treasure_hunting: {
@@ -568,8 +567,8 @@
       chargeMax: 40,
       cost: 2000,
       element: 5,
-      unlockType: 'clear',
-      unlockWave: 40,
+      unlockType: 'reach',
+      unlockWave: 31,
       desc: '보드 위 무작위 35칸을 통째로 휩쓸어 파괴하고 모두 🟫 땅 속성 피해를 입힙니다.',
     },
     shining_road: {
@@ -582,8 +581,8 @@
       chargeMax: 40,
       cost: 2000,
       element: 1,
-      unlockType: 'clear',
-      unlockWave: 50,
+      unlockType: 'reach',
+      unlockWave: 41,
       desc: '빛의 검으로 이 위치와 무작위 1곳의 십자 2구간을 전부 베어 ✨ 빛 속성 피해를 주고, 그중 10곳을 ✨ 빛 블록으로 변환합니다.',
     },
     heavy_dynamite: {
@@ -596,8 +595,8 @@
       chargeMax: 35,
       cost: 2000,
       element: 5,
-      unlockType: 'clear',
-      unlockWave: 60,
+      unlockType: 'reach',
+      unlockWave: 51,
       desc: '거대한 곡괭이를 내리찍어 주변 25칸을 대지진으로 붕괴시키고 모두 🟫 땅 속성 피해를 입힙니다.',
     },
     marine_screw: {
@@ -610,8 +609,8 @@
       chargeMax: 35,
       cost: 2500,
       element: 3,
-      unlockType: 'clear',
-      unlockWave: 70,
+      unlockType: 'reach',
+      unlockWave: 61,
       desc: '자기 칸과 양옆 세로줄 3줄 전체를 거센 소용돌이로 휩쓸어 💧 물 속성 피해를 주고, 파괴한 자리 중 10칸을 💧 물 블록으로 채워넣습니다.',
     },
     pirate_sword: {
@@ -624,8 +623,8 @@
       chargeMax: 35,
       cost: 2500,
       element: 4,
-      unlockType: 'clear',
-      unlockWave: 70,
+      unlockType: 'reach',
+      unlockWave: 61,
       desc: '자기 칸과 위아래 가로줄 3줄 전체를 해적의 대검으로 베어 🌙 어둠 속성 피해를 주고 용사의 체력을 +10 회복합니다.',
     },
   };
@@ -720,19 +719,23 @@
 
   function isSkillUnlockedByWave(sk, data) {
     if (!sk || !sk.unlockWave) return true;
+    if (sk.unlockType === 'reach') {
+      const reached = Math.max(data?.bestWave || 0, (data?.bestClearedWave || 0) + (data?.bestClearedWave > 0 ? 1 : 0));
+      return reached >= sk.unlockWave;
+    }
     return (data?.bestClearedWave || 0) >= sk.unlockWave;
   }
 
   function getSkillUnlockLabel(sk) {
     if (!sk || !sk.unlockWave) return '';
-    return `W.${sk.unlockWave} 클리어`;
+    return sk.unlockType === 'reach' ? `W.${sk.unlockWave} 도달` : `W.${sk.unlockWave} 클리어`;
   }
 
-  function getNewlyUnlockedSkills(prevCleared, newCleared, data) {
-    if (newCleared <= prevCleared) return [];
+  function getNewlyUnlockedSkills(prevReached, newReached, data) {
+    if (newReached <= prevReached) return [];
     const owned = new Set(Array.isArray(data?.unlockedSkills) ? data.unlockedSkills : ['sword_swing']);
     return Object.values(HERO_SKILLS).filter(
-      (sk) => sk.unlockWave && sk.unlockWave > prevCleared && sk.unlockWave <= newCleared && !owned.has(sk.id)
+      (sk) => sk.unlockWave && sk.unlockWave > prevReached && sk.unlockWave <= newReached && !owned.has(sk.id)
     );
   }
 
@@ -1210,18 +1213,18 @@
     },
     {
       id: 'earth_block',
-      waveRange: 'W.31 ~ 70',
-      minWave: 31,
+      waveRange: 'W.1 ~ 70',
+      minWave: 1,
       maxWave: 70,
       isElementIntro: true,
       icon: '🟫',
       name: '땅 블록',
       isHelpful: true,
       accent: '#c07a42',
-      summary: 'W.31부터 보드에 새롭게 합류하는 6번째 원소 블록!',
-      spawnRule: 'W.31 진입 시 즉시 등장하며, W.31~70 구간 동안 일반 원소 블록으로 계속 출현',
+      summary: '6대 원소 중 보드 5색에 배정될 때 등장하는 갈색 흙 블록!',
+      spawnRule: '장착한 땅 스킬 · 필드 위 땅 약점 몬스터 · 랜덤 5색 배정에 포함될 때 보드에 출현',
       effectRule: '다른 원소 블록처럼 2개 이상 묶어 터트려 땅 약점 몬스터에게 ×2 피해를 주며, 💎 트레져 헌팅 · ⛏️ 헤비 픽스액스 게이지를 충전합니다.',
-      tip: '미이라캣·로즈바인·디아록·나이트메어 펌킨·스톤 이터의 약점이 땅 속성이니 적극 활용하세요!',
+      tip: '보드는 항상 5색으로 유지되며 웨이브 클리어마다 장착 스킬 속성과 다음 적 약점에 맞춰 재배치됩니다!',
     },
     {
       id: 'mummy',
@@ -1322,7 +1325,8 @@
       this.saveData = saveData;
       this.sound = sound;
 
-      this.numColors = 5;
+      this.numColors = BOARD_COLOR_COUNT;
+      this.activeColors = [0, 1, 2, 3, 4];
       this.grid = [];
 
       this.heroLv = 1;
@@ -1422,6 +1426,47 @@
       for (const sid of Object.keys(this.skillCharges)) {
         if (!this.equippedSkills.includes(sid)) delete this.skillCharges[sid];
       }
+      if (Array.isArray(this.monsters) && this.monsters.length > 0) {
+        this.activeColors = this.computeActiveColors(this.monsters);
+      }
+    }
+
+    computeActiveColors(monsters = this.monsters) {
+      const chosen = [];
+      const addColor = (cid) => {
+        if (typeof cid === 'number' && cid >= 0 && cid < BLOCKS.length && !chosen.includes(cid) && chosen.length < BOARD_COLOR_COUNT) {
+          chosen.push(cid);
+        }
+      };
+      // 1. 현재 장착한 스킬의 속성 (항상 최우선 포함!)
+      for (const sid of this.getEquippedSkills()) {
+        const sk = HERO_SKILLS[sid];
+        if (sk && typeof sk.reqColor === 'number' && sk.reqColor >= 0) addColor(sk.reqColor);
+      }
+      // 2. 현재 필드에 있는 적들의 약점 (보스 약점 우선, 이후 일반 적 약점)
+      const list = Array.isArray(monsters) ? monsters : [];
+      for (const m of list) {
+        if (m && m.isBoss) addColor(m.weakness);
+      }
+      for (const m of list) {
+        if (m && !m.isBoss) addColor(m.weakness);
+      }
+      // 3. 그래도 5종 미만이면 남은 속성 중 랜덤 선택
+      const rest = [];
+      for (let i = 0; i < BLOCKS.length; i++) {
+        if (!chosen.includes(i)) rest.push(i);
+      }
+      for (let i = rest.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [rest[i], rest[j]] = [rest[j], rest[i]];
+      }
+      for (const cid of rest) addColor(cid);
+      return chosen.slice(0, BOARD_COLOR_COUNT);
+    }
+
+    pickRandomActiveColor() {
+      const pool = Array.isArray(this.activeColors) && this.activeColors.length > 0 ? this.activeColors : [0, 1, 2, 3, 4];
+      return pool[Math.floor(Math.random() * pool.length)];
     }
 
     resize(cssSize) {
@@ -1476,7 +1521,8 @@
         });
         saveGameData(this.saveData);
       }
-      this.numColors = 5;
+      this.numColors = BOARD_COLOR_COUNT;
+      this.activeColors = [0, 1, 2, 3, 4];
       this.heroLv = 1;
       this.heroHp = this.maxHeroHp;
       this.runRecorded = false;
@@ -1498,7 +1544,6 @@
       this.popups = [];
       this.shockwaves = [];
 
-      this.buildFreshBoard();
       this.spawnWave(true);
       this.ensurePlayableBoard(true);
       this.computeClusterHints();
@@ -1538,6 +1583,7 @@
         combo: this.combo,
         maxCombo: this.maxCombo,
         lockedTargetId: this.lockedTargetId,
+        activeColors: [...(this.activeColors || [0, 1, 2, 3, 4])],
         skillCharges: { ...this.skillCharges },
         monsters: this.monsters.map((m) => ({ ...m })),
         grid: gridData,
@@ -1549,7 +1595,7 @@
         return false;
       }
       this.waveNum = Math.max(1, Math.min(MAX_WAVE, run.waveNum || 1));
-      this.numColors = getColorCountForWave(this.waveNum);
+      this.numColors = BOARD_COLOR_COUNT;
       this.heroLv = Math.max(1, run.heroLv || 1);
       this.heroHp = Math.max(1, Math.min(this.maxHeroHp, run.heroHp || this.maxHeroHp));
       this.heroExp = Math.max(0, run.heroExp || 0);
@@ -1568,14 +1614,18 @@
       let maxId = nextMonsterId;
       for (const m of this.monsters) if (m.id >= maxId) maxId = m.id + 1;
       nextMonsterId = maxId;
+      const savedColors = Array.isArray(run.activeColors)
+        ? [...new Set(run.activeColors.filter((x) => typeof x === 'number' && x >= 0 && x < BLOCKS.length))].slice(0, BOARD_COLOR_COUNT)
+        : [];
+      this.activeColors = savedColors.length === BOARD_COLOR_COUNT ? savedColors : this.computeActiveColors(this.monsters);
 
       this.grid = Array.from({ length: GRID_SIZE }, (_, r) =>
         Array.from({ length: GRID_SIZE }, (_, c) => {
           const d = run.grid[r]?.[c];
-          if (!d) return makeCell(Math.floor(Math.random() * this.numColors), { vx: c, vy: r });
+          if (!d) return makeCell(this.pickRandomActiveColor(), { vx: c, vy: r });
           const restoredKind = d.k === 'stone' ? 'block' : (d.k || 'block');
-          const restoredColor = restoredKind === 'block' && !d.b && (typeof d.c !== 'number' || d.c < 0 || d.c >= this.numColors)
-            ? Math.floor(Math.random() * this.numColors)
+          const restoredColor = restoredKind === 'block' && !d.b && (typeof d.c !== 'number' || d.c < 0 || d.c >= BLOCKS.length)
+            ? this.pickRandomActiveColor()
             : d.c;
           return makeCell(restoredColor, {
             kind: restoredKind,
@@ -1623,29 +1673,45 @@
       if (added) saveGameData(this.saveData);
     }
 
-    buildFreshBoard() {
+    buildFreshBoard(preserveEarned = false) {
+      const preserved = [];
+      if (preserveEarned && Array.isArray(this.grid) && this.grid.length === GRID_SIZE) {
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            const cell = this.grid[r]?.[c];
+            if (!cell) continue;
+            if (cell.booster === 'skill' || ((cell.kind === 'grape_bomb' || cell.kind === 'light_shard') && !cell.waveTemp)) {
+              preserved.push({ r, c, cell });
+            }
+          }
+        }
+      }
       this.grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
       for (let r = 0; r < GRID_SIZE; r++) {
         for (let c = 0; c < GRID_SIZE; c++) {
-          this.grid[r][c] = makeCell(Math.floor(Math.random() * this.numColors), {
+          this.grid[r][c] = makeCell(this.pickRandomActiveColor(), {
             vx: c,
             vy: -2 - (GRID_SIZE - r) * 0.3,
           });
         }
       }
+      for (const { r, c, cell } of preserved) {
+        cell.vx = c;
+        cell.vy = -2 - (GRID_SIZE - r) * 0.3;
+        cell.scale = 1.25;
+        this.grid[r][c] = cell;
+      }
     }
 
     spawnWave(initial = false) {
-      const prevColors = this.numColors;
-      this.numColors = getColorCountForWave(this.waveNum);
+      this.numColors = BOARD_COLOR_COUNT;
       this.monsters = generateWave(this.waveNum);
+      this.activeColors = this.computeActiveColors(this.monsters);
       this.markMonstersSeen(this.monsters);
       this.lockedTargetId = null;
       this.rrCursor = 0;
-      this.clearWaveTempGimmicks();
-      if (!initial && prevColors < 6 && this.numColors >= 6) {
-        this.seedEarthBlocks(6);
-      }
+      // 매 웨이브 시작 시 현재 장착 스킬 속성 + 적 약점 + 랜덤 5색으로 보드 초기화 및 재배치
+      this.buildFreshBoard(!initial);
       this.applyWaveStartGimmicks(this.waveNum);
       this.ensurePlayableBoard(true);
       this.computeClusterHints();
@@ -1794,7 +1860,7 @@
         const cell = this.grid[r][c];
         if (!cell) continue;
         if (cell.kind === 'mummy' || cell.kind === 'boulder') {
-          this.grid[r][c] = makeCell(Math.floor(Math.random() * this.numColors), { vx: c, vy: r, scale: 1.25 });
+          this.grid[r][c] = makeCell(this.pickRandomActiveColor(), { vx: c, vy: r, scale: 1.25 });
         } else {
           cell.bubble = 0;
           cell.scale = 1.2;
@@ -1802,30 +1868,6 @@
         this.spawnBurst(c, r, '#fff28c', 6);
       }
       return picks.length;
-    }
-
-    seedEarthBlocks(count = 6) {
-      const cands = [];
-      for (let r = 0; r < GRID_SIZE; r++) {
-        for (let c = 0; c < GRID_SIZE; c++) {
-          const cell = this.grid[r][c];
-          if (cell && cell.kind === 'block' && !cell.booster && cell.bubble === 0 && cell.color !== 5) {
-            cands.push({ r, c });
-          }
-        }
-      }
-      for (let i = cands.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [cands[i], cands[j]] = [cands[j], cands[i]];
-      }
-      for (const { r, c } of cands.slice(0, count)) {
-        this.grid[r][c].color = 5;
-        this.grid[r][c].scale = 1.3;
-        this.spawnBurst(c, r, BLOCKS[5].fill, 7);
-      }
-      if (cands.length > 0) {
-        this.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2 + 0.55, '🟫 신규 원소: 땅 블록 등장!', '#e5b887', 1.18);
-      }
     }
 
     spawnBubbleGimmick(count = 5) {
@@ -1925,7 +1967,7 @@
           if (!cell) continue;
           const orphanedSoul = cell.kind === 'soul' && cell.ownerMonsterId != null && !aliveIds.has(cell.ownerMonsterId);
           if (cell.waveTemp || orphanedSoul) {
-            this.grid[r][c] = makeCell(Math.floor(Math.random() * this.numColors), { vx: c, vy: r, scale: 1.2 });
+            this.grid[r][c] = makeCell(this.pickRandomActiveColor(), { vx: c, vy: r, scale: 1.2 });
             this.spawnBurst(c, r, '#e2e8f0', 5);
             cleared++;
           }
@@ -1935,7 +1977,7 @@
     }
 
     applyWaveStartGimmicks(waveNum) {
-      if (waveNum >= 31) {
+      if (Array.isArray(this.activeColors) && this.activeColors.includes(5)) {
         this.markGimmickSeen('earth_block');
       }
       if (waveNum >= 11 && waveNum <= 20) {
@@ -2573,39 +2615,55 @@
         }
         this.addScore(420);
       } else if (sid === 'plasma_dash') {
-        // 플라즈마 대쉬: 해당 대각선줄 + 그 안쪽 대각선줄까지 2줄 두께로 양 대각선 감전 파괴 · ✨ 빛 속성 피해
+        // 플라즈마 대쉬: 대각선 4방향으로 발사, 벽에 튕겨가며 정확히 14칸 감전 파괴 · ✨ 빛 속성 피해
         this.sound.playArcane();
-        this.spawnPopup(c + 0.5, r + 0.5, '⚡ 플라즈마 대쉬!! (빛 속성)', '#fff28c', 1.32);
-        const d1 = r - c;
-        const d1In = d1 > 0 ? d1 - 1 : d1 < 0 ? d1 + 1 : (r >= 4 ? -1 : 1);
-        const d2 = r + c;
-        const d2In = d2 > 7 ? d2 - 1 : d2 < 7 ? d2 + 1 : (r >= 4 ? 6 : 8);
-
-        const drawDiagBeam = (isMain, val, color) => {
-          const pts = [];
-          for (let rr = 0; rr < GRID_SIZE; rr++) {
-            const cc = isMain ? rr - val : val - rr;
-            if (cc >= 0 && cc < GRID_SIZE) pts.push({ rr, cc });
-          }
-          if (pts.length >= 2) {
-            const a = pts[0], b = pts[pts.length - 1];
-            this.spawnBeam(a.cc, a.rr, b.cc, b.rr, color);
-          }
-        };
-        drawDiagBeam(true, d1, '#ffc312');
-        drawDiagBeam(true, d1In, '#fef08a');
-        drawDiagBeam(false, d2, '#ffc312');
-        drawDiagBeam(false, d2In, '#fef08a');
-
-        for (let rr = 0; rr < GRID_SIZE; rr++) {
-          for (let cc = 0; cc < GRID_SIZE; cc++) {
-            if (rr === r && cc === c) continue;
-            if (rr - cc === d1 || rr - cc === d1In || rr + cc === d2 || rr + cc === d2In) {
-              this.blastCell(rr, cc, chainQueue);
+        this.spawnPopup(c + 0.5, r + 0.5, '⚡ 플라즈마 대쉬!! (14칸 반사)', '#fff28c', 1.32);
+        const dirs = [[-1, -1], [-1, 1], [1, 1], [1, -1]];
+        const rays = dirs.map(([dr, dc]) => ({ cr: r, cc: c, dr, dc }));
+        const visited = new Set([`${r},${c}`]);
+        const targets = [];
+        let safety = 0;
+        while (targets.length < 14 && safety < 200) {
+          safety++;
+          let progressed = false;
+          for (const ray of rays) {
+            if (targets.length >= 14) break;
+            const prevR = ray.cr, prevC = ray.cc;
+            let nr = ray.cr + ray.dr;
+            let nc = ray.cc + ray.dc;
+            let bouncedR = false, bouncedC = false;
+            if (nr < 0 || nr >= GRID_SIZE) { ray.dr = -ray.dr; nr = ray.cr + ray.dr; bouncedR = true; }
+            if (nc < 0 || nc >= GRID_SIZE) { ray.dc = -ray.dc; nc = ray.cc + ray.dc; bouncedC = true; }
+            if ((bouncedR && bouncedC) || visited.has(`${nr},${nc}`)) {
+              const alts = [
+                [ray.cr + ray.dr, ray.cc],
+                [ray.cr, ray.cc + ray.dc],
+                [ray.cr - ray.dr, ray.cc],
+                [ray.cr, ray.cc - ray.dc],
+              ];
+              for (const [ar, ac] of alts) {
+                if (ar >= 0 && ar < GRID_SIZE && ac >= 0 && ac < GRID_SIZE && !visited.has(`${ar},${ac}`)) {
+                  nr = ar; nc = ac;
+                  break;
+                }
+              }
+            }
+            ray.cr = nr;
+            ray.cc = nc;
+            this.spawnBeam(prevC, prevR, nc, nr, (bouncedR || bouncedC) ? '#fef08a' : '#ffc312');
+            const k = `${nr},${nc}`;
+            if (!visited.has(k)) {
+              visited.add(k);
+              targets.push({ rr: nr, cc: nc });
+              progressed = true;
             }
           }
+          if (!progressed && safety > 32) break;
         }
-        this.addScore(460);
+        for (const p of targets) {
+          this.blastCell(p.rr, p.cc, chainQueue);
+        }
+        this.addScore(420);
       } else if (sid === 'grass_arrow') {
         // 그래스 애로우: 십자 가로·세로줄 전체 관통 파괴 (14칸) · 🍃 풀 속성 피해
         this.sound.playSlash();
@@ -3098,7 +3156,7 @@
     }
 
     getPriorityBlockColor() {
-      const counts = Array(this.numColors).fill(0);
+      const counts = Array(BLOCKS.length).fill(0);
       for (let r = 0; r < GRID_SIZE; r++)
         for (let c = 0; c < GRID_SIZE; c++) {
           const cell = this.grid[r][c];
@@ -3132,7 +3190,7 @@
         }
         let spawnOffset = 1;
         for (let r = writeRow; r >= 0; r--) {
-          this.grid[r][c] = makeCell(Math.floor(Math.random() * this.numColors), { vx: c, vy: -spawnOffset * 1.15 });
+          this.grid[r][c] = makeCell(this.pickRandomActiveColor(), { vx: c, vy: -spawnOffset * 1.15 });
           spawnOffset++;
         }
       }
@@ -3147,7 +3205,6 @@
         if (clearedWave > prevCleared) {
           this.saveData.bestClearedWave = clearedWave;
         }
-        const newlyUnlocked = getNewlyUnlockedSkills(prevCleared, this.saveData.bestClearedWave || 0, this.saveData);
 
         if (clearedWave >= MAX_WAVE) {
           this.waveNum = MAX_WAVE;
@@ -3176,22 +3233,20 @@
             score: this.score,
             level: this.heroLv,
           });
-          if (newlyUnlocked.length > 0 && typeof this.cb.onSkillsUnlocked === 'function') {
-            this.sound.playSkillSpawn();
-            this.cb.onSkillsUnlocked(newlyUnlocked, clearedWave);
-          }
           return;
         }
 
+        const prevBestWave = this.saveData.bestWave || 0;
         this.waveNum += 1;
-        if (this.waveNum > (this.saveData.bestWave || 0)) this.saveData.bestWave = this.waveNum;
-        const purified = this.purifyBoard(2);
+        if (this.waveNum > prevBestWave) this.saveData.bestWave = this.waveNum;
+        const newlyUnlocked = getNewlyUnlockedSkills(prevBestWave, this.saveData.bestWave || 0, this.saveData);
+
         await saveGameData(this.saveData);
         this.cb.onHudUpdate();
-        if (purified > 0) {
-          this.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2 + 0.7, `✨ 웨이브 클리어! 봉인 ${purified}칸 정화`, '#93f5b4', 1.12);
-        }
-        await this.delay(460);
+        // 필드 중앙에 WAVE CLEAR 문구 표시 후 블록 초기화 및 다음 웨이브 5색 재배치!
+        this.spawnShockwave(GRID_SIZE / 2, GRID_SIZE / 2, 4.4, '#ffe066');
+        this.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, '✨ WAVE CLEAR ✨', '#ffe066', 1.52);
+        await this.delay(560);
         this.spawnWave(false);
         this.status = 'playing';
         this.persistActiveRun();
@@ -3199,7 +3254,7 @@
         this.updateHover(this.hoverCell);
         if (newlyUnlocked.length > 0 && typeof this.cb.onSkillsUnlocked === 'function') {
           this.sound.playSkillSpawn();
-          this.cb.onSkillsUnlocked(newlyUnlocked, clearedWave);
+          this.cb.onSkillsUnlocked(newlyUnlocked, this.waveNum);
         }
         return;
       }
@@ -5828,7 +5883,11 @@
     const unlocked = Array.isArray(saveData.unlockedSkills) ? saveData.unlockedSkills : ['sword_swing'];
     const slotsFull = eq.length >= MAX_EQUIPPED_SKILLS;
 
-    listEl.innerHTML = Object.values(HERO_SKILLS).map((sk) => {
+    const allSkills = Object.values(HERO_SKILLS);
+    const visibleSkills = allSkills.filter((sk) => unlocked.includes(sk.id) || isSkillUnlockedByWave(sk, saveData));
+    const hiddenCount = allSkills.length - visibleSkills.length;
+
+    const cardsHtml = visibleSkills.map((sk) => {
       const isOwned = unlocked.includes(sk.id);
       const isEq = eq.includes(sk.id);
       const waveMet = isSkillUnlockedByWave(sk, saveData);
@@ -5848,8 +5907,6 @@
         btnHtml = slotsFull
           ? `<button class="locked" disabled title="다른 스킬을 해제 후 장착하세요">슬롯 4/4</button>`
           : `<button data-act="equip" data-sid="${sk.id}">장착</button>`;
-      } else if (!waveMet) {
-        btnHtml = `<button class="locked" disabled>🔒 ${unlockTxt}</button>`;
       } else {
         btnHtml = `<button class="buy" data-act="buy" data-sid="${sk.id}" ${canBuy ? '' : 'disabled'}>🪙 ${sk.cost.toLocaleString()}</button>`;
       }
@@ -5869,7 +5926,7 @@
           ? `<div class="mp-shop-upg-info">⬆️ +${nextUpg.level} 강화: ${effMax}개 → ${nextUpg.chargeMax}개 (${sk.chargeMax}개 급)</div>`
           : `<div class="mp-shop-upg-info max">✨ 최대 강화 달성 (+${maxLv} · ${sk.chargeMax}개 → ${effMax}개)</div>`)
         : '';
-      const reqTag = !isOwned && unlockTxt ? `<div class="mp-shop-unlock">${waveMet ? '🔓' : '🔒'} 해금 조건: ${unlockTxt} (최고 클리어 W.${saveData.bestClearedWave || 0})</div>` : '';
+      const reqTag = !isOwned && unlockTxt ? `<div class="mp-shop-unlock">🔓 해금 완료: ${unlockTxt}</div>` : '';
       return `
         <div class="mp-shop-item ${isEq ? 'equipped' : ''}">
           <div class="mp-shop-ico">${sk.icon}</div>
@@ -5882,6 +5939,11 @@
           <div class="mp-shop-act">${btnHtml}</div>
         </div>`;
     }).join('');
+
+    const hiddenHint = hiddenCount > 0
+      ? `<div style="text-align:center;padding:8px 10px;border-radius:10px;border:1px dashed rgba(255,255,255,0.18);background:rgba(0,0,0,0.2);font-size:10.5px;color:#a5bee6;font-weight:700;">🔒 더 높은 웨이브에 도달하면 미공개 스킬 ${hiddenCount}종이 상점에 추가로 공개됩니다!</div>`
+      : '';
+    listEl.innerHTML = cardsHtml + hiddenHint;
 
     listEl.querySelectorAll('button[data-sid]').forEach((btn) => {
       btn.addEventListener('click', async () => {
@@ -5951,12 +6013,12 @@
     });
   }
 
-  function showSkillUnlockModal(skills, clearedWave) {
+  function showSkillUnlockModal(skills, reachedWave) {
     if (!skills || skills.length === 0) return;
     const titleEl = document.getElementById('mp-unlock-title');
     const descEl = document.getElementById('mp-unlock-desc');
     const chipsEl = document.getElementById('mp-unlock-chips');
-    if (titleEl) titleEl.textContent = `🎉 WAVE ${clearedWave} 클리어! 새 스킬 해금`;
+    if (titleEl) titleEl.textContent = `🎉 WAVE ${reachedWave} 도달! 새 스킬 해금`;
     if (descEl) descEl.textContent = formatUnlockSummary(skills);
     if (chipsEl) {
       chipsEl.innerHTML = skills
@@ -6069,7 +6131,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.9.3 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.9.4 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
