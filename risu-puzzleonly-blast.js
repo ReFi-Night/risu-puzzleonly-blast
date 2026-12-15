@@ -1,15 +1,15 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.9.2
+//@version 0.9.3
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.9.2
+//@display-name 퍼즐온리 블라스트 0.9.3
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.9.2)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.9.3)
  *
- * - 총 36종의 귀여운 전신 몬스터 (일반 26종 + 보스 10종, W.70 최종 보스 👑 제트버드) · 총 70웨이브 클리어 완결!
+ * - 총 36종의 귀여운 전신 몬스터 (일반 27종[제트버드 W.61+ 일반 등장] + 보스 9종 · W.10~70 고정 보스전 배치) · 총 70웨이브 클리어 완결!
  * - W.31부터 신규 원소 블록 🟫 땅 블록 등장! (기존 5원소 → 6원소 보드 · 첫 조우 팝업 & 도감)
  * - 비기믹 방해(빙결·속박·일반 돌멩이) 전면 제거! 스테이지 공식 기믹 6종 + 튜토리얼 & 기믹 도감:
  *   · W.1~10: 기믹 없음
@@ -18,7 +18,7 @@
  *   · W.31~40: 🧻 미라 블록 (미이라 계열 공격 시 2개[보스 3개] & 매 웨이브 1개, 2턴마다 주변 4칸 확산 · 최대 16칸) + 🟫 땅 블록 출현
  *   · W.41~50: ✨ 빛의 조각 (브릴리·로즈바인·선데드 처치 시 & 매 웨이브 1개[⏳], 주변 3블록 파괴 시 발동)
  *   · W.51~60: 🪨 바위 블록 (보석 골렘·스톤 이터 공격 시 2~3개 & 매 웨이브 2개[⏳], 2단계 금→파괴)
- *   · W.61~70: 🫧 거품 (매 웨이브 시작 5곳 + 몬스터 반격 시마다 3곳이 거품에 잠겨 1회 파괴 무적 방어)
+ *   · W.61~70: 🫧 거품 (매 웨이브 시작 1곳 + 크루크랩·소다웨일·망고버드·제트버드 반격 시마다 3곳이 거품에 잠김)
  * - 상점에서 12종 스킬 해금(⛏️ 헤비 픽스액스 · ⚓️ 마린 스크류 · 🦞 파이럿 소드 포함) & 최대 4개 동시 장착 · 스킬 강화
  * - 원소 스킬로 파괴된 블록은 스킬 속성의 구체가 되어 공격
  * - 시작 화면(시작 · 상점 · 랭킹 · 도감 · 설정 · 종료) + 몬스터/기믹 도감
@@ -780,11 +780,13 @@
     { key: 'sapphirock', name: '사피록', art: 'sapphirock', accent: '#38bdf8', weakness: 2, minWave: 51, atkTurns: 4, atkDmg: 15 },
     { key: 'emerock', name: '에메록', art: 'emerock', accent: '#22c55e', weakness: 0, minWave: 51, atkTurns: 4, atkDmg: 15 },
     { key: 'diarock', name: '디아록', art: 'diarock', accent: '#7dd3fc', weakness: 5, minWave: 51, atkTurns: 4, atkDmg: 16 },
+    // W.61+ Sky-Sea Bubble Zone (1) — normal monster from W.61+, Boss on W.70 fixed stage!
+    { key: 'jetbird', name: '제트버드', art: 'jetbird', accent: '#38bdf8', weakness: 2, minWave: 61, atkTurns: 4, atkDmg: 16, bossAtkDmg: 26 },
   ];
 
-  // All 10 Boss Monsters:
-  // - W.10 Boss: 4 Elemental Golems (peppergolem, sourzestgolem, savorynutsgolem, chillingsodagolem) all together as normal-stat monsters
-  // - W.20 Boss: Sweet Fruits Golem | W.30: Catad Knight | W.40: Giant Mummy (물) | W.50: Nightmare Pumpkin (어둠) | W.60: Stone Eater | W.70: Jet Bird (풀)
+  // All 9 Dedicated Boss Monsters (W.70 boss is Jet Bird from NORMAL_MONSTERS in boss form):
+  // - W.10: 4 Elemental Golems (normal stats) | W.20: Sweet Fruits Golem | W.30: Catad Knight
+  // - W.40: Giant Mummy | W.50: Nightmare Pumpkin | W.60: Stone Eater | W.70: Jet Bird (Boss)
   const BOSS_MONSTERS = [
     { key: 'peppergolem', name: '핫 페퍼 골렘', art: 'peppergolem', accent: '#e35d35', weakness: 3, minWave: 10, w10Golem: true, normalAtkDmg: 10, atkTurns: 4, atkDmg: 18 },
     { key: 'sourzestgolem', name: '사워 제스트 골렘', art: 'sourzestgolem', accent: '#f5b324', weakness: 4, minWave: 10, w10Golem: true, normalAtkDmg: 10, atkTurns: 4, atkDmg: 18 },
@@ -795,8 +797,67 @@
     { key: 'giantmummy', name: '자이언트 미이라', art: 'giantmummy', accent: '#b58350', weakness: 3, minWave: 40, bossWave: 40, atkTurns: 4, atkDmg: 21 },
     { key: 'nightmarepumpkin', name: '나이트메어 펌킨', art: 'nightmarepumpkin', accent: '#f26b1d', weakness: 5, minWave: 50, bossWave: 50, atkTurns: 4, atkDmg: 22 },
     { key: 'stoneeater', name: '스톤 이터', art: 'stoneeater', accent: '#f97316', weakness: 5, minWave: 60, bossWave: 60, atkTurns: 4, atkDmg: 24 },
-    { key: 'jetbird', name: '제트버드', art: 'jetbird', accent: '#38bdf8', weakness: 2, minWave: 70, bossWave: 70, atkTurns: 4, atkDmg: 26 },
   ];
+
+  function findMonsterBase(key) {
+    return NORMAL_MONSTERS.find((m) => m.key === key) || BOSS_MONSTERS.find((m) => m.key === key) || NORMAL_MONSTERS[0];
+  }
+
+  // 구간별 필수 등장 몬스터 (해당 구간 웨이브마다 이 중 최소 1종 반드시 등장)
+  const ZONE_GUARANTEED_MONSTERS = [
+    { minWave: 11, maxWave: 20, keys: ['ollime', 'applepenguin', 'mangobird'] },
+    { minWave: 21, maxWave: 30, keys: ['catadskeleton', 'catadslime'] },
+    { minWave: 31, maxWave: 40, keys: ['mummy', 'mummycat'] },
+    { minWave: 41, maxWave: 50, keys: ['brilly', 'rosevine', 'sundead'] },
+    { minWave: 51, maxWave: 60, keys: ['rubyrock', 'sapphirock', 'emerock', 'diarock'] },
+    { minWave: 61, maxWave: 70, keys: ['crewcrab', 'sodawhale', 'mangobird', 'jetbird'] },
+  ];
+
+  // 보스 스테이지(W.10~W.70) 고정 몬스터 배치
+  const FIXED_BOSS_WAVES = {
+    10: [
+      { key: 'peppergolem', boss: false },
+      { key: 'sourzestgolem', boss: false },
+      { key: 'savorynutsgolem', boss: false },
+      { key: 'chillingsodagolem', boss: false },
+    ],
+    20: [
+      { key: 'ollime', boss: false },
+      { key: 'sweetfruitsgolem', boss: true },
+      { key: 'applepenguin', boss: false },
+      { key: 'mangobird', boss: false },
+    ],
+    30: [
+      { key: 'catadskeleton', boss: false },
+      { key: 'catadknight', boss: true },
+      { key: 'catadslime', boss: false },
+      { key: 'catadskeleton', boss: false },
+    ],
+    40: [
+      { key: 'mummy', boss: false },
+      { key: 'giantmummy', boss: true },
+      { key: 'mummycat', boss: false },
+      { key: 'mummy', boss: false },
+    ],
+    50: [
+      { key: 'brilly', boss: false },
+      { key: 'nightmarepumpkin', boss: true },
+      { key: 'rosevine', boss: false },
+      { key: 'sundead', boss: false },
+    ],
+    60: [
+      { key: 'rubyrock', boss: false },
+      { key: 'stoneeater', boss: true },
+      { key: 'sapphirock', boss: false },
+      { key: 'emerock', boss: false },
+    ],
+    70: [
+      { key: 'crewcrab', boss: false },
+      { key: 'jetbird', boss: true },
+      { key: 'sodawhale', boss: false },
+      { key: 'mangobird', boss: false },
+    ],
+  };
 
   let nextMonsterId = 1;
 
@@ -811,7 +872,9 @@
       : Math.max(10, Math.round((15 + effWaveHp) * scaleFactor));
     const baseTurns = !isBoss && base.w10Golem ? 5 : base.atkTurns;
     const atkTurns = isBoss ? Math.max(3, base.atkTurns) : baseTurns + (slotIndex % 2);
-    const baseDmg = !isBoss && typeof base.normalAtkDmg === 'number' ? base.normalAtkDmg : base.atkDmg;
+    const baseDmg = isBoss && typeof base.bossAtkDmg === 'number'
+      ? base.bossAtkDmg
+      : (!isBoss && typeof base.normalAtkDmg === 'number' ? base.normalAtkDmg : base.atkDmg);
     const effDmgTier = tier <= 2 ? tier : 2 + (tier - 2) * 0.52;
     const atkDmg = Math.round(baseDmg + effDmgTier * (isBoss ? 2.6 : 1.25));
     // Coin rewards: Boss always grants EXACTLY 4x a normal monster's coins!
@@ -840,9 +903,10 @@
     };
   }
 
-  function pickDiverseNormals(count, excludeWeakness = -1, maxWave = 999) {
-    const pool = NORMAL_MONSTERS.filter((m) => (m.minWave || 1) <= maxWave);
-    const basePool = pool.length >= count ? pool : NORMAL_MONSTERS;
+  function pickDiverseNormals(count, excludeWeakness = -1, maxWave = 999, excludeKeys = []) {
+    const excluded = new Set(excludeKeys || []);
+    const pool = NORMAL_MONSTERS.filter((m) => (m.minWave || 1) <= maxWave && !excluded.has(m.key));
+    const basePool = pool.length >= count ? pool : NORMAL_MONSTERS.filter((m) => !excluded.has(m.key));
     // Slightly prioritize newly unlocked tier monsters so each new zone feels fresh immediately!
     const freshWindow = maxWave <= 10 ? 4 : 9;
     const freshTier = basePool.filter((m) => (m.minWave || 1) >= Math.max(1, maxWave - freshWindow));
@@ -870,47 +934,43 @@
   }
 
   function generateWave(waveNum) {
-    // 총 70웨이브 완결 (10웨이브마다 보스전 · 항상 4마리 등장):
-    // - W.10: 핫 페퍼 / 사워 제스트 / 세이버리 너츠 / 칠링 소다 골렘 4종 전원 (일반 몬스터 스탯으로 등장)
-    // - W.20: 👑 스위트 후르츠 골렘 + 호위 3마리 (총 4마리)
-    // - W.30: 👑 카타드 나이트 + 호위 3마리 (총 4마리)
-    // - W.40: 👑 자이언트 미이라 + 호위 3마리 (총 4마리)
-    // - W.50: 👑 나이트메어 펌킨 + 호위 3마리 (총 4마리)
-    // - W.60: 👑 스톤 이터 + 호위 3마리 (총 4마리)
-    // - W.70 (최종 보스): 👑 제트버드 + 호위 3마리 (클리어 시 탐험 완전 정복!)
+    // 총 70웨이브 완결 (10웨이브마다 고정 보스전 배치 · W.11~70 구간별 필수 몬스터 1종 이상 보장):
+    // - W.10: 핫 페퍼 골렘 / 사워 제스트 골렘 / 세이버리 너츠 골렘 / 칠링 소다 골렘
+    // - W.20: 올라임 / 👑 스위트 후르츠 골렘 / 애플펭귄 / 망고버드
+    // - W.30: 카타드 스켈레톤 / 👑 카타드 나이트 / 카타드 슬라임 / 카타드 스켈레톤
+    // - W.40: 미이라 / 👑 자이언트 미이라 / 미이라캣 / 미이라
+    // - W.50: 브릴리 / 👑 나이트메어 펌킨 / 로즈바인 / 선데드
+    // - W.60: 루비록 / 👑 스톤 이터 / 사피록 / 에메록
+    // - W.70: 크루크랩 / 👑 제트버드 / 소다웨일 / 망고버드
     waveNum = Math.max(1, Math.min(MAX_WAVE, waveNum));
-    const isBossWave = waveNum % 10 === 0;
+    const fixedBoss = FIXED_BOSS_WAVES[waveNum];
     let picks = [];
 
-    if (isBossWave) {
-      if (waveNum === 10) {
-        const w10Golems = BOSS_MONSTERS.filter((b) => b.w10Golem);
-        picks = w10Golems.map((base) => ({ base, boss: false }));
-      } else {
-        const exact = BOSS_MONSTERS.find((b) => b.bossWave === waveNum);
-        let bossBase;
-        if (exact) {
-          bossBase = exact;
-        } else {
-          // W.70+ (7th boss wave onward): cycle across all 9 bosses in order
-          const cycleIdx = ((Math.floor(waveNum / 10) - 7) % BOSS_MONSTERS.length + BOSS_MONSTERS.length) % BOSS_MONSTERS.length;
-          bossBase = BOSS_MONSTERS[cycleIdx] || BOSS_MONSTERS[0];
-        }
-        const guards = pickDiverseNormals(3, bossBase.weakness, waveNum);
-        picks = [
-          { base: guards[0], boss: false },
-          { base: bossBase, boss: true },
-          { base: guards[1], boss: false },
-          { base: guards[2], boss: false },
-        ];
-      }
+    if (fixedBoss) {
+      picks = fixedBoss.map((entry) => ({
+        base: findMonsterBase(entry.key),
+        boss: Boolean(entry.boss),
+      }));
     } else if (waveNum <= 2) {
       const starters = pickDiverseNormals(2, -1, waveNum);
       picks = starters.map((base) => ({ base, boss: false }));
     } else {
       const count = Math.random() < 0.45 ? 2 : 3;
-      const group = pickDiverseNormals(count, -1, waveNum);
-      picks = group.map((base) => ({ base, boss: false }));
+      const zone = ZONE_GUARANTEED_MONSTERS.find((z) => waveNum >= z.minWave && waveNum <= z.maxWave);
+      if (zone && zone.keys.length > 0) {
+        const guaranteedKey = zone.keys[Math.floor(Math.random() * zone.keys.length)];
+        const guaranteedBase = findMonsterBase(guaranteedKey);
+        const others = pickDiverseNormals(Math.max(0, count - 1), guaranteedBase.weakness, waveNum, [guaranteedBase.key]);
+        const group = [guaranteedBase, ...others];
+        for (let i = group.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [group[i], group[j]] = [group[j], group[i]];
+        }
+        picks = group.map((base) => ({ base, boss: false }));
+      } else {
+        const group = pickDiverseNormals(count, -1, waveNum);
+        picks = group.map((base) => ({ base, boss: false }));
+      }
     }
 
     return picks.map((p, idx) => createMonsterInstance(p.base, waveNum, p.boss, picks.length, idx));
@@ -1115,6 +1175,7 @@
   const MUMMY_MONSTERS = new Set(['mummy', 'mummycat', 'giantmummy']);
   const LIGHT_SHARD_MONSTERS = new Set(['brilly', 'rosevine', 'sundead']);
   const BOULDER_MONSTERS = new Set(['rubyrock', 'sapphirock', 'emerock', 'diarock', 'stoneeater']);
+  const BUBBLE_MONSTERS = new Set(['crewcrab', 'sodawhale', 'mangobird', 'jetbird']);
 
   const MAX_MUMMY_ON_BOARD = 16;
 
@@ -1214,9 +1275,9 @@
       isHelpful: false,
       accent: '#67e8f9',
       summary: '블록을 감싸 1회 파괴를 막아내는 반짝이는 방어 거품!',
-      spawnRule: 'W.61~70 매 웨이브 시작 시 5곳 + 몬스터 공격 시마다 랜덤 3곳이 거품에 잠김',
+      spawnRule: 'W.61~70 매 웨이브 시작 시 1곳 + 크루크랩/소다웨일/망고버드/제트버드 공격 시마다 랜덤 3곳이 거품에 잠김',
       effectRule: '거품에 잠긴 블록은 한 번 터트릴 때 파괴되지 않고 거품만 터지며 무적이 됩니다(1회 방어).',
-      tip: '몬스터가 반격할 때마다 거품이 3개씩 늘어나니, 반격 전에 빠르게 처치하거나 광역 스킬로 거품을 한꺼번에 벗겨내세요!',
+      tip: 'W.61부터 크루크랩·소다웨일·망고버드·제트버드가 반격할 때마다 거품이 3개씩 생기니 우선 처치하거나 광역 스킬로 거품을 벗겨내세요!',
     },
   ];
 
@@ -1892,7 +1953,7 @@
       } else if (waveNum >= 51 && waveNum <= 60) {
         this.spawnGimmickBlocks('boulder', 2, { hp: 2, waveTemp: true });
       } else if (waveNum >= 61 && waveNum <= 70) {
-        this.spawnBubbleGimmick(5);
+        this.spawnBubbleGimmick(1);
       }
     }
 
@@ -3209,7 +3270,7 @@
         const cnt = this.spawnGimmickBlocks('boulder', m.isBoss ? 3 : 2, { hp: 2, waveTemp: false });
         penaltyParts.push(`🪨바위${cnt}`);
       }
-      if (this.waveNum >= 61 && this.waveNum <= 70) {
+      if (this.waveNum >= 61 && BUBBLE_MONSTERS.has(m.key)) {
         const bCnt = this.spawnBubbleGimmick(3);
         if (bCnt > 0) penaltyParts.push(`🫧거품${bCnt}`);
       }
@@ -5594,9 +5655,9 @@
         const wk = BLOCKS[m.weakness];
         const baseGmIcon = SOUL_MONSTERS.has(m.key) ? '👻' : MUMMY_MONSTERS.has(m.key) ? '🧻' : BOULDER_MONSTERS.has(m.key) ? '🪨' : '';
         const baseGmName = SOUL_MONSTERS.has(m.key) ? ' + 영혼 블록' : MUMMY_MONSTERS.has(m.key) ? ' + 미라 블록' : BOULDER_MONSTERS.has(m.key) ? ' + 바위 블록' : '';
-        const bubbleWave = waveNum >= 61 && waveNum <= 70;
-        const gmIcon = baseGmIcon + (bubbleWave ? '🫧' : '');
-        const gmName = baseGmName + (bubbleWave ? ' + 거품 3개' : '');
+        const bubbleAtk = waveNum >= 61 && BUBBLE_MONSTERS.has(m.key);
+        const gmIcon = baseGmIcon + (bubbleAtk ? '🫧' : '');
+        const gmName = baseGmName + (bubbleAtk ? ' + 거품 3개' : '');
         return `
           <div class="mp-mon-slot ${m.isBoss ? 'is-boss' : ''}" id="mp-slot-${m.id}" data-mid="${m.id}" data-slot="${idx}">
             <div class="mp-focus-pin">🎯 집중</div>
@@ -6008,7 +6069,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.9.2 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.9.3 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
