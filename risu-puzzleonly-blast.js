@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.9.9
+//@version 0.10.0
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.9.9
+//@display-name 퍼즐온리 블라스트 0.10.0
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.9.9)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.10.0)
  *
  * - 총 36종의 귀여운 전신 몬스터 (일반 27종[제트버드 W.61+ 일반 등장] + 보스 9종 · W.10~70 고정 보스전 배치) · 총 70웨이브 클리어 완결!
  * - 항상 5색 동적 보드: 장착 스킬 속성 + 현재 필드 적 약점 + 랜덤 속성으로 매 웨이브 5종 재배치 (웨이브 클리어 시 WAVE CLEAR 연출 + 부스터/스킬 아이템 유지)
@@ -44,10 +44,12 @@
   const GRID_SIZE = 8;
   const MAX_WAVE = 70;
   const BOARD_COLOR_COUNT = 5;
-  const MAX_SEALED_LIMIT = 28;
+  const MAX_OBSTACLE_ON_BOARD = 16;
   const MAX_EQUIPPED_SKILLS = 4;
   const BASE_MAX_HERO_HP = 100;
   const HP_PER_LEVEL = 20;
+  const BASE_HERO_ATK = 1;
+  const ATK_PER_LEVEL = 0.1;
 
   // =========================================================================
   // 1. Storage & RisuAI Helpers
@@ -869,9 +871,9 @@
   function createMonsterInstance(base, waveNum, isBoss, countInWave, slotIndex) {
     const tier = Math.floor((waveNum - 1) / 5);
     const scaleFactor = countInWave >= 4 ? 0.62 : countInWave === 3 ? 0.7 : countInWave === 2 ? 0.88 : 1.15;
-    // v0.9.9: 초반(W.1~10) 텐션은 유지하고 W.11+ HP 성장 기울기를 완만하게 조정해 각 구간 종결 풀강 기준 약 40%대 클리어율 달성
-    const effWaveHp = waveNum <= 10 ? waveNum * 2.35 : 10 * 2.35 + (waveNum - 10) * 0.68;
-    const effBossTier = tier <= 1 ? tier * 16 : 16 + (tier - 1) * 4.7;
+    // v0.10.0: 플레이어 레벨당 공격력(+0.1) 성장에 맞춰 적 HP 곡선 조정 (구간별 종결 풀강 기준 약 40%대 클리어율 목표)
+    const effWaveHp = waveNum <= 10 ? waveNum * 3.15 : 10 * 3.15 + (waveNum - 10) * 2.95;
+    const effBossTier = tier <= 1 ? tier * 23 : 23 + (tier - 1) * 21.5;
     const maxHp = isBoss
       ? Math.round((44 + effBossTier) * (countInWave === 1 ? 1.18 : countInWave >= 4 ? 0.86 : 0.92))
       : Math.max(10, Math.round((15 + effWaveHp) * scaleFactor));
@@ -1182,8 +1184,6 @@
   const BOULDER_MONSTERS = new Set(['rubyrock', 'sapphirock', 'emerock', 'diarock', 'stoneeater']);
   const BUBBLE_MONSTERS = new Set(['crewcrab', 'sodawhale', 'mangobird', 'jetbird']);
 
-  const MAX_MUMMY_ON_BOARD = 16;
-
   const STAGE_GIMMICKS = [
     {
       id: 'grape_bomb',
@@ -1209,7 +1209,7 @@
       isHelpful: false,
       accent: '#94a3b8',
       summary: '주인 몬스터를 처치하기 전까지 절대 깨지지 않는 유령 방해 블록!',
-      spawnRule: '매 웨이브 시작 시 2개 임시 생성(⏳) · 카타드 계열이 공격할 때 2개(보스는 3개) 생성',
+      spawnRule: '매 웨이브 시작 시 2개 임시 생성(⏳) · 카타드 계열이 공격할 때 2개(보스는 3개) 생성 (방해 최대 16칸)',
       effectRule: '어떤 폭발이나 스킬로도 파괴되지 않으며 보드 공간을 차지합니다.',
       tip: '영혼을 건 카타드 몬스터를 집중 공격해 처치하면 묶인 영혼 블록이 즉시 해방됩니다!',
     },
@@ -1223,7 +1223,7 @@
       isHelpful: false,
       accent: '#eab308',
       summary: '2턴마다 주변 2칸을 미라로 감염시키는 전염성 방해 블록!',
-      spawnRule: '매 웨이브 시작 시 1개 생성 · 미이라 계열이 공격할 때 2개(보스는 3개) 변환 (최대 16칸)',
+      spawnRule: '매 웨이브 시작 시 1개 생성 · 미이라 계열이 공격할 때 2개(보스는 3개) 변환 (방해 최대 16칸)',
       effectRule: '우측 하단 숫자가 0이 될 때마다(2턴 주기) 인접한 블록 2칸을 미라 블록으로 바꿉니다.',
       tip: '방치하면 2턴마다 주변 2칸씩 번지니, 빨간 카운터(1)가 뜬 미라 블록부터 우선적으로 제거하세요!',
     },
@@ -1251,7 +1251,7 @@
       isHelpful: false,
       accent: '#a8a29e',
       summary: '보드를 가로막지만 주변 폭발 1회로 부서지는 암석 장애물!',
-      spawnRule: '매 웨이브 시작 시 2개 임시 생성(⏳) · 루비록/사피록/에메록/디아록/스톤 이터가 공격할 때 2개(보스는 3개) 생성',
+      spawnRule: '매 웨이브 시작 시 2개 임시 생성(⏳) · 루비록/사피록/에메록/디아록/스톤 이터가 공격할 때 2개(보스는 3개) 생성 (방해 최대 16칸)',
       effectRule: '직접 터치할 수는 없지만 주변 블록이 터지거나 폭탄·스킬에 맞으면 즉시 파괴됩니다.',
       tip: '폭탄·로켓이나 광역 스킬로 한꺼번에 부술 수 있으니 보드가 막히기 전에 틈틈이 깨주세요!',
     },
@@ -1265,7 +1265,7 @@
       isHelpful: false,
       accent: '#67e8f9',
       summary: '블록을 감싸 1회 파괴를 막아내는 반짝이는 방어 거품!',
-      spawnRule: 'W.61~70 매 웨이브 시작 시 1곳 · 크루크랩/소다웨일/망고버드/제트버드가 공격할 때마다 무작위 3곳이 거품에 잠김',
+      spawnRule: 'W.61~70 매 웨이브 시작 시 1곳 · 크루크랩/소다웨일/망고버드/제트버드가 공격할 때마다 무작위 3곳이 거품에 잠김 (방해 최대 16칸)',
       effectRule: '거품에 잠긴 블록은 1회 파괴를 막아주며, 첫 타격 시 블록 대신 거품만 먼저 터집니다.',
       tip: 'W.61부터 크루크랩·소다웨일·망고버드·제트버드가 반격할 때마다 거품이 3개씩 생기니 우선 처치하거나 광역 스킬로 거품을 벗겨내세요!',
     },
@@ -1363,6 +1363,10 @@
 
     get maxHeroHp() {
       return BASE_MAX_HERO_HP + (this.heroLv - 1) * HP_PER_LEVEL;
+    }
+
+    get heroAtk() {
+      return +(BASE_HERO_ATK + (this.heroLv - 1) * ATK_PER_LEVEL).toFixed(1);
     }
 
     bindInput() {
@@ -1745,14 +1749,18 @@
       return set;
     }
 
-    countSealedCells() {
+    countObstacleCells() {
       let count = 0;
       for (let r = 0; r < GRID_SIZE; r++)
         for (let c = 0; c < GRID_SIZE; c++) {
           const cell = this.grid[r][c];
-          if (cell && (cell.kind === 'soul' || cell.kind === 'boulder')) count++;
+          if (cell && (cell.kind === 'soul' || cell.kind === 'mummy' || cell.kind === 'boulder' || cell.bubble > 0)) count++;
         }
       return count;
+    }
+
+    countSealedCells() {
+      return this.countObstacleCells();
     }
 
     countSkillBlocksOnBoard(skillId = null) {
@@ -1859,7 +1867,12 @@
     }
 
     spawnBubbleGimmick(count = 5) {
-      if (count <= 0) return 0;
+      const room = Math.max(0, MAX_OBSTACLE_ON_BOARD - this.countObstacleCells());
+      count = Math.min(count, room);
+      if (count <= 0) {
+        this.markGimmickSeen('bubble');
+        return 0;
+      }
       const cands = [];
       for (let r = 0; r < GRID_SIZE; r++) {
         for (let c = 0; c < GRID_SIZE; c++) {
@@ -1888,6 +1901,14 @@
     // -----------------------------------------------------------------------
 
     spawnGimmickBlocks(kind, count, opts = {}) {
+      if (kind === 'soul' || kind === 'mummy' || kind === 'boulder') {
+        const room = Math.max(0, MAX_OBSTACLE_ON_BOARD - this.countObstacleCells());
+        count = Math.min(count, room);
+        if (count <= 0) {
+          this.markGimmickSeen(kind);
+          return 0;
+        }
+      }
       if (count <= 0) return 0;
       const candidates = [];
       for (let r = 0; r < GRID_SIZE; r++) {
@@ -1970,11 +1991,7 @@
       } else if (waveNum >= 21 && waveNum <= 30) {
         this.spawnGimmickBlocks('soul', 2, { waveTemp: true, ownerMonsterId: null });
       } else if (waveNum >= 31 && waveNum <= 40) {
-        if (this.countKind('mummy') < MAX_MUMMY_ON_BOARD) {
-          this.spawnGimmickBlocks('mummy', 1, { spreadTurns: 2, waveTemp: false });
-        } else {
-          this.markGimmickSeen('mummy');
-        }
+        this.spawnGimmickBlocks('mummy', 1, { spreadTurns: 2, waveTemp: false });
       } else if (waveNum >= 41 && waveNum <= 50) {
         this.spawnGimmickBlocks('light_shard', 1, { hitsLeft: 3, waveTemp: true });
       } else if (waveNum >= 51 && waveNum <= 60) {
@@ -2020,8 +2037,8 @@
         cell.spreadTurns = (cell.spreadTurns || 2) - 1;
         if (cell.spreadTurns <= 0) {
           cell.spreadTurns = 2;
-          const curMummy = this.countKind('mummy');
-          if (curMummy >= MAX_MUMMY_ON_BOARD) continue;
+          const curObs = this.countObstacleCells();
+          if (curObs >= MAX_OBSTACLE_ON_BOARD) continue;
           const cardinal = [];
           const diag = [];
           for (let dr = -1; dr <= 1; dr++) {
@@ -2042,7 +2059,7 @@
             }
             return arr;
           };
-          const targets = [...shuffle(cardinal), ...shuffle(diag)].slice(0, Math.min(2, MAX_MUMMY_ON_BOARD - curMummy));
+          const targets = [...shuffle(cardinal), ...shuffle(diag)].slice(0, Math.min(2, MAX_OBSTACLE_ON_BOARD - curObs));
           for (const { nr, nc } of targets) {
             this.grid[nr][nc] = makeCell(-1, { kind: 'mummy', spreadTurns: 2, waveTemp: false, vx: nc, vy: nr, scale: 1.3 });
             this.spawnBurst(nc, nr, '#e3c28e', 6);
@@ -2263,8 +2280,8 @@
         }
 
         const isWeak = target.weakness === h.colorId;
-        const dmg = (isWeak ? 2 : 1) * mult;
-        simHp.set(target.id, Math.max(0, (simHp.get(target.id) || 0) - dmg));
+        const dmg = +(this.heroAtk * (isWeak ? 2 : 1) * mult).toFixed(1);
+        simHp.set(target.id, Math.max(0, +((simHp.get(target.id) || 0) - dmg).toFixed(1)));
         plan.push({ r: h.r, c: h.c, colorId: h.colorId, target, dmg, isWeak });
       }
 
@@ -2290,12 +2307,13 @@
           const m = item.target;
           const hitPt = this.cb.getMonsterCenter(m.id);
           const wasAlive = m.alive && m.hp > 0;
-          if (wasAlive) m.hp = Math.max(0, m.hp - item.dmg);
+          if (wasAlive) m.hp = Math.max(0, +(m.hp - item.dmg).toFixed(1));
           this.sound.playOrbHit(item.isWeak, i);
           if (this.fx) {
+            const dmgTxt = Number.isInteger(item.dmg) ? String(item.dmg) : item.dmg.toFixed(1);
             this.fx.spawnImpact(
               hitPt.x, hitPt.y, blk.fill, blk.light,
-              item.isWeak ? `⚡-${item.dmg}` : `-${item.dmg}`,
+              item.isWeak ? `⚡-${dmgTxt}` : `-${dmgTxt}`,
               item.isWeak
             );
           }
@@ -2363,10 +2381,11 @@
       this.cb.onMonsterVisual(m.id, 'defeat');
 
       if (leveledUp) {
+        const atkGain = +(levelsGained * ATK_PER_LEVEL).toFixed(1);
         this.spawnPopup(
           GRID_SIZE / 2,
           GRID_SIZE / 2,
-          `🎉 LV.${this.heroLv} 레벨업! 최대 HP +${levelsGained * HP_PER_LEVEL} · 보드 정화!`,
+          `🎉 LV.${this.heroLv} 레벨업! HP +${levelsGained * HP_PER_LEVEL} · 공격력 +${atkGain}!`,
           '#fff28c',
           1.2
         );
@@ -3251,9 +3270,8 @@
         }
       }
 
-      const sealedNow = this.countSealedCells();
       const stillPlayable = this.ensurePlayableBoard(true);
-      if (this.heroHp <= 0 || sealedNow >= MAX_SEALED_LIMIT || !stillPlayable) {
+      if (this.heroHp <= 0 || !stillPlayable) {
         this.status = 'gameover';
         this.saveData.activeRun = null;
         this.sound.playGameOver();
@@ -3269,7 +3287,7 @@
         await saveGameData(this.saveData);
         this.cb.onHudUpdate();
         this.cb.onGameOver({
-          reason: this.heroHp <= 0 ? 'hp' : 'sealed',
+          reason: this.heroHp <= 0 ? 'hp' : 'stuck',
           kills: this.kills,
           wave: this.waveNum,
           score: this.score,
@@ -3297,11 +3315,8 @@
         const cnt = this.spawnGimmickBlocks('soul', m.isBoss ? 3 : 2, { ownerMonsterId: m.id, waveTemp: false });
         penaltyParts.push(`👻영혼${cnt}`);
       } else if (MUMMY_MONSTERS.has(m.key)) {
-        const cap = Math.max(0, MAX_MUMMY_ON_BOARD - this.countKind('mummy'));
-        const cnt = cap > 0
-          ? this.spawnGimmickBlocks('mummy', Math.min(m.isBoss ? 3 : 2, cap), { spreadTurns: 2, waveTemp: false })
-          : 0;
-        penaltyParts.push(`🧻미라${cnt}`);
+        const cnt = this.spawnGimmickBlocks('mummy', m.isBoss ? 3 : 2, { spreadTurns: 2, waveTemp: false });
+        if (cnt > 0) penaltyParts.push(`🧻미라${cnt}`);
       } else if (BOULDER_MONSTERS.has(m.key)) {
         const cnt = this.spawnGimmickBlocks('boulder', m.isBoss ? 3 : 2, { hp: 1, waveTemp: false });
         penaltyParts.push(`🪨바위${cnt}`);
@@ -4925,7 +4940,7 @@
                 </div>
               </div>
               <div class="mp-sub-stats">
-                <span id="mp-seal-label">⛓️ 봉인 0 / 24</span>
+                <span id="mp-seal-label">⚔️ 공격력 1.0 · 방해 0/16</span>
                 <span class="mp-coin-pill" id="mp-coin-label">🪙 0</span>
                 <span id="mp-score-label">0 pts</span>
               </div>
@@ -5058,7 +5073,7 @@
               <h3>퍼즐온리 블라스트 가이드</h3>
               <p style="font-size:11.5px;color:#fff6b3;font-weight:800;margin-bottom:6px;">블록을 터트려 원소 구체로 몬스터를 물리치고 WAVE 70 완주에 도전하세요!</p>
               <div class="mp-tut-box">
-                <div class="mp-tut-row"><strong>🧩 블록 터트리기 &amp; 약점:</strong> 같은 색 블록 <b>2개 이상</b>을 터치해 터트리면 원소 구체가 날아가 적을 공격합니다. (1개당 피해 1 · <b>약점 속성은 ×2 피해!</b>)</div>
+                <div class="mp-tut-row"><strong>🧩 블록 터트리기 &amp; 공격력:</strong> 같은 색 블록 <b>2개 이상</b>을 터치해 터트리면 <b>공격력 × 블록 수</b>만큼 피해를 줍니다! (레벨업 시 최대 HP·공격력 상승 · <b>약점은 ×2!</b>)</div>
                 <div class="mp-tut-row"><strong>🎯 타겟 지정 &amp; 특수 아이템:</strong> 몬스터를 터치하면 공격 대상을 고정할 수 있습니다. 블록을 <b>5개(로켓) · 7개(폭탄) · 9개(무지개)</b> 이상 묶으면 아이템이 생성되며 웨이브가 넘어가도 유지됩니다!</div>
                 <div class="mp-tut-row"><strong>⚡ 스킬 블록 &amp; 상점:</strong> 게이지가 가득 차면 보드 위 블록 하나가 <b>스킬 블록</b>으로 변신합니다. 터치해 발동하고, 모은 코인으로 상점에서 최대 <b>4개 스킬</b>을 해금·장착·강화하세요!</div>
                 <div class="mp-tut-row"><strong>❤️ 체력 · 회복 · 5색 보드:</strong> 적의 턴이 0이 되면 반격하지만, 처치하면 해당 적의 공격력만큼 체력을 회복합니다. 보드는 매 웨이브 <b>장착 스킬 속성 + 적 약점</b>에 맞춰 5색으로 재배치됩니다!</div>
@@ -5623,7 +5638,7 @@
 
     const curEl = document.getElementById('mp-lb-current');
     if (curEl && game) {
-      curEl.textContent = `🔥 현재 진행: WAVE ${game.waveNum} · LV.${game.heroLv} (최대 HP ${game.maxHeroHp}) · ${game.kills}마리`;
+      curEl.textContent = `🔥 현재 진행: WAVE ${game.waveNum} · LV.${game.heroLv} (HP ${game.maxHeroHp} · ATK ${game.heroAtk.toFixed(1)}) · ${game.kills}마리`;
     }
 
     const tabs = document.getElementById('mp-lb-tabs');
@@ -5772,8 +5787,8 @@
       hpFill.classList.toggle('warn', heroPct <= 55 && heroPct > 25);
     }
 
-    const sealed = game.countSealedCells();
-    document.getElementById('mp-seal-label').textContent = `⛓️ 봉인 ${sealed} / ${MAX_SEALED_LIMIT}`;
+    const obs = game.countObstacleCells();
+    document.getElementById('mp-seal-label').textContent = `⚔️ 공격력 ${game.heroAtk.toFixed(1)} · 방해 ${obs}/${MAX_OBSTACLE_ON_BOARD}`;
     document.getElementById('mp-coin-label').textContent = `🪙 ${(saveData.coins || 0).toLocaleString()}`;
     document.getElementById('mp-score-label').textContent = `${game.score.toLocaleString()} pts`;
     document.getElementById('mp-kill-val').textContent = `🏆 ${game.kills}마리`;
@@ -5801,7 +5816,7 @@
         fill.classList.toggle('low', hpPct <= 25);
       }
       const txt = document.getElementById(`mp-hptxt-${m.id}`);
-      if (txt) txt.textContent = `${m.hp}/${m.maxHp}`;
+      if (txt) txt.textContent = `${Math.ceil(m.hp)}/${m.maxHp}`;
       const turnEl = document.getElementById(`mp-turn-${m.id}`);
       if (turnEl) {
         turnEl.textContent = String(m.turnsLeft);
@@ -6006,7 +6021,7 @@
       ? '🏆 전 70웨이브 완전 정복!'
       : info.reason === 'hp'
         ? '💔 체력이 모두 소진되었어요!'
-        : '⛓️ 보드가 가득 봉인되었어요!';
+        : '🧩 더 이상 움직일 수 없어요!';
     document.getElementById('mp-over-desc').textContent = isVictory
       ? `최종 보스 제트버드를 물리치고 모든 70웨이브를 클리어했습니다! 총 ${info.kills}마리 처치 · LV.${info.level} · ${info.score.toLocaleString()}점`
       : `WAVE ${info.wave}에서 탐험 종료! 총 ${info.kills}마리 처치 · LV.${info.level} · ${info.score.toLocaleString()}점 (최고 ${saveData.bestKills}마리)`;
@@ -6099,7 +6114,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.9.9 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.10.0 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
