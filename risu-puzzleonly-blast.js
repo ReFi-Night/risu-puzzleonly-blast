@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.11.3
+//@version 0.11.4
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.11.3
+//@display-name 퍼즐온리 블라스트 0.11.4
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.11.3)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.11.4)
  *
  * - 11개 스테이지(각 10웨이브 · W.10 고정 보스전) + 영구 누적 레벨 & 진행도·레벨 비례 난이도 · 총 40종 몬스터!
  * - 항상 5색 동적 보드: 장착 스킬 속성 + 현재 필드 적 약점 + 랜덤 속성으로 매 웨이브 5종 재배치 (웨이브 클리어 시 WAVE CLEAR 연출 + 부스터/스킬 아이템 유지)
@@ -50,7 +50,7 @@
   const HP_PER_LEVEL = 20;
   const BASE_HERO_ATK = 1;
   const ATK_PER_LEVEL = 0.05;
-  function formatAtkDisplay(val) { return (Math.floor((Number(val) || 0) * 10 + 1e-9) / 10).toFixed(1); }
+  function formatAtkDisplay(val) { return (Math.round((Number(val) || 0) * 100) / 100).toFixed(2); }
 
   // =========================================================================
   // 1. Storage & RisuAI Helpers
@@ -5646,7 +5646,7 @@
                 </div>
               </div>
               <div class="mp-sub-stats">
-                <span id="mp-seal-label">⚔️ 공격력 1.0</span>
+                <span id="mp-seal-label">⚔️ 공격력 1.00</span>
                 <span class="mp-coin-pill" id="mp-coin-label">🪙 0</span>
                 <span id="mp-score-label">0 pts</span>
               </div>
@@ -6986,7 +6986,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.11.3 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.11.4 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
