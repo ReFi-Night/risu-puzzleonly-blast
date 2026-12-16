@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.11.2
+//@version 0.11.3
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.11.2
+//@display-name 퍼즐온리 블라스트 0.11.3
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.11.2)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.11.3)
  *
  * - 11개 스테이지(각 10웨이브 · W.10 고정 보스전) + 영구 누적 레벨 & 진행도·레벨 비례 난이도 · 총 40종 몬스터!
  * - 항상 5색 동적 보드: 장착 스킬 속성 + 현재 필드 적 약점 + 랜덤 속성으로 매 웨이브 5종 재배치 (웨이브 클리어 시 WAVE CLEAR 연출 + 부스터/스킬 아이템 유지)
@@ -764,7 +764,8 @@
       chargeMax: 30,
       cost: 500,
       element: 0,
-      unlockStageClear: 'chili_desert',
+      unlockStageId: 'chili_desert',
+      unlockWave: 10,
       desc: '십자 방향 가로·세로줄 전체(14칸)에 불꽃을 뻗어 불태웁니다. 파괴된 블록은 🔥 불 속성 피해!',
     },
     plasma_dash: {
@@ -777,7 +778,8 @@
       chargeMax: 30,
       cost: 500,
       element: 1,
-      unlockStageClear: 'lemon_cave',
+      unlockStageId: 'lemon_cave',
+      unlockWave: 10,
       desc: '대각선 네 방향으로 전기를 쏘아 벽에 튕겨가며 정확히 14칸을 감전 파괴합니다. 파괴된 블록은 ✨ 빛 속성 피해!',
     },
     grass_arrow: {
@@ -790,7 +792,8 @@
       chargeMax: 30,
       cost: 500,
       element: 2,
-      unlockStageClear: 'pistachio_forest',
+      unlockStageId: 'pistachio_forest',
+      unlockWave: 10,
       desc: '풀잎 화살로 십자 가로·세로줄 전체(14칸)를 관통 파괴합니다. 파괴된 블록은 🍃 풀 속성 피해!',
     },
     aqua_ball: {
@@ -803,7 +806,8 @@
       chargeMax: 30,
       cost: 500,
       element: 3,
-      unlockStageClear: 'mint_beach',
+      unlockStageId: 'mint_beach',
+      unlockWave: 10,
       desc: '거대한 물 구체를 터트려 가까운 주변 14칸을 휩쓸어 파괴합니다. 파괴된 블록은 💧 물 속성 피해!',
     },
     block_convert: {
@@ -2662,8 +2666,7 @@
           if (!target) {
             const weakOnes = stillUp.filter((m) => m.weakness === h.colorId);
             if (weakOnes.length > 0) {
-              target = weakOnes[this.rrCursor % weakOnes.length];
-              this.rrCursor++;
+              target = weakOnes.reduce((lowest, m) => ((simHp.get(m.id) || 0) < (simHp.get(lowest.id) || 0) ? m : lowest), weakOnes[0]);
             }
           }
           if (!target) {
@@ -6371,21 +6374,11 @@
       if (cnt) cnt.textContent = `(발견 ${STAGE_GIMMICKS.filter((g) => seenG.has(g.id)).length} / ${STAGE_GIMMICKS.length})`;
       if (sub) sub.textContent = '탐험 중 마주친 구간별 특수 기믹이 기록돼요. 언제든 규칙과 공략 팁을 다시 확인하세요!';
       if (!gList) return;
-      gList.innerHTML = STAGE_GIMMICKS.map((g) => {
-        if (!seenG.has(g.id)) {
-          return `
-            <div class="mp-gimmick-card locked">
-              <div style="width:46px;height:46px;border-radius:10px;background:rgba(255,255,255,0.06);border:1.5px dashed rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:18px;color:#7d8bb3;flex:0 0 auto;">?</div>
-              <div class="mp-gimmick-body">
-                <div class="mp-gimmick-head">
-                  <span class="mp-gimmick-name" style="color:#9fb0d8;">미발견 기믹 ???</span>
-                  <span class="mp-gimmick-wave">${g.waveRange}</span>
-                </div>
-                <div class="mp-gimmick-desc" style="color:#8da2cc;">${g.waveRange} 구간에 도달하면 자동으로 해금되어 도감에 기록됩니다.</div>
-              </div>
-            </div>`;
-        }
-        return `
+      const discoveredGimmicks = STAGE_GIMMICKS.filter((g) => seenG.has(g.id));
+      if (discoveredGimmicks.length === 0) {
+        gList.innerHTML = `<div style="text-align:center;padding:22px 10px;font-size:11.5px;color:#b9d4ff;font-weight:800;line-height:1.6;">아직 발견한 특수 기믹이 없어요.<br/>새 스테이지를 탐험하면 기믹이 자동으로 기록됩니다!</div>`;
+      } else {
+        gList.innerHTML = discoveredGimmicks.map((g) => `
           <div class="mp-gimmick-card ${g.isHelpful ? 'helpful' : ''}">
             <div class="mp-gimmick-preview">
               <canvas id="mp-cdx-gm-${g.id}"></canvas>
@@ -6400,8 +6393,8 @@
               <div class="mp-gimmick-desc" style="margin-top:2px;"><strong>효과:</strong> ${g.effectRule}</div>
               <div class="mp-gimmick-tip">💡 ${g.tip}</div>
             </div>
-          </div>`;
-      }).join('');
+          </div>`).join('');
+      }
       if (game) {
         for (const g of STAGE_GIMMICKS) {
           if (!seenG.has(g.id)) continue;
@@ -6428,7 +6421,7 @@
       if (!seen.has(m.key)) {
         return `
         <div class="mp-codex-unseen" style="background:rgba(0,0,0,0.38);border:1.5px dashed rgba(255,255,255,0.18);border-radius:10px;padding:5px 3px;text-align:center;">
-          <img src="${src}" alt="???" style="width:48px;height:48px;object-fit:contain;margin:0 auto;display:block;" draggable="false" />
+          <div style="width:48px;height:48px;margin:0 auto;border-radius:10px;background:rgba(255,255,255,0.06);border:1.5px dashed rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#7d8bb3;">?</div>
           <div style="font-size:9px;font-weight:900;color:#9fb0d8;margin-top:2px;">${m.isBoss ? '👑' : ''}???</div>
           <div style="font-size:8.5px;font-weight:800;color:#7d8bb3;">약점 ?</div>
         </div>`;
@@ -6994,7 +6987,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.11.2 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.11.3 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
