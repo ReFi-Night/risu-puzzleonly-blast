@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.11.0
+//@version 0.11.1
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.11.0
+//@display-name 퍼즐온리 블라스트 0.11.1
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.11.0)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.11.1)
  *
  * - 11개 스테이지(각 10웨이브 · W.10 고정 보스전) + 영구 누적 레벨 & 진행도·레벨 비례 난이도 · 총 40종 몬스터!
  * - 항상 5색 동적 보드: 장착 스킬 속성 + 현재 필드 적 약점 + 랜덤 속성으로 매 웨이브 5종 재배치 (웨이브 클리어 시 WAVE CLEAR 연출 + 부스터/스킬 아이템 유지)
@@ -764,8 +764,7 @@
       chargeMax: 30,
       cost: 500,
       element: 0,
-      unlockStageId: 'chili_desert',
-      unlockWave: 6,
+      unlockStageClear: 'chili_desert',
       desc: '십자 방향 가로·세로줄 전체(14칸)에 불꽃을 뻗어 불태웁니다. 파괴된 블록은 🔥 불 속성 피해!',
     },
     plasma_dash: {
@@ -778,8 +777,7 @@
       chargeMax: 30,
       cost: 500,
       element: 1,
-      unlockStageId: 'lemon_cave',
-      unlockWave: 6,
+      unlockStageClear: 'lemon_cave',
       desc: '대각선 네 방향으로 전기를 쏘아 벽에 튕겨가며 정확히 14칸을 감전 파괴합니다. 파괴된 블록은 ✨ 빛 속성 피해!',
     },
     grass_arrow: {
@@ -792,8 +790,7 @@
       chargeMax: 30,
       cost: 500,
       element: 2,
-      unlockStageId: 'pistachio_forest',
-      unlockWave: 6,
+      unlockStageClear: 'pistachio_forest',
       desc: '풀잎 화살로 십자 가로·세로줄 전체(14칸)를 관통 파괴합니다. 파괴된 블록은 🍃 풀 속성 피해!',
     },
     aqua_ball: {
@@ -806,8 +803,7 @@
       chargeMax: 30,
       cost: 500,
       element: 3,
-      unlockStageId: 'mint_beach',
-      unlockWave: 6,
+      unlockStageClear: 'mint_beach',
       desc: '거대한 물 구체를 터트려 가까운 주변 14칸을 휩쓸어 파괴합니다. 파괴된 블록은 💧 물 속성 피해!',
     },
     block_convert: {
@@ -1019,6 +1015,9 @@
 
   function isSkillUnlockedByWave(sk, data) {
     if (!sk) return true;
+    if (sk.unlockStageClear) {
+      return Array.isArray(data?.clearedStages) && data.clearedStages.includes(sk.unlockStageClear);
+    }
     if (sk.unlockStageId && sk.unlockWave) {
       const reached = Number(data?.stageBestWaves?.[sk.unlockStageId]) || 0;
       return reached >= sk.unlockWave;
@@ -1031,6 +1030,10 @@
 
   function getSkillUnlockLabel(sk) {
     if (!sk) return '';
+    if (sk.unlockStageClear) {
+      const st = getStageById(sk.unlockStageClear);
+      return `${st.name} W.${STAGE_WAVE_COUNT} 클리어`;
+    }
     if (sk.unlockStageId && sk.unlockWave) {
       const st = getStageById(sk.unlockStageId);
       return `${st.name} W.${sk.unlockWave} 도달`;
@@ -3720,10 +3723,13 @@
           await saveGameData(this.saveData);
           this.cb.onHudUpdate();
           await this.delay(450);
+          if (newlyUnlockedSkills.length > 0) this.sound.playSkillSpawn();
           this.cb.onGameOver({
             reason: 'victory',
             stageId: st.id,
             stageName: st.name,
+            stageIcon: st.icon,
+            allStagesCleared: this.saveData.clearedStages.length >= STAGES.length,
             newlyOpenedStages,
             newlyUnlockedSkills,
             kills: this.kills,
@@ -3731,11 +3737,6 @@
             score: this.score,
             level: this.heroLv,
           });
-          if (newlyUnlockedSkills.length > 0 && typeof this.cb.onSkillsUnlocked === 'function') {
-            const label = newlyOpenedStages.length > 0 ? `${newlyOpenedStages[0].name} 해금` : `${st.name} 클리어`;
-            this.sound.playSkillSpawn();
-            this.cb.onSkillsUnlocked(newlyUnlockedSkills, label);
-          }
           return;
         }
 
@@ -5302,6 +5303,36 @@
         border-color: #fde047;
         box-shadow: 0 0 34px rgba(253, 224, 71, 0.48), 0 18px 40px rgba(0,0,0,0.65);
       }
+      #mp-clear-modal { z-index: 36; cursor: pointer; }
+      .mp-clear-card {
+        border-color: #fde047 !important;
+        background: linear-gradient(180deg, #4b2d10 0%, #2c1808 100%) !important;
+        box-shadow: 0 0 42px rgba(253, 224, 71, 0.55), 0 18px 42px rgba(0,0,0,0.68) !important;
+        cursor: pointer;
+      }
+      .mp-clear-trophy {
+        font-size: 42px; line-height: 1; margin-bottom: 6px;
+        filter: drop-shadow(0 4px 10px rgba(253, 224, 71, 0.55));
+      }
+      .mp-clear-badge {
+        display: inline-block; padding: 3px 10px; border-radius: 999px;
+        font-size: 11px; font-weight: 900; letter-spacing: 0.4px;
+        background: rgba(253, 224, 71, 0.22); border: 1.5px solid rgba(253, 224, 71, 0.68);
+        color: #fef08a; margin-bottom: 6px;
+      }
+      .mp-clear-stats {
+        margin: 8px 0 6px; padding: 8px 10px; border-radius: 11px;
+        background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 224, 102, 0.28);
+        font-size: 11.5px; color: #fff6d6; font-weight: 800; line-height: 1.55;
+      }
+      .mp-clear-unlock-box {
+        margin-top: 8px; padding: 7px 9px; border-radius: 10px;
+        background: rgba(16, 185, 129, 0.16); border: 1.5px solid rgba(52, 211, 153, 0.5);
+        font-size: 11px; color: #d1fae5; font-weight: 800; line-height: 1.5;
+      }
+      .mp-clear-tap-hint {
+        margin-top: 9px; font-size: 10.5px; color: #fde68a; font-weight: 800; opacity: 0.9;
+      }
       .mp-start {
         position: absolute; inset: 0; z-index: 22;
         background: radial-gradient(circle at 50% 22%, #4f74d6 0%, #2b3f86 52%, #1b2350 100%);
@@ -5786,6 +5817,22 @@
             </div>
           </div>
 
+          <!-- Stage Clear Celebration Modal (v0.11.1) -->
+          <div class="mp-modal" id="mp-clear-modal">
+            <div class="mp-card mp-clear-card">
+              <div class="mp-clear-trophy" id="mp-clear-trophy">🏆</div>
+              <div class="mp-clear-badge" id="mp-clear-badge">✨ STAGE CLEAR ✨</div>
+              <h3 id="mp-clear-title">🎉 스테이지 클리어 축하합니다!</h3>
+              <div class="mp-clear-stats" id="mp-clear-desc"></div>
+              <div class="mp-clear-unlock-box" id="mp-clear-unlocks" style="display:none;"></div>
+              <div class="mp-unlock-chips" id="mp-clear-skill-chips" style="display:none;margin-top:8px;"></div>
+              <div class="mp-modal-actions" style="margin-top:12px;">
+                <button class="mp-btn mp-btn-gold" id="mp-clear-confirm">🗺️ 스테이지 선택으로</button>
+              </div>
+              <div class="mp-clear-tap-hint">팝업을 누르면 스테이지 선택 화면으로 돌아갑니다</div>
+            </div>
+          </div>
+
           <!-- Game Over Modal -->
           <div class="mp-modal" id="mp-over-modal">
             <div class="mp-card">
@@ -6065,6 +6112,13 @@
       showStartScreen();
       openStageSelect();
     });
+    const returnToStageSelectFromClear = () => {
+      const cm = document.getElementById('mp-clear-modal');
+      if (cm) cm.classList.remove('show');
+      showStartScreen();
+      openStageSelect();
+    };
+    document.getElementById('mp-clear-modal').addEventListener('click', returnToStageSelectFromClear);
     document.getElementById('mp-over-home').addEventListener('click', () => {
       document.getElementById('mp-over-modal').classList.remove('show');
       showStartScreen();
@@ -6132,7 +6186,7 @@
     if (game && (game.status === 'playing' || game.status === 'animating')) {
       game.persistActiveRun();
     }
-    for (const id of ['mp-stage-modal', 'mp-codex-modal', 'mp-shop-modal', 'mp-lb-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal', 'mp-gimmick-modal', 'mp-basic-tut-modal']) {
+    for (const id of ['mp-stage-modal', 'mp-clear-modal', 'mp-codex-modal', 'mp-shop-modal', 'mp-lb-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal', 'mp-gimmick-modal', 'mp-basic-tut-modal']) {
       const m = document.getElementById(id);
       if (m) m.classList.remove('show');
     }
@@ -6792,23 +6846,65 @@
     if (modal) modal.classList.add('show');
   }
 
+  function showStageClearModal(info) {
+    const modal = document.getElementById('mp-clear-modal');
+    if (!modal) return;
+    const stName = info.stageName || (game ? game.currentStage.name : '스테이지');
+    const stIcon = info.stageIcon || (game ? game.currentStage.icon : '🏆');
+    const trophyEl = document.getElementById('mp-clear-trophy');
+    const badgeEl = document.getElementById('mp-clear-badge');
+    const titleEl = document.getElementById('mp-clear-title');
+    const descEl = document.getElementById('mp-clear-desc');
+    const unlockBox = document.getElementById('mp-clear-unlocks');
+    const chipsEl = document.getElementById('mp-clear-skill-chips');
+    if (trophyEl) trophyEl.textContent = info.allStagesCleared ? '👑' : '🏆';
+    if (badgeEl) badgeEl.textContent = info.allStagesCleared ? '👑 ALL 11 STAGES COMPLETE! 👑' : `✨ ${stIcon} ALL 10 WAVES CLEAR ✨`;
+    if (titleEl) titleEl.textContent = `🎉 ${stName} 클리어 축하합니다!`;
+    if (descEl) {
+      descEl.textContent = `${stName}의 모든 10웨이브를 돌파했습니다! 🐾 ${info.kills}마리 처치 · ⭐ 누적 LV.${info.level} · ${info.score.toLocaleString()}점`;
+    }
+    const unlockLines = [];
+    if (Array.isArray(info.newlyOpenedStages) && info.newlyOpenedStages.length > 0) {
+      unlockLines.push(`🗺️ 신규 스테이지 개방: ${info.newlyOpenedStages.map((x) => `${x.icon} ${x.name}`).join(', ')}`);
+    }
+    if (Array.isArray(info.newlyUnlockedSkills) && info.newlyUnlockedSkills.length > 0) {
+      unlockLines.push(`🛒 ${formatUnlockSummary(info.newlyUnlockedSkills)}`);
+    }
+    if (unlockBox) {
+      if (unlockLines.length > 0) {
+        unlockBox.innerHTML = unlockLines.join('<br/>');
+        unlockBox.style.display = '';
+      } else {
+        unlockBox.style.display = 'none';
+      }
+    }
+    if (chipsEl) {
+      if (Array.isArray(info.newlyUnlockedSkills) && info.newlyUnlockedSkills.length > 0) {
+        chipsEl.innerHTML = info.newlyUnlockedSkills
+          .map((sk) => `<span class="mp-unlock-chip">${sk.icon} ${sk.name} (🪙${sk.cost.toLocaleString()})</span>`)
+          .join('');
+        chipsEl.style.display = 'flex';
+      } else {
+        chipsEl.style.display = 'none';
+      }
+    }
+    modal.classList.add('show');
+  }
+
   function showGameOverModal(info) {
+    if (info && info.reason === 'victory') {
+      showStageClearModal(info);
+      return;
+    }
     const modal = document.getElementById('mp-over-modal');
     const card = modal ? modal.querySelector('.mp-card') : null;
-    const isVictory = info.reason === 'victory';
-    if (card) card.classList.toggle('victory', isVictory);
+    if (card) card.classList.remove('victory');
     const stName = info.stageName || (game ? game.currentStage.name : '스테이지');
-    const openedNames = Array.isArray(info.newlyOpenedStages) && info.newlyOpenedStages.length > 0
-      ? ` · 🗺️ 새 스테이지 해금: ${info.newlyOpenedStages.map((x) => x.name).join(', ')}!`
-      : '';
-    document.getElementById('mp-over-title').textContent = isVictory
-      ? `🏆 ${stName} 클리어!`
-      : info.reason === 'hp'
-        ? '💔 체력이 모두 소진되었어요!'
-        : '🧩 더 이상 움직일 수 없어요!';
-    document.getElementById('mp-over-desc').textContent = isVictory
-      ? `${stName} 10웨이브 보스를 물리쳤습니다! ${info.kills}마리 처치 · 누적 LV.${info.level} · ${info.score.toLocaleString()}점${openedNames}`
-      : `${stName} W.${info.wave}/10에서 종료! ${info.kills}마리 처치 · 누적 LV.${info.level} (획득 경험치·코인은 유지됩니다!)`;
+    document.getElementById('mp-over-title').textContent = info.reason === 'hp'
+      ? '💔 체력이 모두 소진되었어요!'
+      : '🧩 더 이상 움직일 수 없어요!';
+    document.getElementById('mp-over-desc').textContent =
+      `${stName} W.${info.wave}/10에서 종료! ${info.kills}마리 처치 · 누적 LV.${info.level} (획득 경험치·코인은 유지됩니다!)`;
     const retryBtn = document.getElementById('mp-over-retry');
     if (retryBtn) retryBtn.textContent = '다시 도전';
     if (modal) modal.classList.add('show');
@@ -6898,7 +6994,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.11.0 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.11.1 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
