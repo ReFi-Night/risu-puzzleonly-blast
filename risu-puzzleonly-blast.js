@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.10.1
+//@version 0.10.2
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.10.1
+//@display-name 퍼즐온리 블라스트 0.10.2
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.10.1)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.10.2)
  *
  * - 총 36종의 귀여운 전신 몬스터 (일반 27종[제트버드 W.61+ 일반 등장] + 보스 9종 · W.10~70 고정 보스전 배치) · 총 70웨이브 클리어 완결!
  * - 항상 5색 동적 보드: 장착 스킬 속성 + 현재 필드 적 약점 + 랜덤 속성으로 매 웨이브 5종 재배치 (웨이브 클리어 시 WAVE CLEAR 연출 + 부스터/스킬 아이템 유지)
@@ -633,7 +633,7 @@
     },
   };
 
-  // 스킬 기본 요구 블록 수(60 / 30 / 35 / 40개 급)별 강화 테이블
+  // 스킬 기본 요구 블록 수(60 / 30 / 35 / 40)별 강화 테이블
   const SKILL_UPGRADE_TIERS = {
     60: [
       { level: 1, cost: 50, chargeMax: 55 },
@@ -2272,8 +2272,7 @@
             }
           }
           if (!target) {
-            target = stillUp[this.rrCursor % stillUp.length];
-            this.rrCursor++;
+            target = stillUp.reduce((lowest, m) => ((simHp.get(m.id) || 0) < (simHp.get(lowest.id) || 0) ? m : lowest), stillUp[0]);
           }
         } else {
           target = plan.length > 0 ? plan[plan.length - 1].target : aliveStart[0];
@@ -4940,7 +4939,7 @@
                 </div>
               </div>
               <div class="mp-sub-stats">
-                <span id="mp-seal-label">⚔️ 공격력 1.0 · 방해 0/16</span>
+                <span id="mp-seal-label">⚔️ 공격력 1.0</span>
                 <span class="mp-coin-pill" id="mp-coin-label">🪙 0</span>
                 <span id="mp-score-label">0 pts</span>
               </div>
@@ -5787,8 +5786,7 @@
       hpFill.classList.toggle('warn', heroPct <= 55 && heroPct > 25);
     }
 
-    const obs = game.countObstacleCells();
-    document.getElementById('mp-seal-label').textContent = `⚔️ 공격력 ${game.heroAtk.toFixed(1)} · 방해 ${obs}/${MAX_OBSTACLE_ON_BOARD}`;
+    document.getElementById('mp-seal-label').textContent = `⚔️ 공격력 ${game.heroAtk.toFixed(1)}`;
     document.getElementById('mp-coin-label').textContent = `🪙 ${(saveData.coins || 0).toLocaleString()}`;
     document.getElementById('mp-score-label').textContent = `${game.score.toLocaleString()} pts`;
     document.getElementById('mp-kill-val').textContent = `🏆 ${game.kills}마리`;
@@ -5906,7 +5904,7 @@
       const lvBadge = lv > 0 ? `<span class="mp-shop-lv">+${lv}</span>` : '';
       const upgInfoHtml = isOwned && maxLv > 0
         ? (nextUpg
-          ? `<div class="mp-shop-upg-info">⬆️ +${nextUpg.level} 강화: ${effMax}개 → ${nextUpg.chargeMax}개 (${sk.chargeMax}개 급)</div>`
+          ? `<div class="mp-shop-upg-info">⬆️ +${nextUpg.level} 강화: 필요 블록 ${effMax}개 → ${nextUpg.chargeMax}개</div>`
           : `<div class="mp-shop-upg-info max">✨ 최대 강화 달성 (+${maxLv} · ${sk.chargeMax}개 → ${effMax}개)</div>`)
         : '';
       const reqTag = !isOwned && unlockTxt ? `<div class="mp-shop-unlock">🔓 해금 완료: ${unlockTxt}</div>` : '';
@@ -6114,7 +6112,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.10.1 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.10.2 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
