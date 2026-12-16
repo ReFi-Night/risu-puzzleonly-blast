@@ -6414,25 +6414,24 @@
       ...BOSS_MONSTERS.map((m) => ({ ...m, isBoss: true })),
     ];
     const seen = new Set(Array.isArray(saveData.seenMonsters) ? saveData.seenMonsters : []);
-    if (cnt) cnt.textContent = `(발견 ${all.filter((m) => seen.has(m.key)).length} / ${all.length})`;
-    grid.innerHTML = all.map((m) => {
-      const wk = BLOCKS[m.weakness];
-      const src = MONSTER_SPRITES[m.art] || '';
-      if (!seen.has(m.key)) {
+    const discoveredMonsters = all.filter((m) => seen.has(m.key));
+    if (cnt) cnt.textContent = `(발견 ${discoveredMonsters.length} / ${all.length})`;
+    if (discoveredMonsters.length === 0) {
+      grid.style.display = 'block';
+      grid.innerHTML = `<div style="text-align:center;padding:22px 10px;font-size:11.5px;color:#b9d4ff;font-weight:800;line-height:1.6;">아직 발견한 몬스터가 없어요.<br/>스테이지에 도전하면 만난 몬스터가 자동으로 기록됩니다!</div>`;
+    } else {
+      grid.style.display = 'grid';
+      grid.innerHTML = discoveredMonsters.map((m) => {
+        const wk = BLOCKS[m.weakness];
+        const src = MONSTER_SPRITES[m.art] || '';
         return `
-        <div class="mp-codex-unseen" style="background:rgba(0,0,0,0.38);border:1.5px dashed rgba(255,255,255,0.18);border-radius:10px;padding:5px 3px;text-align:center;">
-          <div style="width:48px;height:48px;margin:0 auto;border-radius:10px;background:rgba(255,255,255,0.06);border:1.5px dashed rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#7d8bb3;">?</div>
-          <div style="font-size:9px;font-weight:900;color:#9fb0d8;margin-top:2px;">${m.isBoss ? '👑' : ''}???</div>
-          <div style="font-size:8.5px;font-weight:800;color:#7d8bb3;">약점 ?</div>
-        </div>`;
-      }
-      return `
-        <div style="background:rgba(0,0,0,0.28);border:1.5px solid ${m.isBoss ? '#ffe066' : 'rgba(255,255,255,0.16)'};border-radius:10px;padding:5px 3px;text-align:center;">
-          <img src="${src}" alt="${m.name}" style="width:48px;height:48px;object-fit:contain;margin:0 auto;display:block;" draggable="false" />
-          <div style="font-size:9px;font-weight:900;color:#fffaf0;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.isBoss ? '👑' : ''}${m.name}</div>
-          <div style="font-size:8.5px;font-weight:800;color:#ffe78a;">${wk.emoji}${wk.name}×2</div>
-        </div>`;
-    }).join('');
+          <div style="background:rgba(0,0,0,0.28);border:1.5px solid ${m.isBoss ? '#ffe066' : 'rgba(255,255,255,0.16)'};border-radius:10px;padding:5px 3px;text-align:center;">
+            <img src="${src}" alt="${m.name}" style="width:48px;height:48px;object-fit:contain;margin:0 auto;display:block;" draggable="false" />
+            <div style="font-size:9px;font-weight:900;color:#fffaf0;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.isBoss ? '👑' : ''}${m.name}</div>
+            <div style="font-size:8.5px;font-weight:800;color:#ffe78a;">${wk.emoji}${wk.name}×2</div>
+          </div>`;
+      }).join('');
+    }
   }
 
   let lbSortBy = 'wave';
