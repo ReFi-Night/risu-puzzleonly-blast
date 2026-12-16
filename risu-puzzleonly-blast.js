@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.11.4
+//@version 0.11.5
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.11.4
+//@display-name 퍼즐온리 블라스트 0.11.5
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.11.4)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.11.5)
  *
  * - 11개 스테이지(각 10웨이브 · W.10 고정 보스전) + 영구 누적 레벨 & 진행도·레벨 비례 난이도 · 총 40종 몬스터!
  * - 항상 5색 동적 보드: 장착 스킬 속성 + 현재 필드 적 약점 + 랜덤 속성으로 매 웨이브 5종 재배치 (웨이브 클리어 시 WAVE CLEAR 연출 + 부스터/스킬 아이템 유지)
@@ -1080,21 +1080,21 @@
     { key: 'orangerat', name: '오렌지레트', art: 'orangerat', accent: '#ffa534', weakness: 4, minWave: 1, atkTurns: 5, atkDmg: 8 },
     { key: 'limesalter', name: '라임솔터', art: 'limesalter', accent: '#b8cf36', weakness: 4, minWave: 1, atkTurns: 5, atkDmg: 9 },
     { key: 'squitling', name: '스퀴틀링', art: 'squitling', accent: '#7cd92c', weakness: 0, minWave: 1, atkTurns: 5, atkDmg: 8 },
-    { key: 'almondeagle', name: '아몬드이글', art: 'almondeagle', accent: '#c9885b', weakness: 1, minWave: 1, atkTurns: 4, atkDmg: 10 },
+    { key: 'almondeagle', name: '아몬드이글', art: 'almondeagle', accent: '#c9885b', weakness: 0, minWave: 1, atkTurns: 4, atkDmg: 10 },
     { key: 'crewcrab', name: '크루크랩', art: 'crewcrab', accent: '#2ea8e6', weakness: 2, minWave: 1, atkTurns: 5, atkDmg: 9 },
-    { key: 'blumonkey', name: '블몽키', art: 'blumonkey', accent: '#2894f0', weakness: 1, minWave: 1, atkTurns: 5, atkDmg: 9 },
+    { key: 'blumonkey', name: '블몽키', art: 'blumonkey', accent: '#2894f0', weakness: 2, minWave: 1, atkTurns: 5, atkDmg: 9 },
     // W.6+ (4)
     { key: 'pycorpion', name: '파이콜피온', art: 'pycorpion', accent: '#d62818', weakness: 3, minWave: 6, atkTurns: 4, atkDmg: 11 },
     { key: 'thunderpion', name: '썬더피온', art: 'thunderpion', accent: '#f5b324', weakness: 4, minWave: 6, atkTurns: 4, atkDmg: 11 },
-    { key: 'namonkey', name: '나몽키', art: 'namonkey', accent: '#2ec44d', weakness: 5, minWave: 6, atkTurns: 5, atkDmg: 9 },
+    { key: 'namonkey', name: '나몽키', art: 'namonkey', accent: '#2ec44d', weakness: 0, minWave: 6, atkTurns: 5, atkDmg: 9 },
     { key: 'sodawhale', name: '소다웨일', art: 'sodawhale', accent: '#6cc4db', weakness: 2, minWave: 6, atkTurns: 4, atkDmg: 11 },
     // W.11+ Fruit Trio (3)
-    { key: 'ollime', name: '올라임', art: 'ollime', accent: '#e39436', weakness: 0, minWave: 11, atkTurns: 5, atkDmg: 8 },
-    { key: 'applepenguin', name: '애플펭귄', art: 'applepenguin', accent: '#d63b22', weakness: 5, minWave: 11, atkTurns: 5, atkDmg: 10 },
-    { key: 'mangobird', name: '망고버드', art: 'mangobird', accent: '#f7a428', weakness: 1, minWave: 11, atkTurns: 4, atkDmg: 9 },
+    { key: 'ollime', name: '올라임', art: 'ollime', accent: '#e39436', weakness: 4, minWave: 11, atkTurns: 5, atkDmg: 8 },
+    { key: 'applepenguin', name: '애플펭귄', art: 'applepenguin', accent: '#d63b22', weakness: 4, minWave: 11, atkTurns: 5, atkDmg: 10 },
+    { key: 'mangobird', name: '망고버드', art: 'mangobird', accent: '#f7a428', weakness: 4, minWave: 11, atkTurns: 4, atkDmg: 9 },
     // W.21+ Catad Crypt (2)
     { key: 'catadskeleton', name: '카타드 스켈레톤', art: 'catadskeleton', accent: '#dfb87a', weakness: 1, minWave: 21, atkTurns: 4, atkDmg: 12 },
-    { key: 'catadslime', name: '카타드 슬라임', art: 'catadslime', accent: '#df8636', weakness: 4, minWave: 21, atkTurns: 5, atkDmg: 11 },
+    { key: 'catadslime', name: '카타드 슬라임', art: 'catadslime', accent: '#df8636', weakness: 1, minWave: 21, atkTurns: 5, atkDmg: 11 },
     // W.31+ Mummy Tomb (2)
     { key: 'mummy', name: '미이라', art: 'mummy', accent: '#ddb67f', weakness: 0, minWave: 31, atkTurns: 4, atkDmg: 13 },
     { key: 'mummycat', name: '미이라캣', art: 'mummycat', accent: '#e3c28e', weakness: 5, minWave: 31, atkTurns: 4, atkDmg: 12 },
@@ -6986,7 +6986,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.11.4 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.11.5 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
