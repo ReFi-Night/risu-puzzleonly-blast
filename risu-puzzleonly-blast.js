@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.12.0
+//@version 0.12.1
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.12.0
+//@display-name 퍼즐온리 블라스트 0.12.1
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.12.0)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.12.1)
  *
  * - 11개 스테이지(각 10웨이브 · W.10 고정 보스전) + 영구 누적 레벨 & 진행도·레벨 비례 난이도 · 총 40종 몬스터!
  * - 항상 5색 동적 보드: 장착 스킬 속성 + 현재 필드 적 약점 + 랜덤 속성으로 매 웨이브 5종 재배치 (웨이브 클리어 시 WAVE CLEAR 연출 + 부스터/스킬 아이템 유지)
@@ -6874,7 +6874,7 @@
     }).join('');
 
     const hiddenHint = hiddenCount > 0
-      ? `<div style="text-align:center;padding:8px 10px;border-radius:10px;border:1px dashed rgba(255,255,255,0.18);background:rgba(0,0,0,0.2);font-size:10.5px;color:#a5bee6;font-weight:700;">🔒 새 스테이지를 해금하거나 초반 지역 W.6에 도달하면 미공개 스킬 ${hiddenCount}종이 상점에 공개됩니다!</div>`
+      ? `<div style="text-align:center;padding:8px 10px;border-radius:10px;border:1px dashed rgba(255,255,255,0.18);background:rgba(0,0,0,0.2);font-size:10.5px;color:#a5bee6;font-weight:700;">🔒 새 스테이지를 해금하는 등의 조건을 만족하면 새로운 스킬이 해금됩니다!</div>`
       : '';
     listEl.innerHTML = cardsHtml + hiddenHint;
 
@@ -7138,7 +7138,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.12.0 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.12.1 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
