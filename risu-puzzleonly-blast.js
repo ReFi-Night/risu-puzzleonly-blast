@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.11.5
+//@version 0.12.0
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.11.5
+//@display-name 퍼즐온리 블라스트 0.12.0
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.11.5)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.12.0)
  *
  * - 11개 스테이지(각 10웨이브 · W.10 고정 보스전) + 영구 누적 레벨 & 진행도·레벨 비례 난이도 · 총 40종 몬스터!
  * - 항상 5색 동적 보드: 장착 스킬 속성 + 현재 필드 적 약점 + 랜덤 속성으로 매 웨이브 5종 재배치 (웨이브 클리어 시 WAVE CLEAR 연출 + 부스터/스킬 아이템 유지)
@@ -61,10 +61,11 @@
   // =========================================================================
 
   const STAGE_WAVE_COUNT = 10;
-  const BASE_EXP_MAX = 80;
-  const EXP_GROWTH_RATE = 1.28;
-  const BASE_STAGE_NORMAL_EXP = 14;
-  const STAGE_EXP_TIER_RATIO = 1.55;
+  const BASE_EXP_MAX = 75;
+  const EXP_GROWTH_RATE = 1.09;
+  const BASE_STAGE_T0_EXP = 13;
+  const BASE_STAGE_T1_EXP = 30;
+  const STAGE_EXP_TIER_RATIO = 1.36;
 
   function calcHeroExpMax(lv) {
     const n = Math.max(1, Math.floor(Number(lv) || 1));
@@ -72,7 +73,9 @@
   }
 
   function calcStageNormalExp(tier) {
-    return Math.round(BASE_STAGE_NORMAL_EXP * Math.pow(STAGE_EXP_TIER_RATIO, Math.max(0, tier || 0)));
+    const t = Math.max(0, tier || 0);
+    if (t === 0) return BASE_STAGE_T0_EXP;
+    return Math.round(BASE_STAGE_T1_EXP * Math.pow(STAGE_EXP_TIER_RATIO, t - 1));
   }
 
   const STARTER_STAGE_IDS = ['chili_desert', 'lemon_cave', 'pistachio_forest', 'mint_beach'];
@@ -159,8 +162,8 @@
       name: '후르츠 아일랜드',
       icon: '🍇',
       tier: 1,
-      hpScale: 1.48,
-      dmgScale: 1.28,
+      hpScale: 1.54,
+      dmgScale: 1.44,
       gimmick: 'grape_bomb',
       reqStages: ['chili_desert', 'lemon_cave', 'pistachio_forest', 'mint_beach'],
       bossKey: 'sweetfruitsgolem',
@@ -178,8 +181,8 @@
       name: '망자의 카타콤',
       icon: '👻',
       tier: 2,
-      hpScale: 1.04,
-      dmgScale: 1.04,
+      hpScale: 1.30,
+      dmgScale: 1.26,
       gimmick: 'soul',
       reqStages: ['fruit_island'],
       bossKey: 'catadknight',
@@ -197,8 +200,8 @@
       name: '블랙페퍼 피라미드',
       icon: '🧻',
       tier: 3,
-      hpScale: 0.90,
-      dmgScale: 0.93,
+      hpScale: 1.06,
+      dmgScale: 1.04,
       gimmick: 'mummy',
       reqStages: ['catad_catacombs'],
       bossKey: 'giantmummy',
@@ -216,8 +219,8 @@
       name: '샤인베리 정원',
       icon: '✨',
       tier: 4,
-      hpScale: 1.12,
-      dmgScale: 1.06,
+      hpScale: 1.19,
+      dmgScale: 1.16,
       gimmick: 'light_shard',
       reqStages: ['blackpepper_pyramid'],
       bossKey: 'nightmarepumpkin',
@@ -235,8 +238,8 @@
       name: '시나몬 광산',
       icon: '🪨',
       tier: 5,
-      hpScale: 0.88,
-      dmgScale: 0.91,
+      hpScale: 1.03,
+      dmgScale: 1.03,
       gimmick: 'boulder',
       reqStages: ['shineberry_garden'],
       bossKey: 'stoneeater',
@@ -254,8 +257,8 @@
       name: '소다 해협',
       icon: '🫧',
       tier: 6,
-      hpScale: 0.98,
-      dmgScale: 1.00,
+      hpScale: 1.02,
+      dmgScale: 1.02,
       gimmick: 'bubble',
       reqStages: ['cinnamon_mine'],
       bossKey: 'jetbird',
@@ -273,8 +276,8 @@
       name: '꿀떡 숲',
       icon: '🍯',
       tier: 7,
-      hpScale: 1.00,
-      dmgScale: 1.00,
+      hpScale: 1.03,
+      dmgScale: 1.02,
       gimmick: 'honey_pot',
       reqStages: ['soda_strait'],
       bossKey: 'giantbear',
@@ -1202,18 +1205,20 @@
 
   // v0.11.0 스테이지 진행도 + 영구 누적 레벨 부분 비례 난이도 공식
   const STAGE_DIFF_CFG = {
-    baseNormHp: 21,
-    waveHp: 2.5,
-    tierHpOffset: (tier) => (tier === 0 ? 0 : 27 + (tier - 1) * 10.5),
-    baseBossHp: 64,
-    tierBossHpOffset: (tier) => (tier === 0 ? 0 : 52 + (tier - 1) * 18),
-    baseNormAtk: 9.5,
-    waveDmg: 0.28,
-    tierDmgOffset: (tier) => (tier === 0 ? 0 : 3.6 + (tier - 1) * 1.15),
-    baseBossAtk: 17.0,
-    tierBossDmgOffset: (tier) => (tier === 0 ? 0 : 5.0 + (tier - 1) * 1.95),
-    lvHpRate: 0.022,
-    lvDmgRate: 0.058,
+    baseNormHp: 23,
+    waveHp: 2.4,
+    tierHpOffset: (tier) => (tier === 0 ? 0 : 11 + (tier - 1) * 7.5),
+    baseBossHp: 70,
+    tierBossHpOffset: (tier) => (tier === 0 ? 0 : 28 + (tier - 1) * 14),
+    baseNormAtk: 10.2,
+    waveDmg: 0.26,
+    tierDmgOffset: (tier) => (tier === 0 ? 0 : 4.8 + (tier - 1) * 4.2),
+    baseBossAtk: 18.5,
+    tierBossDmgOffset: (tier) => (tier === 0 ? 0 : 8.5 + (tier - 1) * 7.0),
+    lvHpRate: 0.015,
+    lvDmgRate: 0.032,
+    nightmarePumpkinHpMult: 0.35,
+    giantBearHpMult: 0.86,
   };
 
   function createStageMonsterInstance(base, stage, waveInStage, isBoss, countInWave, slotIndex, heroLv = 1) {
@@ -1227,8 +1232,13 @@
 
     const baseNormHp = STAGE_DIFF_CFG.baseNormHp + STAGE_DIFF_CFG.tierHpOffset(tier) + waveInStage * STAGE_DIFF_CFG.waveHp;
     const baseBossHp = STAGE_DIFF_CFG.baseBossHp + STAGE_DIFF_CFG.tierBossHpOffset(tier);
+    const bossGimmickMult = isBoss && base.key === 'nightmarepumpkin'
+      ? STAGE_DIFF_CFG.nightmarePumpkinHpMult
+      : isBoss && base.key === 'giantbear'
+        ? STAGE_DIFF_CFG.giantBearHpMult
+        : 1.0;
     const maxHp = isBoss
-      ? Math.round(baseBossHp * lvHpMult * hpScale * (countInWave >= 4 ? 0.86 : 1.0))
+      ? Math.max(20, Math.round(baseBossHp * lvHpMult * hpScale * (countInWave >= 4 ? 0.86 : 1.0) * bossGimmickMult))
       : Math.max(12, Math.round(baseNormHp * lvHpMult * hpScale * scaleFactor));
 
     const baseTurns = base.atkTurns || 4;
@@ -1548,10 +1558,10 @@
       name: '빛의 조각',
       isHelpful: true,
       accent: '#fde047',
-      summary: '주변 블록 3개가 터지면 발동해 빛 속성 공격과 함께 빛 블록을 채워주는 결정체!',
-      spawnRule: '매 웨이브 시작 시 1개 임시 생성(⏳) · 브릴리/로즈바인/선데드를 처치할 때 1개 영구 생성',
-      effectRule: '인접한 블록 3개가 파괴되면(카운터 3→0) 무작위 3칸을 빛 속성으로 파괴한 뒤 빛 블록으로 채웁니다.',
-      tip: '한 번에 조각 주변을 여러 칸 감싸 터트리면 단번에 발동시켜 선데드의 약점을 찌를 수 있어요!',
+      summary: '블록 10개 파괴마다 생성되어 빛 속성 폭발과 함께 나이트메어 펌킨을 타격하는 결정체!',
+      spawnRule: '샤인베리 정원(또는 나이트메어 펌킨 전투 중)에서 블록 10개를 파괴할 때마다 1개씩 생성(최대 6개)',
+      effectRule: '인접한 블록 3개가 파괴되면(카운터 3→0) 무작위 3칸을 빛 속성으로 파괴하고 빛 블록으로 채웁니다. 보스 나이트메어 펌킨은 이 빛의 조각 폭발로만 피해를 입습니다!',
+      tip: '나이트메어 펌킨은 일반 공격에 면역이니, 블록을 많이 터트려 빛의 조각을 만들고 주변을 3회 터트려 집중 공략하세요!',
     },
     {
       id: 'boulder',
@@ -1599,6 +1609,35 @@
       tip: '자이언트 베어와 싸울 때는 먼저 꿀통 옆을 터트려 꿀 블록을 만든 뒤, 꿀 블록이 포함된 묶음이나 광역 스킬로 한꺼번에 큰 피해를 주세요!',
     },
   ];
+
+  const SPECIAL_GIMMICK_BOSSES = {
+    nightmarepumpkin: {
+      key: 'nightmarepumpkin',
+      art: 'nightmarepumpkin',
+      name: '나이트메어 펌킨',
+      icon: '🎃',
+      shortBadge: '✨전용',
+      badgeLabel: '✨ 빛의 조각 전용 보스',
+      title: '🎃 나이트메어 펌킨 등장!',
+      summary: '일반 블록·스킬 공격에는 완전 면역! 빛의 조각으로만 피해를 입힐 수 있습니다.',
+      spawnRule: '샤인베리 정원(또는 나이트메어 펌킨 전투 중)에서 블록을 10개 파괴할 때마다 보드에 ✨ 빛의 조각이 1개씩 생성됩니다.',
+      damageRule: '빛의 조각 주변 블록을 3회 터트려 조각을 폭발시키면 그 빛 구체가 나이트메어 펌킨에게 피해를 입힙니다!',
+      tip: '일반 공격은 쫄몹 정리에 쓰고, 블록을 대량 파괴해 빛의 조각을 빠르게 생성·폭발시키세요!',
+    },
+    giantbear: {
+      key: 'giantbear',
+      art: 'giantbear',
+      name: '자이언트 베어',
+      icon: '🐻',
+      shortBadge: '🍯전용',
+      badgeLabel: '🍯 꿀 블록 전용 보스',
+      title: '🐻 자이언트 베어 등장!',
+      summary: '일반 공격에는 완전 면역! 꿀이 묻은 블록이 포함된 턴의 공격으로만 피해를 입습니다.',
+      spawnRule: '보스전에는 🍯 꿀통 3개가 배치되며, 꿀통 주변 블록을 터트릴 때마다 무작위 3칸에 꿀이 도포됩니다.',
+      damageRule: '꿀이 발라진 블록이 1개 이상 함께 터진 턴에는 같이 터진 모든 블록(불 약점 ×2 포함)이 자이언트 베어에게 피해를 입힙니다!',
+      tip: '꿀통 주변을 터트려 꿀을 퍼뜨린 뒤, 꿀 블록과 함께 큰 덩어리나 스킬·부스터를 터트리면 폭딜이 들어갑니다!',
+    },
+  };
 
   function getStageGimmickById(id) {
     return STAGE_GIMMICKS.find((g) => g.id === id) || null;
@@ -1668,6 +1707,7 @@
       this.monsters = [];
       this.lockedTargetId = null;
       this.rrCursor = 0;
+      this.lightShardBlockCount = 0;
 
       this.equippedSkills = Array.isArray(saveData.equippedSkills) && saveData.equippedSkills.length
         ? [...saveData.equippedSkills]
@@ -1877,6 +1917,7 @@
       this.skillCharges = {};
       for (const sid of this.getEquippedSkills()) this.skillCharges[sid] = 0;
       this.lockedTargetId = null;
+      this.lightShardBlockCount = 0;
       this.status = 'playing';
 
       this.particles = [];
@@ -1929,6 +1970,7 @@
         combo: this.combo,
         maxCombo: this.maxCombo,
         lockedTargetId: this.lockedTargetId,
+        lightShardBlockCount: this.lightShardBlockCount || 0,
         activeColors: [...(this.activeColors || [0, 1, 2, 3, 4])],
         skillCharges: { ...this.skillCharges },
         monsters: this.monsters.map((m) => ({ ...m })),
@@ -1954,6 +1996,7 @@
       this.maxCombo = Math.max(0, run.maxCombo || 0);
       this.runRecorded = false;
       this.lockedTargetId = run.lockedTargetId ?? null;
+      this.lightShardBlockCount = Math.max(0, Math.floor(Number(run.lightShardBlockCount) || 0));
       this.skillCharges = {};
       for (const sid of this.getEquippedSkills()) {
         this.skillCharges[sid] = Math.max(0, Number(run.skillCharges?.[sid]) || 0);
@@ -2066,6 +2109,10 @@
       this.ensurePlayableBoard(true);
       this.computeClusterHints();
       this.cb.onWaveSpawn(this.monsters, this.waveNum);
+      const spBossMon = this.monsters.find((m) => SPECIAL_GIMMICK_BOSSES[m.key]);
+      if (spBossMon && typeof this.cb.onSpecialBossWave === 'function') {
+        this.cb.onSpecialBossWave(SPECIAL_GIMMICK_BOSSES[spBossMon.key], spBossMon);
+      }
 
       if (!initial) {
         const st = this.currentStage;
@@ -2379,7 +2426,7 @@
       } else if (gm === 'mummy') {
         this.spawnGimmickBlocks('mummy', 1, { spreadTurns: 2, waveTemp: false });
       } else if (gm === 'light_shard') {
-        this.spawnGimmickBlocks('light_shard', 1, { hitsLeft: 3, waveTemp: true });
+        // v0.12.0: 샤인베리 정원(또는 나이트메어 펌킨 생존 시) 블록 10개 파괴마다 생성
       } else if (gm === 'boulder') {
         this.spawnGimmickBlocks('boulder', 2, { hp: 1, waveTemp: true });
       } else if (gm === 'bubble') {
@@ -2628,21 +2675,47 @@
       const aliveStart = this.getAliveMonsters();
       if (aliveStart.length === 0) return;
 
+      const lightShardActive = this.currentStage?.gimmick === 'light_shard' || aliveStart.some((m) => m.key === 'nightmarepumpkin');
+      if (lightShardActive) {
+        this.lightShardBlockCount = (this.lightShardBlockCount || 0) + orbHits.length;
+        let toSpawn = 0;
+        while (this.lightShardBlockCount >= 10) {
+          this.lightShardBlockCount -= 10;
+          toSpawn++;
+        }
+        if (toSpawn > 0) {
+          let existingShards = 0;
+          for (let rr = 0; rr < GRID_SIZE; rr++)
+            for (let cc = 0; cc < GRID_SIZE; cc++)
+              if (this.grid[rr][cc]?.kind === 'light_shard') existingShards++;
+          const allow = Math.max(0, Math.min(toSpawn, 6 - existingShards));
+          if (allow > 0) {
+            const spawned = this.spawnGimmickBlocks('light_shard', allow, { hitsLeft: 3, waveTemp: false });
+            if (spawned > 0) {
+              this.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2 + 0.72, `✨ 빛의 조각 +${spawned}!`, '#fef08a', 1.12);
+            }
+          }
+        }
+      }
+
       const turnHasHoney = orbHits.some((h) => Boolean(h.hasHoney));
-      let hitsToLaunch = orbHits.map((h) => ({ ...h, mult: h.mult || 1, honeyCount: h.hasHoney ? 1 : 0 }));
-      if (orbHits.length > 24) {
+      const shardHits = orbHits.filter((h) => Boolean(h.fromLightShard)).map((h) => ({ ...h, mult: h.mult || 1, honeyCount: h.hasHoney ? 1 : 0, fromLightShard: true }));
+      const normalHits = orbHits.filter((h) => !h.fromLightShard);
+      let normalLaunch = normalHits.map((h) => ({ ...h, mult: h.mult || 1, honeyCount: h.hasHoney ? 1 : 0, fromLightShard: false }));
+      if (normalHits.length > 24) {
         const condensed = [];
-        const step = orbHits.length / 24;
+        const step = normalHits.length / 24;
         for (let i = 0; i < 24; i++) {
           const startIdx = Math.floor(i * step);
           const endIdx = Math.floor((i + 1) * step);
-          const sample = orbHits[startIdx];
+          const sample = normalHits[startIdx];
           let hCnt = 0;
-          for (let k = startIdx; k < endIdx; k++) if (orbHits[k].hasHoney) hCnt++;
-          condensed.push({ r: sample.r, c: sample.c, colorId: sample.colorId, mult: Math.max(1, endIdx - startIdx), honeyCount: hCnt });
+          for (let k = startIdx; k < endIdx; k++) if (normalHits[k].hasHoney) hCnt++;
+          condensed.push({ r: sample.r, c: sample.c, colorId: sample.colorId, mult: Math.max(1, endIdx - startIdx), honeyCount: hCnt, fromLightShard: false });
         }
-        hitsToLaunch = condensed;
+        normalLaunch = condensed;
       }
+      const hitsToLaunch = [...normalLaunch, ...shardHits];
 
       const simHp = new Map();
       for (const m of aliveStart) simHp.set(m.id, m.hp);
@@ -2652,15 +2725,24 @@
         const h = hitsToLaunch[i];
         const mult = h.mult || 1;
         const honeyCount = h.honeyCount || 0;
+        const isVuln = (m) => {
+          if (m.key === 'giantbear') return turnHasHoney;
+          if (m.key === 'nightmarepumpkin') return Boolean(h.fromLightShard);
+          return true;
+        };
         const stillUpAll = aliveStart.filter((m) => (simHp.get(m.id) || 0) > 0);
-        const stillUpVuln = stillUpAll.filter((m) => m.key !== 'giantbear' || turnHasHoney);
+        const stillUpVuln = stillUpAll.filter(isVuln);
         const stillUp = stillUpVuln.length > 0 ? stillUpVuln : stillUpAll;
         let target = null;
 
         if (stillUp.length > 0) {
-          if (this.lockedTargetId != null) {
+          if (h.fromLightShard) {
+            const np = stillUpVuln.find((m) => m.key === 'nightmarepumpkin');
+            if (np) target = np;
+          }
+          if (!target && this.lockedTargetId != null) {
             const locked = stillUpAll.find((m) => m.id === this.lockedTargetId);
-            if (locked && (locked.key !== 'giantbear' || turnHasHoney)) target = locked;
+            if (locked && isVuln(locked)) target = locked;
             else if (locked && stillUpVuln.length === 0) target = locked;
           }
           if (!target) {
@@ -2676,7 +2758,7 @@
           target = plan.length > 0 ? plan[plan.length - 1].target : aliveStart[0];
         }
 
-        const isImmune = target.key === 'giantbear' && !turnHasHoney;
+        const isImmune = !isVuln(target);
         const isWeak = !isImmune && target.weakness === h.colorId;
         const baseSum = this.heroAtk * mult + 0.2 * honeyCount;
         const dmg = isImmune ? 0 : +(baseSum * (isWeak ? 2 : 1)).toFixed(2);
@@ -2710,7 +2792,8 @@
           this.sound.playOrbHit(item.isWeak, i);
           if (this.fx) {
             if (item.isImmune) {
-              this.fx.spawnImpact(hitPt.x, hitPt.y, '#fbbf24', '#fef08a', i === 0 ? '🍯 꿀 필요!' : '면역', false);
+              const immTxt = m.key === 'nightmarepumpkin' ? '✨ 빛 조각 필요!' : '🍯 꿀 필요!';
+              this.fx.spawnImpact(hitPt.x, hitPt.y, '#fbbf24', '#fef08a', i === 0 ? immTxt : '면역', false);
             } else {
               const dispVal = +(item.dmg.toFixed(1));
               const dmgTxt = Number.isInteger(dispVal) ? String(dispVal) : dispVal.toFixed(1);
@@ -2778,10 +2861,6 @@
       if (this.currentStage?.gimmick === 'grape_bomb' && GRAPE_BOMB_MONSTERS.has(m.key)) {
         if (this.spawnGimmickBlocks('grape_bomb', 1, { waveTemp: false }) > 0) {
           this.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2 + 0.72, '🍇 포도 폭탄 생성!', '#d8b4fe', 1.12);
-        }
-      } else if (LIGHT_SHARD_MONSTERS.has(m.key)) {
-        if (this.spawnGimmickBlocks('light_shard', 1, { hitsLeft: 3, waveTemp: false }) > 0) {
-          this.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2 + 0.72, '✨ 빛의 조각 생성!', '#fef08a', 1.12);
         }
       }
 
@@ -3504,7 +3583,9 @@
           [cands[i], cands[j]] = [cands[j], cands[i]];
         }
         const prevOverride = this.skillElementOverride;
+        const prevFromLightShard = this._fromLightShard;
         this.skillElementOverride = 1; // ✨ 빛 속성 피해
+        this._fromLightShard = true;
         try {
           for (const p of cands.slice(0, 3)) {
             this.spawnBeam(c, r, p.cc, p.rr, '#fef08a');
@@ -3518,6 +3599,7 @@
           }
         } finally {
           this.skillElementOverride = prevOverride ?? null;
+          this._fromLightShard = prevFromLightShard || false;
         }
         this.addScore(320);
       } else if (type === 'rocket_h' || type === 'rocket_v') {
@@ -3624,7 +3706,7 @@
       }
       const colorId = cell.color;
       const orbColor = this.skillElementOverride != null ? this.skillElementOverride : colorId;
-      this.turnOrbHits.push({ r, c, colorId: orbColor, hasHoney: Boolean(cell.honey) });
+      this.turnOrbHits.push({ r, c, colorId: orbColor, hasHoney: Boolean(cell.honey), fromLightShard: Boolean(this._fromLightShard) });
       if (!this._turnHoneyTriggered) this._turnHoneyTriggered = new Set();
       for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
         const nr = r + dr;
@@ -5307,6 +5389,28 @@
         box-shadow: 0 0 34px rgba(253, 224, 71, 0.48), 0 18px 40px rgba(0,0,0,0.65);
       }
       #mp-clear-modal { z-index: 36; cursor: pointer; }
+      .mp-boss-gimmick-chip {
+        display: inline-flex; align-items: center; gap: 1px;
+        padding: 1px 4px; border-radius: 6px;
+        background: linear-gradient(135deg, rgba(250, 204, 21, 0.28), rgba(249, 115, 22, 0.34));
+        border: 1px solid rgba(253, 224, 71, 0.85);
+        color: #fef08a; font-size: 9px; font-weight: 900; line-height: 1.15;
+        white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,0.65);
+      }
+      #mp-boss-warn-modal { z-index: 37; }
+      .mp-boss-warn-card {
+        border-color: #fb923c !important;
+        background: linear-gradient(180deg, #3b1728 0%, #1c0c19 100%) !important;
+        box-shadow: 0 0 38px rgba(251, 146, 60, 0.5), 0 18px 42px rgba(0,0,0,0.72) !important;
+      }
+      .mp-boss-warn-portrait {
+        width: 84px; height: 84px; margin: 4px auto 6px;
+        border-radius: 16px; padding: 6px;
+        background: radial-gradient(circle, rgba(251,146,60,0.28) 0%, rgba(0,0,0,0.35) 100%);
+        border: 2px solid rgba(253, 224, 71, 0.72);
+        display: flex; align-items: center; justify-content: center;
+      }
+      .mp-boss-warn-portrait img { width: 100%; height: 100%; object-fit: contain; }
       .mp-clear-card {
         border-color: #fde047 !important;
         background: linear-gradient(180deg, #4b2d10 0%, #2c1808 100%) !important;
@@ -5820,6 +5924,22 @@
             </div>
           </div>
 
+          <!-- Special Gimmick Boss Warning Modal (v0.12.0) -->
+          <div class="mp-modal" id="mp-boss-warn-modal">
+            <div class="mp-card mp-boss-warn-card" style="max-width:368px;">
+              <div style="display:flex;justify-content:center;margin-bottom:4px;">
+                <span class="mp-gimmick-wave" id="mp-boss-warn-badge" style="background:rgba(251,146,60,0.24);border-color:rgba(253,224,71,0.7);color:#fef08a;">⚠️ 특수 기믹 보스</span>
+              </div>
+              <div class="mp-boss-warn-portrait"><img id="mp-boss-warn-img" src="" alt="" draggable="false" /></div>
+              <h3 id="mp-boss-warn-title">⚠️ 특수 기믹 보스 등장!</h3>
+              <p id="mp-boss-warn-summary" style="font-size:11.5px;color:#fde68a;font-weight:800;margin-bottom:6px;"></p>
+              <div class="mp-tut-box" id="mp-boss-warn-body"></div>
+              <div class="mp-modal-actions" style="margin-top:10px;">
+                <button class="mp-btn mp-btn-gold" id="mp-boss-warn-close">확인 · 보스전 시작!</button>
+              </div>
+            </div>
+          </div>
+
           <!-- Stage Clear Celebration Modal (v0.11.1) -->
           <div class="mp-modal" id="mp-clear-modal">
             <div class="mp-card mp-clear-card">
@@ -5893,6 +6013,7 @@
         onGameOver: showGameOverModal,
         onSkillsUnlocked: showSkillUnlockModal,
         onGimmickDiscover: queueGimmickTutorial,
+      onSpecialBossWave: showSpecialBossModal,
       },
       saveData,
       sound
@@ -6122,6 +6243,9 @@
       openStageSelect();
     };
     document.getElementById('mp-clear-modal').addEventListener('click', returnToStageSelectFromClear);
+    document.getElementById('mp-boss-warn-close').addEventListener('click', () => {
+      document.getElementById('mp-boss-warn-modal').classList.remove('show');
+    });
     document.getElementById('mp-over-home').addEventListener('click', () => {
       document.getElementById('mp-over-modal').classList.remove('show');
       showStartScreen();
@@ -6189,7 +6313,7 @@
     if (game && (game.status === 'playing' || game.status === 'animating')) {
       game.persistActiveRun();
     }
-    for (const id of ['mp-stage-modal', 'mp-clear-modal', 'mp-codex-modal', 'mp-shop-modal', 'mp-lb-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal', 'mp-gimmick-modal', 'mp-basic-tut-modal']) {
+    for (const id of ['mp-stage-modal', 'mp-clear-modal', 'mp-boss-warn-modal', 'mp-codex-modal', 'mp-shop-modal', 'mp-lb-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal', 'mp-gimmick-modal', 'mp-basic-tut-modal']) {
       const m = document.getElementById(id);
       if (m) m.classList.remove('show');
     }
@@ -6517,9 +6641,10 @@
         const baseGmIcon = SOUL_MONSTERS.has(m.key) ? '👻' : MUMMY_MONSTERS.has(m.key) ? '🧻' : BOULDER_MONSTERS.has(m.key) ? '🪨' : '';
         const baseGmName = SOUL_MONSTERS.has(m.key) ? ' + 영혼 블록' : MUMMY_MONSTERS.has(m.key) ? ' + 미라 블록' : BOULDER_MONSTERS.has(m.key) ? ' + 바위 블록' : '';
         const bubbleAtk = game?.currentStage?.gimmick === 'bubble' && BUBBLE_MONSTERS.has(m.key);
-        const bearHoney = m.key === 'giantbear';
-        const gmIcon = baseGmIcon + (bubbleAtk ? '🫧' : '') + (bearHoney ? '🍯' : '');
-        const gmName = baseGmName + (bubbleAtk ? ' + 거품 3개' : '') + (bearHoney ? ' · 꿀 블록 피격 전용' : '');
+        const spBoss = SPECIAL_GIMMICK_BOSSES[m.key] || null;
+        const gmIcon = baseGmIcon + (bubbleAtk ? '🫧' : '');
+        const gmName = baseGmName + (bubbleAtk ? ' + 거품 3개' : '') + (spBoss ? ` · ${spBoss.badgeLabel}` : '');
+        const spChipHtml = spBoss ? `<span class="mp-boss-gimmick-chip" title="${spBoss.summary}">${spBoss.shortBadge}</span>` : '';
         return `
           <div class="mp-mon-slot ${m.isBoss ? 'is-boss' : ''}" id="mp-slot-${m.id}" data-mid="${m.id}" data-slot="${idx}">
             <div class="mp-focus-pin">🎯 집중</div>
@@ -6536,7 +6661,7 @@
                 <div class="mp-hp-col">
                   <div class="mp-badge-row">
                     <span class="mp-wk-chip">${wk.emoji}×2</span>
-                    <span class="mp-atk-chip" title="반격: 체력 -${m.atkDmg}${gmName}">⚔️${m.atkDmg}${gmIcon}</span>
+                    <span class="mp-atk-chip" title="반격: 체력 -${m.atkDmg}${gmName}">⚔️${m.atkDmg}${gmIcon}</span>${spChipHtml}
                   </div>
                   <div class="mp-hp-track">
                     <div class="mp-hp-fill" id="mp-hpfill-${m.id}" style="width:100%"></div>
@@ -6838,6 +6963,33 @@
     if (modal) modal.classList.add('show');
   }
 
+  function showSpecialBossModal(bossInfo, monster) {
+    const modal = document.getElementById('mp-boss-warn-modal');
+    if (!modal || !bossInfo) return;
+    const badgeEl = document.getElementById('mp-boss-warn-badge');
+    const imgEl = document.getElementById('mp-boss-warn-img');
+    const titleEl = document.getElementById('mp-boss-warn-title');
+    const sumEl = document.getElementById('mp-boss-warn-summary');
+    const bodyEl = document.getElementById('mp-boss-warn-body');
+    if (badgeEl) badgeEl.textContent = `⚠️ ${bossInfo.badgeLabel}`;
+    if (imgEl) {
+      imgEl.src = MONSTER_SPRITES[bossInfo.art] || '';
+      imgEl.alt = bossInfo.name;
+    }
+    if (titleEl) titleEl.textContent = bossInfo.title;
+    if (sumEl) sumEl.textContent = bossInfo.summary;
+    if (bodyEl) {
+      const hpLine = monster ? `<div class="mp-tut-row"><strong>❤️ 보스 정보:</strong> 체력 <b>${monster.maxHp}</b> · 공격력 <b>${monster.atkDmg}</b> (공격칸 옆 <b>${bossInfo.shortBadge}</b> 표식 확인!)</div>` : '';
+      bodyEl.innerHTML = `
+        ${hpLine}
+        <div class="mp-tut-row"><strong>📍 기믹 생성:</strong> ${bossInfo.spawnRule}</div>
+        <div class="mp-tut-row"><strong>⚔️ 피해 방법:</strong> ${bossInfo.damageRule}</div>
+        <div class="mp-tut-row"><strong>💡 공략 팁:</strong> ${bossInfo.tip}</div>
+      `;
+    }
+    modal.classList.add('show');
+  }
+
   function showStageClearModal(info) {
     const modal = document.getElementById('mp-clear-modal');
     if (!modal) return;
@@ -6986,7 +7138,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.11.5 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.12.0 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
