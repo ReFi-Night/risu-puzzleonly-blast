@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.19.4
+//@version 0.19.5
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.19.4
+//@display-name 퍼즐온리 블라스트 0.19.5
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.19.4)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.19.5)
  *
  * - 15개 랜드 × 5스테이지 × 3웨이브(총 75스테이지, 5-3 고정 보스전) + 영구 누적 레벨 & 진행도·레벨 비례 난이도 · 총 56종 몬스터(일반 43 · 보스 13)!
  * - 5속성 통일(🔥불·✨빛·🍃풀·💧물·🌙어둠) 상시 8×8 보드 + 웨이브 전환 시 보드 비초기화(블록·부스터·영구 기믹 유지, ⏳ 임시 기믹 정리)
@@ -6045,66 +6045,155 @@
     }
 
     drawDynamiteBlock(ctx, x, y, s, rad, cell) {
-      // 🧨 다이너마이트 (시나몬 광산): 주변 팝 시 주위 14칸 대폭발
+      // 🧨 다이너마이트 (시나몬 광산): 주변 팝 2회 시 주위 14칸 대폭발
       const cx = x + s / 2;
       const cy = y + s / 2;
+      const fuse = Math.max(1, cell.fuse == null ? DYNAMITE_FUSE_MAX : cell.fuse);
+      const hot = fuse <= 1;
+      const t = this.time || 0;
 
+      // 대비감이 또렷한 광산 화로 톤 타일 배경 + 은은한 잔불 후광
       ctx.save();
-      ctx.shadowColor = '#f97316';
-      ctx.shadowBlur = 10;
-      this.roundRect(ctx, x, y + 2, s, s, rad);
-      ctx.fillStyle = '#7c2d12';
+      ctx.shadowColor = hot ? '#ef4444' : '#f97316';
+      ctx.shadowBlur = hot ? 12 : 9;
+      this.roundRect(ctx, x, y + 2.2, s, s, rad);
+      ctx.fillStyle = '#2b120a';
       ctx.fill();
 
       this.roundRect(ctx, x, y, s, s - 2, rad);
-      const grad = ctx.createLinearGradient(x, y, x + s, y + s);
-      grad.addColorStop(0, '#fed7aa');
-      grad.addColorStop(0.35, '#ea580c');
-      grad.addColorStop(1, '#7c2d12');
-      ctx.fillStyle = grad;
+      const bg = ctx.createLinearGradient(x, y, x, y + s);
+      bg.addColorStop(0, hot ? '#7c2d12' : '#573021');
+      bg.addColorStop(0.55, hot ? '#451a03' : '#351c14');
+      bg.addColorStop(1, '#1e0f0a');
+      ctx.fillStyle = bg;
       ctx.fill();
-      ctx.strokeStyle = '#ffedd5';
-      ctx.lineWidth = 1.8;
+
+      const ember = ctx.createRadialGradient(cx, cy, s * 0.05, cx, cy, s * 0.52);
+      ember.addColorStop(0, hot ? 'rgba(251, 146, 60, 0.52)' : 'rgba(249, 115, 22, 0.34)');
+      ember.addColorStop(1, 'rgba(249, 115, 22, 0)');
+      ctx.fillStyle = ember;
+      ctx.fill();
+
+      ctx.strokeStyle = hot ? '#fde047' : '#fdba74';
+      ctx.lineWidth = 1.9;
       ctx.stroke();
       ctx.restore();
 
-      // 다이너마이트 3연발 막대
+      // 경쾌하게 기울어진 3연발 원통형 TNT 묶음
       ctx.save();
-      const stickW = s * 0.16;
+      ctx.translate(cx - s * 0.03, cy + s * 0.06);
+      ctx.rotate(-0.22);
+
+      const stickW = s * 0.165;
       const stickH = s * 0.52;
-      const stickY = cy - stickH * 0.36;
-      for (const offset of [-stickW * 1.05, 0, stickW * 1.05]) {
-        this.roundRect(ctx, cx + offset - stickW / 2, stickY, stickW, stickH, 3);
-        ctx.fillStyle = '#dc2626';
+      const stickY = -stickH * 0.5;
+      const offsets = [-stickW * 0.98, 0, stickW * 0.98];
+
+      // 3개 원통 막대 (입체 좌→우 원통 그라데이션 + 진한 외곽선 + 광택)
+      for (let i = 0; i < offsets.length; i++) {
+        const ox = offsets[i];
+        const sx = ox - stickW / 2;
+        const sy = stickY + (i === 1 ? -s * 0.025 : 0);
+        this.roundRect(ctx, sx, sy, stickW, stickH, stickW * 0.42);
+        const sg = ctx.createLinearGradient(sx, sy, sx + stickW, sy);
+        sg.addColorStop(0, '#fca5a5');
+        sg.addColorStop(0.28, '#ef4444');
+        sg.addColorStop(0.75, '#b91c1c');
+        sg.addColorStop(1, '#7f1d1d');
+        ctx.fillStyle = sg;
         ctx.fill();
-        ctx.strokeStyle = '#7f1d1d';
+        ctx.strokeStyle = '#3b0a0a';
+        ctx.lineWidth = 1.45;
+        ctx.stroke();
+
+        // 상단 원통 뚜껑 하이라이트
+        ctx.beginPath();
+        ctx.ellipse(ox, sy + stickW * 0.28, stickW * 0.34, stickW * 0.14, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#fecaca';
+        ctx.fill();
+
+        // 세로 광택선
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.36)';
+        ctx.fillRect(sx + stickW * 0.18, sy + stickH * 0.16, stickW * 0.18, stickH * 0.68);
+      }
+
+      // 가죽/철제 결속 밴드 2줄 + 중앙 금속 리벳
+      const bandW = stickW * 3.12;
+      const bandH = Math.max(3.5, stickH * 0.15);
+      for (const frac of [0.22, 0.65]) {
+        const byBand = stickY + stickH * frac;
+        this.roundRect(ctx, -bandW / 2, byBand, bandW, bandH, 2.2);
+        const bgBand = ctx.createLinearGradient(0, byBand, 0, byBand + bandH);
+        bgBand.addColorStop(0, '#475569');
+        bgBand.addColorStop(0.5, '#1e293b');
+        bgBand.addColorStop(1, '#0f172a');
+        ctx.fillStyle = bgBand;
+        ctx.fill();
+        ctx.strokeStyle = '#020617';
         ctx.lineWidth = 1.1;
         ctx.stroke();
+
+        // 황금 리벳 2개
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(-bandW * 0.32, byBand + bandH * 0.5, Math.max(1.1, s * 0.026), 0, Math.PI * 2);
+        ctx.arc(bandW * 0.32, byBand + bandH * 0.5, Math.max(1.1, s * 0.026), 0, Math.PI * 2);
+        ctx.fill();
       }
-      // 검은 결속 밴드
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(cx - stickW * 1.6, stickY + stickH * 0.25, stickW * 3.2, stickH * 0.14);
-      ctx.fillRect(cx - stickW * 1.6, stickY + stickH * 0.62, stickW * 3.2, stickH * 0.14);
-      // 심지 & 불꽃 스파크
-      ctx.strokeStyle = '#fef3c7';
-      ctx.lineWidth = 2;
+
+      // 중앙 작은 경고 다이아 라벨
+      ctx.fillStyle = '#fef08a';
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(cx, stickY);
-      ctx.quadraticCurveTo(cx + s * 0.1, stickY - s * 0.16, cx + s * 0.18, stickY - s * 0.12);
+      ctx.moveTo(0, stickY + stickH * 0.41);
+      ctx.lineTo(s * 0.075, stickY + stickH * 0.5);
+      ctx.lineTo(0, stickY + stickH * 0.59);
+      ctx.lineTo(-s * 0.075, stickY + stickH * 0.5);
+      ctx.closePath();
+      ctx.fill();
       ctx.stroke();
-      this.drawStar(ctx, cx + s * 0.2, stickY - s * 0.12, 5, s * 0.14, s * 0.06, '#fef08a');
+
+      // 꼬인 밧줄 도화선 (모래시계 ⏳와 겹치지 않도록 위-중앙 쪽으로 호를 그림)
+      const fuseBaseY = stickY - s * 0.025;
+      const tipX = -s * 0.02;
+      const tipY = fuseBaseY - s * 0.16;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = Math.max(3.2, s * 0.085);
+      ctx.beginPath();
+      ctx.moveTo(0, fuseBaseY);
+      ctx.bezierCurveTo(-s * 0.06, fuseBaseY - s * 0.11, s * 0.05, fuseBaseY - s * 0.18, tipX, tipY);
+      ctx.stroke();
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = Math.max(1.7, s * 0.045);
+      ctx.stroke();
+
+      // 타오르는 2중 스파크 불꽃 (점화 직전엔 더 크게 깜빡임)
+      const pulse = 1 + Math.sin(t * (hot ? 22 : 13)) * (hot ? 0.22 : 0.12);
+      const spR = s * (hot ? 0.165 : 0.135) * pulse;
+      const glow = ctx.createRadialGradient(tipX, tipY, 0.5, tipX, tipY, spR * 1.45);
+      glow.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+      glow.addColorStop(0.45, 'rgba(253, 224, 71, 0.85)');
+      glow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(tipX, tipY, spR * 1.45, 0, Math.PI * 2);
+      ctx.fill();
+
+      this.drawStar(ctx, tipX, tipY, 6, spR, spR * 0.44, hot ? '#fb923c' : '#facc15');
+      this.drawStar(ctx, tipX, tipY, 4, spR * 0.65, spR * 0.26, '#ffffff');
       ctx.restore();
 
       // 폭발 카운트다운 배지 (2 -> 1)
-      const fuse = Math.max(1, cell.fuse == null ? DYNAMITE_FUSE_MAX : cell.fuse);
       const bw = Math.max(13, s * 0.3);
       const bx = x + s - bw - 1.5;
       const by = y + s - bw - 2;
       this.roundRect(ctx, bx, by, bw, bw, 4.5);
-      ctx.fillStyle = fuse <= 1 ? '#dc2626' : '#9a3412';
+      ctx.fillStyle = hot ? '#dc2626' : '#9a3412';
       ctx.fill();
       ctx.strokeStyle = '#fef3c7';
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 1.3;
       ctx.stroke();
       ctx.fillStyle = '#ffffff';
       ctx.font = `900 ${Math.max(8, Math.round(bw * 0.72))}px system-ui, sans-serif`;
@@ -6116,77 +6205,170 @@
     }
 
     drawSodaFountain(ctx, x, y, s, rad, cell) {
-      // ⛲ 소다 분수 (소다 해협): 인접 팝 시 해당 세로줄 전체 분출 파괴
+      // ⛲ 소다 분수 (소다 해협): 인접 블록 10개 파괴 시 세로줄 전체 시원하게 분출 파괴
       const cx = x + s / 2;
       const cy = y + s / 2;
+      const remain = Math.max(1, cell.sodaRemain == null ? SODA_FOUNTAIN_CHARGE_MAX : cell.sodaRemain);
+      const nearReady = remain <= 3;
+      const t = this.time || 0;
 
+      // 청량한 깊은 소다-민트 타일 배경
       ctx.save();
-      ctx.shadowColor = '#38bdf8';
-      ctx.shadowBlur = 10;
-      this.roundRect(ctx, x, y + 2, s, s, rad);
-      ctx.fillStyle = '#075985';
+      ctx.shadowColor = nearReady ? '#67e8f9' : '#0ea5e9';
+      ctx.shadowBlur = nearReady ? 12 : 9;
+      this.roundRect(ctx, x, y + 2.2, s, s, rad);
+      ctx.fillStyle = '#082f49';
       ctx.fill();
 
       this.roundRect(ctx, x, y, s, s - 2, rad);
-      const grad = ctx.createLinearGradient(x, y, x, y + s);
-      grad.addColorStop(0, '#e0f2fe');
-      grad.addColorStop(0.4, '#38bdf8');
-      grad.addColorStop(1, '#0369a1');
-      ctx.fillStyle = grad;
+      const bg = ctx.createLinearGradient(x, y, x, y + s);
+      bg.addColorStop(0, '#0c4a6e');
+      bg.addColorStop(0.5, '#0284c7');
+      bg.addColorStop(1, '#0369a1');
+      ctx.fillStyle = bg;
       ctx.fill();
-      ctx.strokeStyle = '#bae6fd';
+
+      // 배경 탄산 기포 (은은하게 떠다님)
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.25)';
+      const bgBubbles = [[-0.31, -0.26, 0.055], [0.3, -0.18, 0.045], [-0.28, 0.06, 0.038], [0.26, -0.32, 0.035]];
+      for (const [bxr, byr, brr] of bgBubbles) {
+        ctx.beginPath();
+        ctx.arc(cx + bxr * s, cy + byr * s, s * brr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.strokeStyle = nearReady ? '#fef08a' : '#bae6fd';
       ctx.lineWidth = 1.9;
       ctx.stroke();
       ctx.restore();
 
-      // 분수 받침대 & 솟구치는 소다 물줄기
       ctx.save();
-      this.roundRect(ctx, cx - s * 0.3, cy + s * 0.14, s * 0.6, s * 0.2, 4);
-      ctx.fillStyle = '#0c4a6e';
+      // 우측 배지(⏳ / 카운트)와의 시각 균형을 위해 살짝 좌측 배치
+      const fxC = cx - s * 0.045;
+      const jetBob = Math.sin(t * (nearReady ? 12 : 7)) * s * 0.025;
+
+      // 1) 뒤쪽 양옆 아치형 소다 물줄기 (좌/우 둥글게 포물선 분출)
+      const nozzleY = cy + s * 0.05;
+      const drawArcStream = (dir) => {
+        ctx.strokeStyle = '#075985';
+        ctx.lineWidth = Math.max(4.2, s * 0.125);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(fxC + dir * s * 0.02, nozzleY - s * 0.16);
+        ctx.bezierCurveTo(
+          fxC + dir * s * 0.15, cy - s * 0.35 + jetBob,
+          fxC + dir * s * 0.31, cy - s * 0.23,
+          fxC + dir * s * 0.27, cy + s * 0.1
+        );
+        ctx.stroke();
+
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = Math.max(2.6, s * 0.08);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(1.15, s * 0.036);
+        ctx.stroke();
+      };
+      drawArcStream(-1);
+      drawArcStream(1);
+
+      // 2) 중앙 솟구치는 풍성한 소다 물기둥
+      const colW = s * 0.165;
+      const colTop = cy - s * 0.3 + jetBob;
+      const colBot = nozzleY + s * 0.02;
+      ctx.beginPath();
+      ctx.moveTo(fxC - colW * 0.55, colBot);
+      ctx.quadraticCurveTo(fxC - colW * 0.45, (colTop + colBot) * 0.5, fxC - colW * 0.72, colTop + s * 0.06);
+      ctx.quadraticCurveTo(fxC, colTop - s * 0.08, fxC + colW * 0.72, colTop + s * 0.06);
+      ctx.quadraticCurveTo(fxC + colW * 0.45, (colTop + colBot) * 0.5, fxC + colW * 0.55, colBot);
+      ctx.closePath();
+      const colGrad = ctx.createLinearGradient(fxC - colW, colTop, fxC + colW, colTop);
+      colGrad.addColorStop(0, '#bae6fd');
+      colGrad.addColorStop(0.5, '#ffffff');
+      colGrad.addColorStop(1, '#7dd3fc');
+      ctx.fillStyle = colGrad;
       ctx.fill();
-      ctx.strokeStyle = '#e0f2fe';
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = '#075985';
+      ctx.lineWidth = 1.4;
       ctx.stroke();
 
-      // 중앙 위로 솟구치는 화살표형 물줄기
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = Math.max(2.2, s * 0.08);
-      ctx.lineCap = 'round';
+      // 꼭대기 부글거리는 탄산 거품 왕관 (3알)
+      const foamPts = [[-0.085, 0.02, 0.072], [0.085, 0.02, 0.072], [0, -0.04, 0.09]];
+      for (const [fx, fy, fr] of foamPts) {
+        const px = fxC + fx * s;
+        const py = colTop + fy * s;
+        ctx.beginPath();
+        ctx.arc(px, py, s * fr, 0, Math.PI * 2);
+        const fg = ctx.createRadialGradient(px - s * 0.02, py - s * 0.02, 0.5, px, py, s * fr);
+        fg.addColorStop(0, '#ffffff');
+        fg.addColorStop(0.7, '#e0f2fe');
+        fg.addColorStop(1, '#38bdf8');
+        ctx.fillStyle = fg;
+        ctx.fill();
+        ctx.strokeStyle = '#0369a1';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      }
+
+      // 3) 2단 조각 대리석·아쿠아 분수대 수반 (하단 고정)
+      // 받침 기둥
+      this.roundRect(ctx, fxC - s * 0.13, cy + s * 0.21, s * 0.26, s * 0.15, 3);
+      const pedG = ctx.createLinearGradient(fxC - s * 0.13, 0, fxC + s * 0.13, 0);
+      pedG.addColorStop(0, '#e0f2fe');
+      pedG.addColorStop(0.5, '#93c5fd');
+      pedG.addColorStop(1, '#3b82f6');
+      ctx.fillStyle = pedG;
+      ctx.fill();
+      ctx.strokeStyle = '#082f49';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // 둥근 수반 그릇 본체
       ctx.beginPath();
-      ctx.moveTo(cx, cy + s * 0.14);
-      ctx.lineTo(cx, cy - s * 0.28);
+      ctx.moveTo(fxC - s * 0.33, cy + s * 0.1);
+      ctx.quadraticCurveTo(fxC - s * 0.28, cy + s * 0.29, fxC, cy + s * 0.29);
+      ctx.quadraticCurveTo(fxC + s * 0.28, cy + s * 0.29, fxC + s * 0.33, cy + s * 0.1);
+      ctx.closePath();
+      const bowlG = ctx.createLinearGradient(fxC - s * 0.33, cy + s * 0.1, fxC + s * 0.33, cy + s * 0.29);
+      bowlG.addColorStop(0, '#f0f9ff');
+      bowlG.addColorStop(0.45, '#bae6fd');
+      bowlG.addColorStop(1, '#0284c7');
+      ctx.fillStyle = bowlG;
+      ctx.fill();
+      ctx.strokeStyle = '#082f49';
+      ctx.lineWidth = 1.7;
       ctx.stroke();
 
-      // 양옆 곡선 물보라
-      ctx.lineWidth = Math.max(1.6, s * 0.055);
-      ctx.strokeStyle = '#e0f2fe';
+      // 수반 위쪽 물결 테두리 (청량한 소다 수면)
       ctx.beginPath();
-      ctx.moveTo(cx, cy - s * 0.1);
-      ctx.quadraticCurveTo(cx - s * 0.24, cy - s * 0.32, cx - s * 0.28, cy + s * 0.04);
-      ctx.moveTo(cx, cy - s * 0.1);
-      ctx.quadraticCurveTo(cx + s * 0.24, cy - s * 0.32, cx + s * 0.28, cy + s * 0.04);
+      ctx.ellipse(fxC, cy + s * 0.1, s * 0.33, s * 0.075, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fill();
+      ctx.strokeStyle = '#082f49';
+      ctx.lineWidth = 1.5;
       ctx.stroke();
 
-      // 위쪽 화살표 팁
+      // 수반 광택 + 작은 거품 방울
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.moveTo(cx, cy - s * 0.36);
-      ctx.lineTo(cx - s * 0.11, cy - s * 0.2);
-      ctx.lineTo(cx + s * 0.11, cy - s * 0.2);
-      ctx.closePath();
+      ctx.ellipse(fxC - s * 0.13, cy + s * 0.09, s * 0.085, s * 0.026, -0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(fxC - s * 0.2, cy - s * 0.05 + jetBob * 0.7, s * 0.034, 0, Math.PI * 2);
+      ctx.arc(fxC + s * 0.21, cy - s * 0.06 - jetBob * 0.7, s * 0.03, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
       // 분출 카운트다운 배지 (10 -> 1)
-      const remain = Math.max(1, cell.sodaRemain == null ? SODA_FOUNTAIN_CHARGE_MAX : cell.sodaRemain);
       const bw = Math.max(15, s * 0.34);
       const bx = x + s - bw - 1.5;
       const by = y + s - bw - 2;
       this.roundRect(ctx, bx, by, bw, bw * 0.9, 4.5);
-      ctx.fillStyle = remain <= 3 ? '#ea580c' : '#0c4a6e';
+      ctx.fillStyle = nearReady ? '#ea580c' : '#082f49';
       ctx.fill();
-      ctx.strokeStyle = '#e0f2fe';
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = nearReady ? '#fef08a' : '#e0f2fe';
+      ctx.lineWidth = 1.3;
       ctx.stroke();
       ctx.fillStyle = '#ffffff';
       ctx.font = `900 ${Math.max(8, Math.round(bw * 0.62))}px system-ui, sans-serif`;
@@ -6198,117 +6380,261 @@
     }
 
     drawLightPrisonOverlay(ctx, x, y, s, rad, cell) {
-      // ✨ 빛의 감옥 (샤인베리 정원): 블록을 감싸 터치를 막고 1회 파괴 무효화
-      ctx.save();
-      this.roundRect(ctx, x + 0.5, y + 0.5, s - 1, s - 2, rad);
-      ctx.fillStyle = 'rgba(254, 240, 138, 0.22)';
-      ctx.fill();
-      ctx.strokeStyle = '#fef08a';
-      ctx.lineWidth = 2.4;
-      ctx.stroke();
+      // ✨ 빛의 감옥 (샤인베리 정원): 블록을 감싸 터치를 막고 1회 파괴 무효화하는 성스러운 황금 창살 감옥
+      const cx = x + s / 2;
+      const cy = y + s / 2;
+      const t = this.time || 0;
 
-      // 황금빛 세로 창살 3줄 + 가로 테두리 2줄
-      ctx.strokeStyle = 'rgba(253, 224, 71, 0.92)';
-      ctx.lineWidth = Math.max(2, s * 0.065);
-      for (const f of [0.27, 0.5, 0.73]) {
-        ctx.beginPath();
-        ctx.moveTo(x + s * f, y + 3);
-        ctx.lineTo(x + s * f, y + s - 4);
+      ctx.save();
+      // 1) 은은한 황금빛 마법 결계 베일 (안쪽 블록 색/아이콘이 잘 보이도록 투명도 조절)
+      this.roundRect(ctx, x + 0.5, y + 0.5, s - 1, s - 2.5, rad);
+      const veil = ctx.createRadialGradient(cx, cy, s * 0.1, cx, cy, s * 0.65);
+      veil.addColorStop(0, 'rgba(255, 251, 235, 0.08)');
+      veil.addColorStop(0.68, 'rgba(253, 224, 71, 0.2)');
+      veil.addColorStop(1, 'rgba(217, 119, 6, 0.38)');
+      ctx.fillStyle = veil;
+      ctx.fill();
+
+      // 2) 입체 황금 세로 창살 3줄 (진한 브론즈 외곽선 + 3D 금빛 원통 + 백색 광택)
+      const barW = Math.max(2.3, s * 0.068);
+      for (const f of [0.24, 0.5, 0.76]) {
+        const bx = x + s * f - barW / 2;
+        const by = y + s * 0.1;
+        const bh = s * 0.78;
+        this.roundRect(ctx, bx, by, barW, bh, barW * 0.45);
+        const bgBar = ctx.createLinearGradient(bx, 0, bx + barW, 0);
+        bgBar.addColorStop(0, '#fef9c3');
+        bgBar.addColorStop(0.45, '#facc15');
+        bgBar.addColorStop(1, '#b45309');
+        ctx.fillStyle = bgBar;
+        ctx.fill();
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 1.05;
         ctx.stroke();
       }
-      ctx.lineWidth = Math.max(1.6, s * 0.05);
-      ctx.beginPath();
-      ctx.moveTo(x + 3, y + s * 0.25);
-      ctx.lineTo(x + s - 3, y + s * 0.25);
-      ctx.moveTo(x + 3, y + s * 0.75);
-      ctx.lineTo(x + s - 3, y + s * 0.75);
+
+      // 3) 상·하단 장식 황금 가로 빗장 + 리벳
+      const railH = Math.max(3.0, s * 0.082);
+      for (const ry of [y + s * 0.13, y + s * 0.77]) {
+        this.roundRect(ctx, x + s * 0.08, ry, s * 0.84, railH, railH * 0.45);
+        const rg = ctx.createLinearGradient(0, ry, 0, ry + railH);
+        rg.addColorStop(0, '#fef9c3');
+        rg.addColorStop(0.5, '#f59e0b');
+        rg.addColorStop(1, '#92400e');
+        ctx.fillStyle = rg;
+        ctx.fill();
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+
+        // 빗장 위 작은 빛 리벳 3개
+        ctx.fillStyle = '#fffbeb';
+        for (const f of [0.24, 0.5, 0.76]) {
+          ctx.beginPath();
+          ctx.arc(x + s * f, ry + railH * 0.5, Math.max(0.95, s * 0.023), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 4) 이중 황금 외곽 프레임 (노랑 빛 블록 위에서도 또렷하게 구별)
+      this.roundRect(ctx, x + 0.8, y + 0.8, s - 1.6, s - 3, rad);
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 3.1;
+      ctx.stroke();
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.65;
       ctx.stroke();
 
-      // 중앙 작은 빛 결정
-      this.drawStar(ctx, x + s / 2, y + s / 2, 4, s * 0.16, s * 0.06, '#ffffff');
+      // 5) 중앙 마름모 황금 봉인 메달 + 빛나는 4각 성흔
+      const pulse = 1 + Math.sin(t * 6) * 0.08;
+      const sealR = s * 0.17 * pulse;
+      ctx.shadowColor = '#fde047';
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - sealR);
+      ctx.lineTo(cx + sealR * 0.86, cy);
+      ctx.lineTo(cx, cy + sealR);
+      ctx.lineTo(cx - sealR * 0.86, cy);
+      ctx.closePath();
+      const sg = ctx.createRadialGradient(cx, cy - sealR * 0.25, 1, cx, cy, sealR);
+      sg.addColorStop(0, '#ffffff');
+      sg.addColorStop(0.5, '#fde047');
+      sg.addColorStop(1, '#d97706');
+      ctx.fillStyle = sg;
+      ctx.fill();
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.35;
+      ctx.stroke();
+
+      this.drawStar(ctx, cx, cy, 4, sealR * 0.64, sealR * 0.22, '#ffffff');
       ctx.restore();
 
       if (cell.lightPrisonTemp) this.drawHourglassTag(ctx, x, y, s);
     }
 
     drawHardIceBlock(ctx, x, y, s, rad, cell) {
-      // 🧊 단단한 얼음 (W.81~90 요거트 설산): 2회 타격으로 파괴 (1회 타격 시 금이 간 얼음)
+      // 🧊 단단한 얼음 (요거트 설산): 2회 타격으로 파괴되는 입체 빙정 블록
       const hp = cell?.hp ?? 2;
       const cracked = hp <= 1;
+      const cx = x + s / 2;
+      const cy = y + s / 2;
 
+      // 1) 깊은 빙하 하단 두께 & 본체 그라데이션
       this.roundRect(ctx, x, y + 2.5, s, s, rad * 0.85);
-      ctx.fillStyle = cracked ? '#0369a1' : '#0284c7';
-      ctx.fill();
-
-      this.roundRect(ctx, x, y, s, s - 2, rad * 0.85);
-      const grad = ctx.createLinearGradient(x, y, x + s, y + s);
-      if (cracked) {
-        grad.addColorStop(0, '#e0f2fe');
-        grad.addColorStop(0.5, '#7dd3fc');
-        grad.addColorStop(1, '#0284c7');
-      } else {
-        grad.addColorStop(0, '#f0f9ff');
-        grad.addColorStop(0.45, '#bae6fd');
-        grad.addColorStop(1, '#38bdf8');
-      }
-      ctx.fillStyle = grad;
+      ctx.fillStyle = cracked ? '#0c4a6e' : '#075985';
       ctx.fill();
 
       ctx.save();
-      this.roundRect(ctx, x + 2, y + 2, s - 4, s - 6, rad * 0.72);
-      ctx.strokeStyle = cracked ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.92)';
-      ctx.lineWidth = 1.8;
-      ctx.stroke();
+      this.roundRect(ctx, x, y, s, s - 2, rad * 0.85);
+      ctx.clip();
 
-      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      const grad = ctx.createLinearGradient(x, y, x + s, y + s);
+      if (cracked) {
+        grad.addColorStop(0, '#e0f2fe');
+        grad.addColorStop(0.42, '#7dd3fc');
+        grad.addColorStop(0.82, '#0284c7');
+        grad.addColorStop(1, '#075985');
+      } else {
+        grad.addColorStop(0, '#f8fafc');
+        grad.addColorStop(0.28, '#bae6fd');
+        grad.addColorStop(0.68, '#38bdf8');
+        grad.addColorStop(1, '#0284c7');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, y, s, s);
+
+      // 2) 다면체 프리즘 빙정 컷(사선 빛 반사면 + 내부 냉기 코어)
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
       ctx.beginPath();
-      ctx.moveTo(x + s * 0.16, y + s * 0.14);
-      ctx.lineTo(x + s * 0.66, y + s * 0.14);
-      ctx.lineTo(x + s * 0.42, y + s * 0.38);
-      ctx.lineTo(x + s * 0.16, y + s * 0.34);
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + s * 0.72, y);
+      ctx.lineTo(x + s * 0.34, y + s * 0.42);
+      ctx.lineTo(x, y + s * 0.56);
       ctx.closePath();
       ctx.fill();
 
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.28)';
+      ctx.beginPath();
+      ctx.moveTo(x + s * 0.86, y + s * 0.08);
+      ctx.lineTo(x + s, y + s * 0.34);
+      ctx.lineTo(x + s * 0.46, y + s);
+      ctx.lineTo(x + s * 0.22, y + s);
+      ctx.closePath();
+      ctx.fill();
+
+      // 어두운 우하단 크리스탈 음영면
+      ctx.fillStyle = 'rgba(7, 89, 133, 0.28)';
+      ctx.beginPath();
+      ctx.moveTo(x + s, y + s * 0.48);
+      ctx.lineTo(x + s, y + s);
+      ctx.lineTo(x + s * 0.42, y + s);
+      ctx.closePath();
+      ctx.fill();
+
+      // 내부 베벨 빙정 테두리
+      this.roundRect(ctx, x + s * 0.1, y + s * 0.1, s * 0.8, s * 0.78, rad * 0.55);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // 3) 6각 눈꽃 결정 문양 (금 간 상태에선 희미하게 비쳐 같은 블록의 파손 상태임을 표현)
+      ctx.save();
+      ctx.translate(cx, cy - s * 0.01);
+      if (cracked) ctx.globalAlpha = 0.42;
+      const arm = s * 0.26;
+      ctx.lineCap = 'round';
+      for (let pass = 0; pass < 2; pass++) {
+        ctx.strokeStyle = pass === 0 ? 'rgba(12, 74, 110, 0.45)' : '#ffffff';
+        ctx.lineWidth = pass === 0 ? Math.max(3.0, s * 0.085) : Math.max(1.5, s * 0.045);
+        for (let i = 0; i < 6; i++) {
+          const ang = (i * Math.PI) / 3 - Math.PI / 2;
+          const ex = Math.cos(ang) * arm;
+          const ey = Math.sin(ang) * arm;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(ex, ey);
+          const bx1 = Math.cos(ang) * (arm * 0.62);
+          const by1 = Math.sin(ang) * (arm * 0.62);
+          const twig = arm * 0.34;
+          ctx.moveTo(bx1 + Math.cos(ang + 0.72) * twig, by1 + Math.sin(ang + 0.72) * twig);
+          ctx.lineTo(bx1, by1);
+          ctx.lineTo(bx1 + Math.cos(ang - 0.72) * twig, by1 + Math.sin(ang - 0.72) * twig);
+          ctx.stroke();
+        }
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, s * 0.065, 0, Math.PI * 2);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fill();
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.restore();
+
       if (cracked) {
+        // 금 간 얼음: 3D 이중 균열 (밝은 얼음 단면 + 짙은 남색 균열선)
+        const drawCrackPaths = () => {
+          ctx.beginPath();
+          ctx.moveTo(x + s * 0.18, y + s * 0.12);
+          ctx.lineTo(cx - s * 0.04, cy - s * 0.06);
+          ctx.lineTo(cx + s * 0.14, cy + s * 0.04);
+          ctx.lineTo(cx - s * 0.08, cy + s * 0.22);
+          ctx.lineTo(x + s * 0.62, y + s * 0.88);
+          ctx.moveTo(cx - s * 0.04, cy - s * 0.06);
+          ctx.lineTo(x + s * 0.8, y + s * 0.28);
+          ctx.moveTo(cx + s * 0.14, cy + s * 0.04);
+          ctx.lineTo(x + s * 0.84, y + s * 0.62);
+          ctx.moveTo(cx - s * 0.08, cy + s * 0.22);
+          ctx.lineTo(x + s * 0.15, y + s * 0.74);
+        };
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.save();
+        ctx.translate(1.1, 1.1);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+        ctx.lineWidth = 2.6;
+        drawCrackPaths();
+        ctx.stroke();
+        ctx.restore();
+
         ctx.strokeStyle = '#0c4a6e';
         ctx.lineWidth = 2.0;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(x + s * 0.22, y + s * 0.16);
-        ctx.lineTo(x + s * 0.48, y + s * 0.44);
-        ctx.lineTo(x + s * 0.34, y + s * 0.68);
-        ctx.lineTo(x + s * 0.64, y + s * 0.84);
-        ctx.moveTo(x + s * 0.48, y + s * 0.44);
-        ctx.lineTo(x + s * 0.78, y + s * 0.34);
-        ctx.moveTo(x + s * 0.34, y + s * 0.68);
-        ctx.lineTo(x + s * 0.18, y + s * 0.78);
+        drawCrackPaths();
         ctx.stroke();
-      } else {
-        ctx.strokeStyle = 'rgba(255,255,255,0.88)';
-        ctx.lineWidth = 1.7;
-        ctx.beginPath();
-        ctx.moveTo(x + s * 0.5, y + s * 0.26);
-        ctx.lineTo(x + s * 0.5, y + s * 0.72);
-        ctx.moveTo(x + s * 0.27, y + s * 0.49);
-        ctx.lineTo(x + s * 0.73, y + s * 0.49);
-        ctx.stroke();
-      }
 
-      const br = Math.max(7.5, s * 0.19);
-      const bx = x + s - br - 2;
-      const by = y + s - br - 3;
-      ctx.beginPath();
-      ctx.arc(bx, by, br, 0, Math.PI * 2);
-      ctx.fillStyle = cracked ? '#ef4444' : '#0369a1';
+        // 충격 중심점 성에 링
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+        ctx.beginPath();
+        ctx.arc(cx - s * 0.03, cy - s * 0.05, s * 0.06, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // 좌상단 반짝이 다이아
+        this.drawStar(ctx, x + s * 0.22, y + s * 0.22, 4, s * 0.1, s * 0.035, '#ffffff');
+      }
+      ctx.restore();
+
+      // 외곽 크리스탈 테두리 (진한 빙하 윤곽 + 밝은 서리 림)
+      this.roundRect(ctx, x + 0.8, y + 0.8, s - 1.6, s - 3.2, rad * 0.84);
+      ctx.strokeStyle = cracked ? '#bae6fd' : '#ffffff';
+      ctx.lineWidth = 1.9;
+      ctx.stroke();
+
+      // 내구도 배지 (2 -> 1)
+      ctx.save();
+      const bw = Math.max(13, s * 0.3);
+      const bx = x + s - bw - 1.5;
+      const by = y + s - bw - 2;
+      this.roundRect(ctx, bx, by, bw, bw, 4.5);
+      ctx.fillStyle = cracked ? '#dc2626' : '#0369a1';
       ctx.fill();
-      ctx.strokeStyle = '#fff';
+      ctx.strokeStyle = '#e0f2fe';
       ctx.lineWidth = 1.3;
       ctx.stroke();
-      ctx.fillStyle = '#fff';
-      ctx.font = `900 ${Math.round(br * 1.25)}px sans-serif`;
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 ${Math.max(8, Math.round(bw * 0.72))}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(String(hp), bx, by + 0.5);
+      ctx.fillText(String(hp), bx + bw / 2, by + bw / 2 + 0.5);
       ctx.restore();
 
       if (cell?.waveTemp) this.drawHourglassTag(ctx, x, y, s);
@@ -6554,7 +6880,7 @@
       } else if (gimmickId === 'dynamite') {
         this.drawDynamiteBlock(ctx, pad, pad, s, rad, { waveTemp: Boolean(opts.waveTemp), fuse: opts.fuse != null ? opts.fuse : DYNAMITE_FUSE_MAX });
       } else if (gimmickId === 'soda_fountain') {
-        this.drawSodaFountain(ctx, pad, pad, s, rad, { waveTemp: opts.waveTemp !== false });
+        this.drawSodaFountain(ctx, pad, pad, s, rad, { waveTemp: opts.waveTemp !== false, sodaRemain: opts.sodaRemain != null ? opts.sodaRemain : SODA_FOUNTAIN_CHARGE_MAX });
       } else if (gimmickId === 'hard_ice') {
         this.drawHardIceBlock(ctx, pad, pad, s, rad, { hp: opts.hp ?? 2, waveTemp: Boolean(opts.waveTemp) });
       } else if (gimmickId === 'honey_pot') {
@@ -6659,87 +6985,216 @@
     }
 
     drawGhostLamp(ctx, x, y, s, rad, cell) {
+      // 🏮 유령 램프 (고스트 포레스트): 꺼진 고딕 등불(남보라) -> 점등 시 따스한 황금 등불
       const lit = Boolean(cell.lampLit);
       const cx = x + s / 2;
       const cy = y + s / 2;
-      this.roundRect(ctx, x, y + 2.5, s, s, rad);
-      ctx.fillStyle = lit ? '#78350f' : '#1e1b4b';
+      const t = this.time || 0;
+
+      // 1) 타일 배경 (꺼짐: 심야 유령숲 남보라 / 켜짐: 온기 넘치는 황금빛 후광)
+      ctx.save();
+      ctx.shadowColor = lit ? '#fbbf24' : '#6366f1';
+      ctx.shadowBlur = lit ? 11 : 8;
+      this.roundRect(ctx, x, y + 2.4, s, s, rad);
+      ctx.fillStyle = lit ? '#78350f' : '#131136';
       ctx.fill();
 
       this.roundRect(ctx, x, y, s, s - 2, rad);
-      const grad = ctx.createLinearGradient(x, y, x, y + s);
+      const bg = ctx.createLinearGradient(x, y, x, y + s);
       if (lit) {
-        grad.addColorStop(0, '#fef08a');
-        grad.addColorStop(0.45, '#f59e0b');
-        grad.addColorStop(1, '#b45309');
+        bg.addColorStop(0, '#fef08a');
+        bg.addColorStop(0.45, '#f59e0b');
+        bg.addColorStop(1, '#9a3412');
       } else {
-        grad.addColorStop(0, '#4338ca');
-        grad.addColorStop(0.5, '#312e81');
-        grad.addColorStop(1, '#1e1b4b');
+        bg.addColorStop(0, '#3730a3');
+        bg.addColorStop(0.55, '#1e1b4b');
+        bg.addColorStop(1, '#0f172a');
       }
-      ctx.fillStyle = grad;
-      ctx.fill();
-      ctx.strokeStyle = lit ? 'rgba(254, 240, 138, 0.95)' : 'rgba(129, 140, 248, 0.85)';
-      ctx.lineWidth = 1.8;
-      ctx.stroke();
-
-      // Lantern frame & glass body
-      const lw = s * 0.44;
-      const lh = s * 0.52;
-      const lx = cx - lw / 2;
-      const ly = cy - lh / 2 + s * 0.03;
-      // Top ring & cap
-      ctx.strokeStyle = lit ? '#fef9c3' : '#94a3b8';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(cx, ly - s * 0.08, s * 0.075, 0, Math.PI * 2);
-      ctx.stroke();
-      this.roundRect(ctx, lx - s * 0.05, ly - s * 0.03, lw + s * 0.1, s * 0.09, 3);
-      ctx.fillStyle = lit ? '#451a03' : '#0f172a';
+      ctx.fillStyle = bg;
       ctx.fill();
 
-      // Lantern glass
-      this.roundRect(ctx, lx, ly + s * 0.05, lw, lh - s * 0.08, Math.max(4, s * 0.12));
-      ctx.fillStyle = lit ? '#fffbeb' : '#1e293b';
-      ctx.fill();
-      ctx.strokeStyle = lit ? '#fde047' : '#6366f1';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      // Flame or unlit wick
+      // 배경 후광 (점등 시 빛 번짐 / 꺼짐 시 유령 안개)
+      const aura = ctx.createRadialGradient(cx, cy + s * 0.04, s * 0.04, cx, cy + s * 0.04, s * 0.52);
       if (lit) {
-        const glow = ctx.createRadialGradient(cx, cy + s * 0.05, 1, cx, cy + s * 0.05, s * 0.24);
-        glow.addColorStop(0, 'rgba(255,255,255,0.95)');
-        glow.addColorStop(0.55, 'rgba(253,224,71,0.8)');
-        glow.addColorStop(1, 'rgba(245,158,11,0)');
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(cx, cy + s * 0.05, s * 0.24, 0, Math.PI * 2);
-        ctx.fill();
+        aura.addColorStop(0, 'rgba(255, 251, 235, 0.72)');
+        aura.addColorStop(0.55, 'rgba(253, 224, 71, 0.34)');
+        aura.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      } else {
+        aura.addColorStop(0, 'rgba(129, 140, 248, 0.28)');
+        aura.addColorStop(1, 'rgba(30, 27, 75, 0)');
+      }
+      ctx.fillStyle = aura;
+      ctx.fill();
+
+      ctx.strokeStyle = lit ? '#fef9c3' : '#818cf8';
+      ctx.lineWidth = 1.9;
+      ctx.stroke();
+      ctx.restore();
+
+      // 2) 고딕 랜턴 실루엣 (상단 고리 + 곡선 지붕 갓 + 사다리꼴 유리창 + 하단 받침)
+      ctx.save();
+      const topW = s * 0.44;
+      const botW = s * 0.34;
+      const glassTop = cy - s * 0.14;
+      const glassBot = cy + s * 0.25;
+      const outlineCol = lit ? '#451a03' : '#090d1e';
+      const metalLight = lit ? '#b45309' : '#64748b';
+      const metalDark = lit ? '#5c2407' : '#1e293b';
+
+      // 상단 매달기 고리
+      ctx.strokeStyle = outlineCol;
+      ctx.lineWidth = Math.max(3.2, s * 0.085);
+      ctx.beginPath();
+      ctx.arc(cx, glassTop - s * 0.17, s * 0.068, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = lit ? '#fde68a' : '#cbd5e1';
+      ctx.lineWidth = Math.max(1.5, s * 0.04);
+      ctx.stroke();
+
+      // 사다리꼴 유리 본체 (위쪽이 넓고 아래가 좁은 전통 랜턴 형태)
+      ctx.beginPath();
+      ctx.moveTo(cx - topW * 0.5, glassTop);
+      ctx.lineTo(cx + topW * 0.5, glassTop);
+      ctx.lineTo(cx + botW * 0.5, glassBot);
+      ctx.lineTo(cx - botW * 0.5, glassBot);
+      ctx.closePath();
+
+      const glassGrad = ctx.createRadialGradient(cx, cy + s * 0.05, s * 0.02, cx, cy + s * 0.06, s * 0.3);
+      if (lit) {
+        glassGrad.addColorStop(0, '#ffffff');
+        glassGrad.addColorStop(0.45, '#fef08a');
+        glassGrad.addColorStop(1, '#fb923c');
+      } else {
+        glassGrad.addColorStop(0, '#334155');
+        glassGrad.addColorStop(0.65, '#1e293b');
+        glassGrad.addColorStop(1, '#0f172a');
+      }
+      ctx.fillStyle = glassGrad;
+      ctx.fill();
+
+      // 유리 내부 콘텐츠 (클립)
+      ctx.save();
+      ctx.clip();
+      if (lit) {
+        // 일렁이는 2중 랜턴 불꽃 + 코어 광채
+        const flickX = Math.sin(t * 11) * s * 0.015;
+        const flickH = Math.cos(t * 14) * s * 0.018;
         ctx.fillStyle = '#f97316';
         ctx.beginPath();
-        ctx.moveTo(cx, cy - s * 0.08);
-        ctx.quadraticCurveTo(cx + s * 0.1, cy + s * 0.06, cx, cy + s * 0.14);
-        ctx.quadraticCurveTo(cx - s * 0.1, cy + s * 0.06, cx, cy - s * 0.08);
+        ctx.moveTo(cx + flickX, glassTop + s * 0.05 + flickH);
+        ctx.bezierCurveTo(cx + s * 0.14, cy + s * 0.04, cx + s * 0.11, glassBot - s * 0.03, cx, glassBot - s * 0.02);
+        ctx.bezierCurveTo(cx - s * 0.11, glassBot - s * 0.03, cx - s * 0.14, cy + s * 0.04, cx + flickX, glassTop + s * 0.05 + flickH);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#fffbeb';
+        ctx.beginPath();
+        ctx.moveTo(cx + flickX * 0.6, cy - s * 0.02 + flickH * 0.5);
+        ctx.quadraticCurveTo(cx + s * 0.065, cy + s * 0.08, cx, glassBot - s * 0.04);
+        ctx.quadraticCurveTo(cx - s * 0.065, cy + s * 0.08, cx + flickX * 0.6, cy - s * 0.02 + flickH * 0.5);
+        ctx.closePath();
         ctx.fill();
       } else {
-        ctx.strokeStyle = '#64748b';
-        ctx.lineWidth = 1.6;
+        // 꺼진 초 본체 + 가는 심지 + 희미한 보랏빛 연기/불씨
+        ctx.fillStyle = '#475569';
+        this.roundRect(ctx, cx - s * 0.055, glassBot - s * 0.13, s * 0.11, s * 0.13, 2);
+        ctx.fill();
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.moveTo(cx, cy + s * 0.14);
-        ctx.lineTo(cx, cy + s * 0.02);
+        ctx.moveTo(cx, glassBot - s * 0.13);
+        ctx.lineTo(cx, glassBot - s * 0.19);
         ctx.stroke();
-        // Diminished damage indicator dot
-        ctx.fillStyle = '#818cf8';
+
+        // 어두운 유리 대각 반사광
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.22)';
         ctx.beginPath();
-        ctx.arc(cx, cy - s * 0.01, s * 0.05, 0, Math.PI * 2);
+        ctx.moveTo(cx - topW * 0.38, glassTop);
+        ctx.lineTo(cx - topW * 0.12, glassTop);
+        ctx.lineTo(cx - botW * 0.34, glassBot);
+        ctx.lineTo(cx - botW * 0.5, glassBot);
+        ctx.closePath();
+        ctx.fill();
+
+        // 꺼짐 상태 희미한 유령 불씨 + 은은한 남보라 후광
+        const wispY = glassBot - s * 0.21;
+        const wispHalo = ctx.createRadialGradient(cx, wispY, 0.5, cx, wispY, s * 0.13);
+        wispHalo.addColorStop(0, 'rgba(199, 210, 254, 0.95)');
+        wispHalo.addColorStop(0.5, 'rgba(129, 140, 248, 0.45)');
+        wispHalo.addColorStop(1, 'rgba(99, 102, 241, 0)');
+        ctx.fillStyle = wispHalo;
+        ctx.beginPath();
+        ctx.arc(cx, wispY, s * 0.13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#c7d2fe';
+        ctx.beginPath();
+        ctx.arc(cx, wispY, s * 0.038, 0, Math.PI * 2);
         ctx.fill();
       }
+      ctx.restore();
 
-      // Bottom base
-      this.roundRect(ctx, lx - s * 0.04, ly + lh - s * 0.04, lw + s * 0.08, s * 0.08, 2.5);
-      ctx.fillStyle = lit ? '#451a03' : '#0f172a';
+      // 유리 외곽 단철 프레임 + 중앙 세로 창살 2줄
+      ctx.strokeStyle = outlineCol;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(cx - topW * 0.5, glassTop);
+      ctx.lineTo(cx + topW * 0.5, glassTop);
+      ctx.lineTo(cx + botW * 0.5, glassBot);
+      ctx.lineTo(cx - botW * 0.5, glassBot);
+      ctx.closePath();
+      ctx.stroke();
+
+      ctx.strokeStyle = lit ? 'rgba(120, 53, 15, 0.72)' : 'rgba(15, 23, 42, 0.85)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(cx - topW * 0.18, glassTop);
+      ctx.lineTo(cx - botW * 0.18, glassBot);
+      ctx.moveTo(cx + topW * 0.18, glassTop);
+      ctx.lineTo(cx + botW * 0.18, glassBot);
+      ctx.stroke();
+
+      // 곡선형 고딕 지붕 갓 (위로 뾰족하게 모이는 처마 형태)
+      const roofGrad = ctx.createLinearGradient(cx - topW * 0.65, glassTop - s * 0.16, cx + topW * 0.65, glassTop);
+      roofGrad.addColorStop(0, metalLight);
+      roofGrad.addColorStop(0.55, metalDark);
+      roofGrad.addColorStop(1, outlineCol);
+      ctx.beginPath();
+      ctx.moveTo(cx, glassTop - s * 0.15);
+      ctx.quadraticCurveTo(cx + topW * 0.42, glassTop - s * 0.1, cx + topW * 0.68, glassTop + s * 0.01);
+      ctx.lineTo(cx - topW * 0.68, glassTop + s * 0.01);
+      ctx.quadraticCurveTo(cx - topW * 0.42, glassTop - s * 0.1, cx, glassTop - s * 0.15);
+      ctx.closePath();
+      ctx.fillStyle = roofGrad;
       ctx.fill();
+      ctx.strokeStyle = outlineCol;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // 지붕 광택 엣지
+      ctx.strokeStyle = lit ? 'rgba(254, 240, 138, 0.75)' : 'rgba(148, 163, 184, 0.5)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(cx - topW * 0.48, glassTop - s * 0.02);
+      ctx.quadraticCurveTo(cx - topW * 0.18, glassTop - s * 0.09, cx - s * 0.02, glassTop - s * 0.12);
+      ctx.stroke();
+
+      // 하단 단철 받침대
+      const baseW = botW * 1.32;
+      const baseH = s * 0.105;
+      this.roundRect(ctx, cx - baseW / 2, glassBot - s * 0.01, baseW, baseH, 3);
+      ctx.fillStyle = roofGrad;
+      ctx.fill();
+      ctx.strokeStyle = outlineCol;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // 점등 시 랜턴 주변 반짝이 불똥 2개
+      if (lit) {
+        const sp1 = s * (0.07 + 0.02 * Math.sin(t * 9));
+        this.drawStar(ctx, cx - s * 0.3, cy - s * 0.08, 4, sp1, sp1 * 0.36, '#fffbeb');
+        this.drawStar(ctx, cx + s * 0.31, cy + s * 0.06, 4, sp1 * 0.85, sp1 * 0.32, '#fef08a');
+      }
+      ctx.restore();
 
       if (cell.waveTemp) this.drawHourglassTag(ctx, x, y, s);
     }
@@ -9649,7 +10104,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.19.4 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.19.5 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
