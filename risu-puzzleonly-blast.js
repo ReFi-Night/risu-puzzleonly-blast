@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.20.4
+//@version 0.20.5
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.20.4
+//@display-name 퍼즐온리 블라스트 0.20.5
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.20.4)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.20.5)
  *
  * - 15개 랜드 × 5스테이지 × 3웨이브(총 75스테이지, 5-3 고정 보스전) + 영구 누적 레벨 & 진행도·레벨 비례 난이도 · 총 56종 몬스터(일반 43 · 보스 13)!
  * - 5속성 통일(🔥불·✨빛·🍃풀·💧물·🌙어둠) 상시 8×8 보드 + 웨이브 전환 시 보드 비초기화(블록·부스터·영구 기믹 유지, ⏳ 임시 기믹 정리)
@@ -7284,7 +7284,6 @@
 
   let uiInitialized = false;
   let game = null;
-  let pendingAfterBonusCb = null;
   let pendingNextClearTarget = null;
   let fxEngine = null;
   let saveData = null;
@@ -7825,26 +7824,6 @@
         box-shadow: 0 0 34px rgba(253, 224, 71, 0.48), 0 18px 40px rgba(0,0,0,0.65);
       }
       #mp-clear-modal { z-index: 36; cursor: pointer; }
-      #mp-bonus-modal { z-index: 38; cursor: pointer; }
-      .mp-bonus-card {
-        border-color: #facc15 !important;
-        background: linear-gradient(180deg, #3b2a0c 0%, #1c1408 100%) !important;
-        box-shadow: 0 0 42px rgba(250, 204, 21, 0.56), 0 18px 44px rgba(0,0,0,0.72) !important;
-      }
-      .mp-bonus-coin-icon {
-        font-size: 46px; line-height: 1.05; margin-bottom: 4px;
-        filter: drop-shadow(0 0 14px rgba(250, 204, 21, 0.72));
-      }
-      .mp-bonus-amount {
-        margin: 10px auto 8px; padding: 10px 16px; border-radius: 14px;
-        background: linear-gradient(135deg, rgba(250, 204, 21, 0.24), rgba(245, 158, 11, 0.34));
-        border: 1.5px solid rgba(253, 224, 71, 0.88);
-        color: #fef08a; font-size: 22px; font-weight: 900; letter-spacing: 0.4px;
-        text-shadow: 0 2px 8px rgba(0,0,0,0.65);
-      }
-      .mp-bonus-total {
-        font-size: 12px; color: #fde68a; opacity: 0.92; margin-top: 4px;
-      }
       .mp-boss-gimmick-chip {
         display: inline-flex; align-items: center; gap: 1px;
         padding: 1px 4px; border-radius: 6px;
@@ -8466,22 +8445,6 @@
             </div>
           </div>
 
-          <!-- First-Clear Bonus Coin Modal (v0.17.5) -->
-          <div class="mp-modal" id="mp-bonus-modal">
-            <div class="mp-card mp-bonus-card">
-              <div class="mp-bonus-coin-icon">🪙</div>
-              <div class="mp-clear-badge" id="mp-bonus-badge">✨ FIRST CLEAR BONUS ✨</div>
-              <h3 id="mp-bonus-title">🎉 최초 클리어 보너스 획득!</h3>
-              <div class="mp-clear-stats" id="mp-bonus-desc"></div>
-              <div class="mp-bonus-amount" id="mp-bonus-amount">+1,000 코인</div>
-              <div class="mp-bonus-total" id="mp-bonus-total"></div>
-              <div class="mp-modal-actions" style="margin-top:12px;">
-                <button class="mp-btn mp-btn-gold" id="mp-bonus-confirm">🪙 보너스 받기</button>
-              </div>
-              <div class="mp-clear-tap-hint">팝업을 누르면 클리어 결과 화면으로 이어집니다</div>
-            </div>
-          </div>
-
           <!-- Stage Clear Celebration Modal (v0.11.1) -->
           <div class="mp-modal" id="mp-clear-modal">
             <div class="mp-card mp-clear-card">
@@ -8524,7 +8487,6 @@
                 <div class="mp-dbg-row">
                   <button class="mp-btn mp-dbg-btn" id="mp-dbg-pop-tut">기본 튜토리얼</button>
                   <button class="mp-btn mp-dbg-btn" id="mp-dbg-pop-unlock">스킬 해금</button>
-                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-pop-bonus">보너스(+400)</button>
                   <button class="mp-btn mp-dbg-btn" id="mp-dbg-pop-clear">완주(+400)</button>
                   <button class="mp-btn mp-dbg-btn" id="mp-dbg-pop-over">탐험 실패</button>
                 </div>
@@ -8818,18 +8780,6 @@
       const sample = [HERO_SKILLS.burning_crash, HERO_SKILLS.soul_ascension].filter(Boolean);
       showSkillUnlockModal(sample, '디버그 테스트');
     });
-    document.getElementById('mp-dbg-pop-bonus')?.addEventListener('click', () => {
-      closeDebugModal();
-      const st = (game?.currentStage && (game.currentStage.tier || 0) >= 1) ? game.currentStage : (STAGES[4] || STAGES[0]);
-      showFirstClearBonusModal({
-        stageId: st.id,
-        stageName: st.name,
-        stageIcon: st.icon,
-        subStage: LAND_SUBSTAGE_COUNT,
-        isLandClear: true,
-        firstClearBonus: calcStageFirstClearBonus(Math.max(1, st.tier || 1), LAND_SUBSTAGE_COUNT),
-      }, null);
-    });
     document.getElementById('mp-dbg-pop-clear')?.addEventListener('click', () => {
       closeDebugModal();
       const st = (game?.currentStage && (game.currentStage.tier || 0) >= 1) ? game.currentStage : (STAGES[4] || STAGES[0]);
@@ -8873,7 +8823,6 @@
       const wNum = Math.max(1, Math.min(STAGE_WAVE_COUNT, parseInt(document.getElementById('mp-dbg-sel-wave')?.value || '1', 10)));
       closeDebugModal();
       document.getElementById('mp-start-screen')?.classList.remove('show');
-      document.getElementById('mp-bonus-modal')?.classList.remove('show');
       document.getElementById('mp-clear-modal')?.classList.remove('show');
       document.getElementById('mp-over-modal')?.classList.remove('show');
       if (game) {
@@ -9127,16 +9076,6 @@
       returnToStageSelectFromClear();
     });
     document.getElementById('mp-clear-modal').addEventListener('click', returnToStageSelectFromClear);
-    const dismissBonusModal = (e) => {
-      if (e) e.stopPropagation();
-      const bm = document.getElementById('mp-bonus-modal');
-      if (bm) bm.classList.remove('show');
-      const next = pendingAfterBonusCb;
-      pendingAfterBonusCb = null;
-      if (typeof next === 'function') next();
-    };
-    document.getElementById('mp-bonus-confirm')?.addEventListener('click', dismissBonusModal);
-    document.getElementById('mp-bonus-modal')?.addEventListener('click', dismissBonusModal);
     document.getElementById('mp-boss-warn-close').addEventListener('click', () => {
       document.getElementById('mp-boss-warn-modal').classList.remove('show');
     });
@@ -9201,7 +9140,7 @@
     if (game && (game.status === 'playing' || game.status === 'animating')) {
       game.persistActiveRun();
     }
-    for (const id of ['mp-stage-modal', 'mp-bonus-modal', 'mp-clear-modal', 'mp-boss-warn-modal', 'mp-codex-modal', 'mp-shop-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal', 'mp-gimmick-modal', 'mp-basic-tut-modal']) {
+    for (const id of ['mp-stage-modal', 'mp-clear-modal', 'mp-boss-warn-modal', 'mp-codex-modal', 'mp-shop-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal', 'mp-gimmick-modal', 'mp-basic-tut-modal']) {
       const m = document.getElementById(id);
       if (m) m.classList.remove('show');
     }
@@ -9945,7 +9884,7 @@
     }
     const unlockLines = [];
     if (info.firstClearBonus > 0) {
-      unlockLines.push(`🪙 첫 클리어 보너스: +${info.firstClearBonus.toLocaleString()} 코인 지급!`);
+      unlockLines.push(`🪙 첫 클리어 보너스: +${info.firstClearBonus.toLocaleString()} 코인 지급! (보유 🪙${(saveData?.coins || 0).toLocaleString()})`);
     }
     if (Array.isArray(info.newlyOpenedStages) && info.newlyOpenedStages.length > 0) {
       unlockLines.push(`🗺️ 신규 스테이지 개방: ${info.newlyOpenedStages.map((x) => `${x.icon} ${x.name}`).join(', ')}`);
@@ -9995,46 +9934,9 @@
     modal.classList.add('show');
   }
 
-  function showFirstClearBonusModal(info, onAfterClose) {
-    const modal = document.getElementById('mp-bonus-modal');
-    if (!modal) {
-      if (typeof onAfterClose === 'function') onAfterClose();
-      return;
-    }
-    const stName = info.stageName || (game ? game.currentStage.name : '스테이지');
-    const stIcon = info.stageIcon || (game ? game.currentStage.icon : '🗺️');
-    const bonus = Number(info.firstClearBonus) || 0;
-    const badgeEl = document.getElementById('mp-bonus-badge');
-    const titleEl = document.getElementById('mp-bonus-title');
-    const descEl = document.getElementById('mp-bonus-desc');
-    const amtEl = document.getElementById('mp-bonus-amount');
-    const totalEl = document.getElementById('mp-bonus-total');
-    const subNum = Math.max(1, Math.min(LAND_SUBSTAGE_COUNT, Math.floor(Number(info.subStage) || LAND_SUBSTAGE_COUNT)));
-    const isLand = Boolean(info.isLandClear || subNum >= LAND_SUBSTAGE_COUNT);
-    if (badgeEl) badgeEl.textContent = isLand ? `🏆 ${stIcon} LAND CLEAR BONUS 🏆` : `✨ ${stIcon} STAGE ${subNum} BONUS ✨`;
-    if (titleEl) {
-      titleEl.textContent = isLand
-        ? `🎉 ${stName} 완주 보너스!`
-        : `🎉 ${stName} ${subNum}스테이지 최초 보상!`;
-    }
-    if (descEl) {
-      descEl.textContent = isLand
-        ? `${stName}의 모든 ${LAND_SUBSTAGE_COUNT}스테이지를 처음 완주한 보상으로 보너스 코인이 지급되었습니다!`
-        : `${stName} ${subNum}스테이지를 처음으로 돌파한 보상으로 코인이 지급되었습니다!`;
-    }
-    if (amtEl) amtEl.textContent = `+🪙 ${bonus.toLocaleString()} 코인`;
-    if (totalEl) totalEl.textContent = `현재 보유 코인: 🪙 ${(saveData?.coins || 0).toLocaleString()}`;
-    pendingAfterBonusCb = typeof onAfterClose === 'function' ? onAfterClose : null;
-    modal.classList.add('show');
-  }
-
   function showGameOverModal(info) {
     if (info && info.reason === 'victory') {
-      if (info.firstClearBonus > 0) {
-        showFirstClearBonusModal(info, () => showStageClearModal(info));
-      } else {
-        showStageClearModal(info);
-      }
+      showStageClearModal(info);
       return;
     }
     const modal = document.getElementById('mp-over-modal');
@@ -10135,7 +10037,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.20.4 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.20.5 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
