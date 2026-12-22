@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.20.0
+//@version 0.20.1
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.20.0
+//@display-name 퍼즐온리 블라스트 0.20.1
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.20.0)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.20.1)
  *
  * - 15개 랜드 × 5스테이지 × 3웨이브(총 75스테이지, 5-3 고정 보스전) + 영구 누적 레벨 & 진행도·레벨 비례 난이도 · 총 56종 몬스터(일반 43 · 보스 13)!
  * - 5속성 통일(🔥불·✨빛·🍃풀·💧물·🌙어둠) 상시 8×8 보드 + 웨이브 전환 시 보드 비초기화(블록·부스터·영구 기믹 유지, ⏳ 임시 기믹 정리)
@@ -171,8 +171,8 @@
       name: '피스타치오 숲',
       icon: '🌿',
       tier: 0,
-      hpScale: 1.42,
-      dmgScale: 1.34,
+      hpScale: 1.55,
+      dmgScale: 1.44,
       gimmick: null,
       reqStages: ['lemon_cave'],
       bossKey: 'savorynutsgolem',
@@ -190,8 +190,8 @@
       name: '민트 해변',
       icon: '🏖️',
       tier: 0,
-      hpScale: 1.56,
-      dmgScale: 1.46,
+      hpScale: 1.77,
+      dmgScale: 1.62,
       gimmick: null,
       reqStages: ['pistachio_forest'],
       bossKey: 'chillingsodagolem',
@@ -209,8 +209,8 @@
       name: '후르츠 아일랜드',
       icon: '🍇',
       tier: 1,
-      hpScale: 1.21,
-      dmgScale: 1.13,
+      hpScale: 1.38,
+      dmgScale: 1.26,
       gimmick: 'grape_bomb',
       reqStages: ['mint_beach'],
       bossKey: 'sweetfruitsgolem',
@@ -228,8 +228,8 @@
       name: '망자의 카타콤',
       icon: '👻',
       tier: 2,
-      hpScale: 1.08,
-      dmgScale: 1.01,
+      hpScale: 1.18,
+      dmgScale: 1.09,
       gimmick: 'soul',
       reqStages: ['fruit_island'],
       bossKey: 'catadknight',
@@ -247,8 +247,8 @@
       name: '블랙페퍼 피라미드',
       icon: '🧻',
       tier: 3,
-      hpScale: 0.89,
-      dmgScale: 0.86,
+      hpScale: 0.96,
+      dmgScale: 0.92,
       gimmick: 'mummy',
       reqStages: ['catad_catacombs'],
       bossKey: 'giantmummy',
@@ -266,8 +266,8 @@
       name: '샤인베리 정원',
       icon: '✨',
       tier: 4,
-      hpScale: 1.04,
-      dmgScale: 1.01,
+      hpScale: 1.13,
+      dmgScale: 1.09,
       gimmick: 'light_prison',
       reqStages: ['blackpepper_pyramid'],
       bossKey: 'nightmarepumpkin',
@@ -285,8 +285,8 @@
       name: '시나몬 광산',
       icon: '🧨',
       tier: 5,
-      hpScale: 1.19,
-      dmgScale: 1.12,
+      hpScale: 1.37,
+      dmgScale: 1.26,
       gimmick: 'dynamite',
       reqStages: ['shineberry_garden'],
       bossKey: 'stoneeater',
@@ -304,8 +304,8 @@
       name: '소다 해협',
       icon: '⛲',
       tier: 6,
-      hpScale: 0.87,
-      dmgScale: 0.85,
+      hpScale: 0.98,
+      dmgScale: 0.95,
       gimmick: 'soda_fountain',
       reqStages: ['cinnamon_mine'],
       bossKey: 'jetbird',
@@ -323,8 +323,8 @@
       name: '꿀떡 숲',
       icon: '🍯',
       tier: 7,
-      hpScale: 0.94,
-      dmgScale: 0.93,
+      hpScale: 1.00,
+      dmgScale: 0.99,
       gimmick: 'honey_pot',
       reqStages: ['soda_strait'],
       bossKey: 'giantbear',
@@ -342,8 +342,8 @@
       name: '요거트 설산',
       icon: '🏔️',
       tier: 8,
-      hpScale: 0.80,
-      dmgScale: 0.80,
+      hpScale: 0.87,
+      dmgScale: 0.86,
       gimmick: 'hard_ice',
       reqStages: ['honeydduk_forest'],
       bossKey: 'taebaekho',
@@ -361,8 +361,8 @@
       name: '증기의 숲',
       icon: '🎋',
       tier: 9,
-      hpScale: 0.86,
-      dmgScale: 0.87,
+      hpScale: 0.97,
+      dmgScale: 0.96,
       gimmick: 'bamboo',
       reqStages: ['yogurt_mountain'],
       bossKey: 'ulroof',
@@ -380,8 +380,8 @@
       name: '고스트 포레스트',
       icon: '🏮',
       tier: 10,
-      hpScale: 0.76,
-      dmgScale: 0.75,
+      hpScale: 0.87,
+      dmgScale: 0.85,
       gimmick: 'ghost_lamp',
       reqStages: ['steam_forest'],
       bossKey: 'ruinedknight',
@@ -399,8 +399,8 @@
       name: '버번 협곡',
       icon: '🥃',
       tier: 11,
-      hpScale: 1.05,
-      dmgScale: 1.02,
+      hpScale: 1.27,
+      dmgScale: 1.19,
       gimmick: 'rockfall',
       reqStages: ['ghost_forest'],
       bossKey: 'roaringflame',
@@ -881,8 +881,8 @@
       icon: '⚔️',
       color: '#f59e0b',
       reqColor: -1, // 아무 블록
-      reqLabel: '아무 블록 80개',
-      chargeMax: 80,
+      reqLabel: '아무 블록 70개',
+      chargeMax: 70,
       cost: 0,
       desc: '모든 방향으로 1칸 이내의 블록(총 8칸)을 강력한 검기로 베어 파괴합니다.',
     },
@@ -892,8 +892,8 @@
       icon: '🔥',
       color: '#ff4757',
       reqColor: 0, // 불
-      reqLabel: '🔥 불 블록 30개',
-      chargeMax: 30,
+      reqLabel: '🔥 불 블록 25개',
+      chargeMax: 25,
       cost: 500,
       element: 0,
       unlockStageId: 'chili_desert',
@@ -906,8 +906,8 @@
       icon: '⚡',
       color: '#ffc312',
       reqColor: 1, // 빛
-      reqLabel: '✨ 빛 블록 30개',
-      chargeMax: 30,
+      reqLabel: '✨ 빛 블록 25개',
+      chargeMax: 25,
       cost: 500,
       element: 1,
       unlockStageOpen: 'lemon_cave',
@@ -919,8 +919,8 @@
       icon: '🍀',
       color: '#26c963',
       reqColor: 2, // 풀
-      reqLabel: '🍃 풀 블록 30개',
-      chargeMax: 30,
+      reqLabel: '🍃 풀 블록 25개',
+      chargeMax: 25,
       cost: 500,
       element: 2,
       unlockStageOpen: 'pistachio_forest',
@@ -932,8 +932,8 @@
       icon: '💧',
       color: '#258fff',
       reqColor: 3, // 물
-      reqLabel: '💧 물 블록 30개',
-      chargeMax: 30,
+      reqLabel: '💧 물 블록 25개',
+      chargeMax: 25,
       cost: 500,
       element: 3,
       unlockStageOpen: 'mint_beach',
@@ -945,8 +945,8 @@
       icon: '🧬',
       color: '#9b4dff',
       reqColor: 4, // 어둠
-      reqLabel: '🌙 어둠 블록 35개',
-      chargeMax: 35,
+      reqLabel: '🌙 어둠 블록 30개',
+      chargeMax: 30,
       cost: 1500,
       element: 4,
       unlockStageOpen: 'fruit_island',
@@ -958,8 +958,8 @@
       icon: '🥥',
       color: '#26c963',
       reqColor: 2, // 풀
-      reqLabel: '🍃 풀 블록 35개',
-      chargeMax: 35,
+      reqLabel: '🍃 풀 블록 30개',
+      chargeMax: 30,
       cost: 1500,
       element: 2,
       unlockStageOpen: 'fruit_island',
@@ -971,8 +971,8 @@
       icon: '⚜️',
       color: '#fde047',
       reqColor: 1, // 빛
-      reqLabel: '✨ 빛 블록 40개',
-      chargeMax: 40,
+      reqLabel: '✨ 빛 블록 35개',
+      chargeMax: 35,
       cost: 2000,
       element: 1,
       unlockStageOpen: 'catad_catacombs',
@@ -984,8 +984,8 @@
       icon: '💎',
       color: '#ff4757',
       reqColor: 0, // 불
-      reqLabel: '🔥 불 블록 40개',
-      chargeMax: 40,
+      reqLabel: '🔥 불 블록 35개',
+      chargeMax: 35,
       cost: 2000,
       element: 0,
       unlockStageOpen: 'blackpepper_pyramid',
@@ -997,8 +997,8 @@
       icon: '🌟',
       color: '#fbbf24',
       reqColor: 1, // 빛
-      reqLabel: '✨ 빛 블록 40개',
-      chargeMax: 40,
+      reqLabel: '✨ 빛 블록 35개',
+      chargeMax: 35,
       cost: 2000,
       element: 1,
       unlockStageOpen: 'shineberry_garden',
@@ -1010,8 +1010,8 @@
       icon: '⛏️',
       color: '#ff4757',
       reqColor: 4, // 어둠
-      reqLabel: '🌙 어둠 블록 35개',
-      chargeMax: 35,
+      reqLabel: '🌙 어둠 블록 30개',
+      chargeMax: 30,
       cost: 1500,
       element: 0,
       unlockStageOpen: 'cinnamon_mine',
@@ -1023,8 +1023,8 @@
       icon: '⚓️',
       color: '#0ea5e9',
       reqColor: 3, // 물
-      reqLabel: '💧 물 블록 35개',
-      chargeMax: 35,
+      reqLabel: '💧 물 블록 30개',
+      chargeMax: 30,
       cost: 1500,
       element: 3,
       unlockStageOpen: 'soda_strait',
@@ -1036,8 +1036,8 @@
       icon: '🦞',
       color: '#7c3aed',
       reqColor: 4, // 어둠
-      reqLabel: '🌙 어둠 블록 35개',
-      chargeMax: 35,
+      reqLabel: '🌙 어둠 블록 30개',
+      chargeMax: 30,
       cost: 1500,
       element: 4,
       unlockStageOpen: 'soda_strait',
@@ -1049,8 +1049,8 @@
       icon: '🔧',
       color: '#26c963',
       reqColor: 2, // 풀
-      reqLabel: '🍃 풀 블록 35개',
-      chargeMax: 35,
+      reqLabel: '🍃 풀 블록 30개',
+      chargeMax: 30,
       cost: 1500,
       element: 2,
       unlockStageOpen: 'honeydduk_forest',
@@ -1062,8 +1062,8 @@
       icon: '🔨',
       color: '#ef4444',
       reqColor: 0, // 불
-      reqLabel: '🔥 불 블록 35개',
-      chargeMax: 35,
+      reqLabel: '🔥 불 블록 30개',
+      chargeMax: 30,
       cost: 1500,
       element: 0,
       unlockStageOpen: 'honeydduk_forest',
@@ -1075,8 +1075,8 @@
       icon: '❄️',
       color: '#ffc312',
       reqColor: 3, // 물
-      reqLabel: '💧 물 블록 40개',
-      chargeMax: 40,
+      reqLabel: '💧 물 블록 35개',
+      chargeMax: 35,
       cost: 2000,
       element: 1,
       unlockStageOpen: 'yogurt_mountain',
@@ -1088,8 +1088,8 @@
       icon: '🤜',
       color: '#0ea5e9',
       reqColor: 3, // 물
-      reqLabel: '💧 물 블록 35개',
-      chargeMax: 35,
+      reqLabel: '💧 물 블록 30개',
+      chargeMax: 30,
       cost: 1500,
       element: 3,
       unlockStageOpen: 'steam_forest',
@@ -1101,8 +1101,8 @@
       icon: '📍',
       color: '#f97316',
       reqColor: 0, // 불
-      reqLabel: '🔥 불 블록 35개',
-      chargeMax: 35,
+      reqLabel: '🔥 불 블록 30개',
+      chargeMax: 30,
       cost: 1500,
       element: 0,
       unlockStageOpen: 'steam_forest',
@@ -1114,8 +1114,8 @@
       icon: '☁️',
       color: '#7c3aed',
       reqColor: 4, // 어둠
-      reqLabel: '🌙 어둠 블록 40개',
-      chargeMax: 40,
+      reqLabel: '🌙 어둠 블록 35개',
+      chargeMax: 35,
       cost: 2000,
       element: 4,
       unlockStageOpen: 'ghost_forest',
@@ -1127,8 +1127,8 @@
       icon: '🎯',
       color: '#7c3aed',
       reqColor: 4, // 어둠
-      reqLabel: '🌙 어둠 블록 35개',
-      chargeMax: 35,
+      reqLabel: '🌙 어둠 블록 30개',
+      chargeMax: 30,
       cost: 1500,
       element: 4,
       unlockStageOpen: 'bourbon_canyon',
@@ -1140,8 +1140,8 @@
       icon: '🪓',
       color: '#fbbf24',
       reqColor: 1, // 빛
-      reqLabel: '✨ 빛 블록 35개',
-      chargeMax: 35,
+      reqLabel: '✨ 빛 블록 30개',
+      chargeMax: 30,
       cost: 1500,
       element: 1,
       unlockStageOpen: 'bourbon_canyon',
@@ -1149,11 +1149,18 @@
     },
   };
 
-  // v0.19.2 스킬 기본 요구 블록 수(80 / 30 / 35 / 40)별 강화 테이블 (30/35/40급 5강 500코인 추가)
+  // v0.20.1 스킬 기본 요구 블록 수(70 / 25 / 30 / 35)별 강화 테이블 (3웨이브 템포 맞춤 쿨타임 단축)
   const SKILL_UPGRADE_TIERS = {
-    80: [
-      { level: 1, cost: 50, chargeMax: 75 },
-      { level: 2, cost: 100, chargeMax: 70 },
+    70: [
+      { level: 1, cost: 50, chargeMax: 65 },
+      { level: 2, cost: 100, chargeMax: 60 },
+    ],
+    25: [
+      { level: 1, cost: 100, chargeMax: 24 },
+      { level: 2, cost: 200, chargeMax: 23 },
+      { level: 3, cost: 300, chargeMax: 22 },
+      { level: 4, cost: 400, chargeMax: 21 },
+      { level: 5, cost: 500, chargeMax: 20 },
     ],
     30: [
       { level: 1, cost: 100, chargeMax: 29 },
@@ -1168,13 +1175,6 @@
       { level: 3, cost: 300, chargeMax: 32 },
       { level: 4, cost: 400, chargeMax: 31 },
       { level: 5, cost: 500, chargeMax: 30 },
-    ],
-    40: [
-      { level: 1, cost: 100, chargeMax: 39 },
-      { level: 2, cost: 200, chargeMax: 38 },
-      { level: 3, cost: 300, chargeMax: 37 },
-      { level: 4, cost: 400, chargeMax: 36 },
-      { level: 5, cost: 500, chargeMax: 35 },
     ],
   };
 
@@ -10104,7 +10104,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.20.0 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.20.1 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
