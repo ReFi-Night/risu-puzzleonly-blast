@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.20.3
+//@version 0.20.4
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.20.3
+//@display-name 퍼즐온리 블라스트 0.20.4
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.20.3)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.20.4)
  *
  * - 15개 랜드 × 5스테이지 × 3웨이브(총 75스테이지, 5-3 고정 보스전) + 영구 누적 레벨 & 진행도·레벨 비례 난이도 · 총 56종 몬스터(일반 43 · 보스 13)!
  * - 5속성 통일(🔥불·✨빛·🍃풀·💧물·🌙어둠) 상시 8×8 보드 + 웨이브 전환 시 보드 비초기화(블록·부스터·영구 기믹 유지, ⏳ 임시 기믹 정리)
@@ -9285,9 +9285,8 @@
             const sUnlocked = sNum <= subCleared + 1;
             const sBoss = sNum === LAND_SUBSTAGE_COUNT;
             const sRunning = isRunning && (game.subStage || 1) === sNum;
-            const bonus = !sCleared ? calcStageFirstClearBonus(st.tier || 0, sNum) : 0;
             const topLbl = sRunning ? `▶ ${sNum}` : sCleared ? `${sNum} ✓` : sBoss ? `${sNum}👑` : `${sNum}`;
-            const subLbl = sRunning ? `W.${game.waveNum}/${STAGE_WAVE_COUNT}` : sCleared ? '완료' : !sUnlocked ? '🔒' : bonus > 0 ? `+🪙${bonus}` : (sBoss ? 'BOSS' : '3W');
+            const subLbl = sRunning ? `W.${game.waveNum}/${STAGE_WAVE_COUNT}` : sCleared ? '완료' : !sUnlocked ? '🔒' : (sBoss ? 'BOSS' : '3W');
             return `<button class="mp-sub-btn ${sCleared ? 'cleared' : ''} ${sBoss ? 'boss' : ''} ${!sUnlocked ? 'locked' : ''}" data-land="${st.id}" data-sub="${sNum}" ${!sUnlocked ? 'disabled' : ''} type="button"><span>${topLbl}</span><span class="mp-sub-tag">${subLbl}</span></button>`;
           }).join('')}
         </div>` : '';
@@ -10136,7 +10135,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.20.3 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.20.4 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
