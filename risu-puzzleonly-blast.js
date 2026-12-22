@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.20.1
+//@version 0.20.2
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.20.1
+//@display-name 퍼즐온리 블라스트 0.20.2
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.20.1)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.20.2)
  *
  * - 15개 랜드 × 5스테이지 × 3웨이브(총 75스테이지, 5-3 고정 보스전) + 영구 누적 레벨 & 진행도·레벨 비례 난이도 · 총 56종 몬스터(일반 43 · 보스 13)!
  * - 5속성 통일(🔥불·✨빛·🍃풀·💧물·🌙어둠) 상시 8×8 보드 + 웨이브 전환 시 보드 비초기화(블록·부스터·영구 기믹 유지, ⏳ 임시 기믹 정리)
@@ -133,8 +133,8 @@
       name: '칠리 사막',
       icon: '🌶️',
       tier: 0,
-      hpScale: 0.90,
-      dmgScale: 0.88,
+      hpScale: 0.83,
+      dmgScale: 0.80,
       gimmick: null,
       reqStages: [],
       bossKey: 'peppergolem',
@@ -152,8 +152,8 @@
       name: '레몬 동굴',
       icon: '🍋',
       tier: 0,
-      hpScale: 1.18,
-      dmgScale: 1.10,
+      hpScale: 1.13,
+      dmgScale: 1.05,
       gimmick: null,
       reqStages: ['chili_desert'],
       bossKey: 'sourzestgolem',
@@ -171,8 +171,8 @@
       name: '피스타치오 숲',
       icon: '🌿',
       tier: 0,
-      hpScale: 1.55,
-      dmgScale: 1.44,
+      hpScale: 1.46,
+      dmgScale: 1.36,
       gimmick: null,
       reqStages: ['lemon_cave'],
       bossKey: 'savorynutsgolem',
@@ -190,8 +190,8 @@
       name: '민트 해변',
       icon: '🏖️',
       tier: 0,
-      hpScale: 1.77,
-      dmgScale: 1.62,
+      hpScale: 1.66,
+      dmgScale: 1.52,
       gimmick: null,
       reqStages: ['pistachio_forest'],
       bossKey: 'chillingsodagolem',
@@ -209,8 +209,8 @@
       name: '후르츠 아일랜드',
       icon: '🍇',
       tier: 1,
-      hpScale: 1.38,
-      dmgScale: 1.26,
+      hpScale: 1.32,
+      dmgScale: 1.19,
       gimmick: 'grape_bomb',
       reqStages: ['mint_beach'],
       bossKey: 'sweetfruitsgolem',
@@ -228,8 +228,8 @@
       name: '망자의 카타콤',
       icon: '👻',
       tier: 2,
-      hpScale: 1.18,
-      dmgScale: 1.09,
+      hpScale: 1.11,
+      dmgScale: 1.02,
       gimmick: 'soul',
       reqStages: ['fruit_island'],
       bossKey: 'catadknight',
@@ -247,8 +247,8 @@
       name: '블랙페퍼 피라미드',
       icon: '🧻',
       tier: 3,
-      hpScale: 0.96,
-      dmgScale: 0.92,
+      hpScale: 0.89,
+      dmgScale: 0.85,
       gimmick: 'mummy',
       reqStages: ['catad_catacombs'],
       bossKey: 'giantmummy',
@@ -266,8 +266,8 @@
       name: '샤인베리 정원',
       icon: '✨',
       tier: 4,
-      hpScale: 1.13,
-      dmgScale: 1.09,
+      hpScale: 1.04,
+      dmgScale: 1.00,
       gimmick: 'light_prison',
       reqStages: ['blackpepper_pyramid'],
       bossKey: 'nightmarepumpkin',
@@ -285,8 +285,8 @@
       name: '시나몬 광산',
       icon: '🧨',
       tier: 5,
-      hpScale: 1.37,
-      dmgScale: 1.26,
+      hpScale: 1.17,
+      dmgScale: 1.09,
       gimmick: 'dynamite',
       reqStages: ['shineberry_garden'],
       bossKey: 'stoneeater',
@@ -304,8 +304,8 @@
       name: '소다 해협',
       icon: '⛲',
       tier: 6,
-      hpScale: 0.98,
-      dmgScale: 0.95,
+      hpScale: 0.86,
+      dmgScale: 0.84,
       gimmick: 'soda_fountain',
       reqStages: ['cinnamon_mine'],
       bossKey: 'jetbird',
@@ -323,8 +323,8 @@
       name: '꿀떡 숲',
       icon: '🍯',
       tier: 7,
-      hpScale: 1.00,
-      dmgScale: 0.99,
+      hpScale: 0.95,
+      dmgScale: 0.92,
       gimmick: 'honey_pot',
       reqStages: ['soda_strait'],
       bossKey: 'giantbear',
@@ -342,8 +342,8 @@
       name: '요거트 설산',
       icon: '🏔️',
       tier: 8,
-      hpScale: 0.87,
-      dmgScale: 0.86,
+      hpScale: 0.74,
+      dmgScale: 0.74,
       gimmick: 'hard_ice',
       reqStages: ['honeydduk_forest'],
       bossKey: 'taebaekho',
@@ -361,8 +361,8 @@
       name: '증기의 숲',
       icon: '🎋',
       tier: 9,
-      hpScale: 0.97,
-      dmgScale: 0.96,
+      hpScale: 0.84,
+      dmgScale: 0.84,
       gimmick: 'bamboo',
       reqStages: ['yogurt_mountain'],
       bossKey: 'ulroof',
@@ -380,8 +380,8 @@
       name: '고스트 포레스트',
       icon: '🏮',
       tier: 10,
-      hpScale: 0.87,
-      dmgScale: 0.85,
+      hpScale: 0.81,
+      dmgScale: 0.78,
       gimmick: 'ghost_lamp',
       reqStages: ['steam_forest'],
       bossKey: 'ruinedknight',
@@ -399,8 +399,8 @@
       name: '버번 협곡',
       icon: '🥃',
       tier: 11,
-      hpScale: 1.27,
-      dmgScale: 1.19,
+      hpScale: 1.17,
+      dmgScale: 1.08,
       gimmick: 'rockfall',
       reqStages: ['ghost_forest'],
       bossKey: 'roaringflame',
@@ -10104,7 +10104,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.20.1 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.20.2 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
