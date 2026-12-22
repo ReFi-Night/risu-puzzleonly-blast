@@ -1,17 +1,17 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.19.5
+//@version 0.20.0
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.19.5
+//@display-name 퍼즐온리 블라스트 0.20.0
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.19.5)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.20.0)
  *
  * - 15개 랜드 × 5스테이지 × 3웨이브(총 75스테이지, 5-3 고정 보스전) + 영구 누적 레벨 & 진행도·레벨 비례 난이도 · 총 56종 몬스터(일반 43 · 보스 13)!
  * - 5속성 통일(🔥불·✨빛·🍃풀·💧물·🌙어둠) 상시 8×8 보드 + 웨이브 전환 시 보드 비초기화(블록·부스터·영구 기믹 유지, ⏳ 임시 기믹 정리)
- * - 코인 보상(일반 처치 17 · 보스 처치 100 · 후르츠 아일랜드부터 스테이지 최초 클리어 보너스 +1,000) & 21종 스킬(기본 1종 + 상점 20종) 해금·장착(최대 4개)·강화(일반 +5강 · 소드 스윙 +2강)
+ * - 코인 보상(일반 처치 18 · 보스 처치 100 · 후르츠 아일랜드부터 스테이지 최초 클리어 보너스 +1,000 [1~4S 각 +150 · 5S +400]) & 21종 스킬(기본 1종 + 상점 20종) 해금·장착(최대 4개)·강화(일반 +5강 · 소드 스윙 +2강)
  * - 스테이지 공식 기믹 11종 + 튜토리얼 & 기믹 도감:
  *   · 초반 4지역(칠리 사막→레몬 동굴→피스타치오 숲→민트 해변 순차 해금): 기믹 없음 (입문)
  *   · 후르츠 아일랜드: 🍇 포도 폭탄 (매 웨이브 1개[⏳] & 올라임·망고버드·애플펭귄 처치 시 1개 영구 생성, 주변 팝 시 3×3 폭발)
@@ -24,7 +24,7 @@
  *   · 요거트 설산: 🧊 단단한 얼음 (매 웨이브 3개[⏳] & 설산 몬스터 공격 시 2개 생성, 2회 타격으로 파괴)
  *   · 증기의 숲: 🎋 대나무 (매 웨이브 맨 아래 8번째 칸 2곳[⏳], 인접/타격 시 위로 1칸 성장 · 맨 위칸 돌파 시 블록 10칸 피해 · 울루프 보스 대나무 외 공격 피해 2/3)
  *   · 고스트 포레스트: 🏮 유령 램프 (매 웨이브 꺼진 램프 4개[⏳], 모든 램프가 켜지기 전까지 적에게 피해 2/3 적용 · 타격 시 점등)
- *   · 버번 협곡: 🪨 낙석 (매 웨이브 맨 위줄 2개[⏳] & 블록 50개 파괴 시 1개[⏳], 2회 타격 시 낙하하여 세로줄 전체 파괴)
+ *   · 버번 협곡: 🪨 낙석 (매 웨이브 맨 위줄 2개[⏳] & 블록 35개 파괴 시 1개[⏳], 2회 타격 시 낙하하여 세로줄 전체 파괴)
  * - 원소 스킬로 파괴된 블록은 스킬 속성의 구체가 되어 공격
  * - 시작 화면(시작 · 상점 · 도감 · 설정 · 종료) + 몬스터/기믹 도감
  * - 최대 체력 1000(+레벨업당 +200) · 공격력 10.0(+레벨업당 +0.5): 숫자 스케일 ×10 적용, 3웨이브 단판 전투(처치 회복 삭제)
@@ -70,16 +70,16 @@
   const STAGE_WAVE_COUNT = 3;
   const LAND_SUBSTAGE_COUNT = 5;
   const TOTAL_LAND_WAVES = LAND_SUBSTAGE_COUNT * STAGE_WAVE_COUNT; // 15
-  const ROCKFALL_POP_THRESHOLD = 50;
+  const ROCKFALL_POP_THRESHOLD = 35;
   const DYNAMITE_FUSE_MAX = 2;
   const DYNAMITE_POP_THRESHOLD = 35;
   const SODA_FOUNTAIN_CHARGE_MAX = 10;
   const BASE_EXP_MAX = 75;
   const EXP_GROWTH_RATE = 1.09;
-  // v0.19.2: 초반 4랜드 순차 해금 및 목표 보스 도전 레벨(3~56) 맞춤 EXP 조정
-  const BASE_STAGE_T0_EXP = 5;
-  const BASE_STAGE_T1_EXP = 13;
-  const STAGE_EXP_TIER_RATIO = 1.412;
+  // v0.20.0: 보스 클리어률 ~40% 리밸런싱 및 목표 보스 도전 레벨(3~56) 맞춤 EXP 곡선 보정
+  const BASE_STAGE_T0_EXP = 6;
+  const BASE_STAGE_T1_EXP = 19;
+  const STAGE_EXP_TIER_RATIO = 1.396;
 
   function calcHeroExpMax(lv) {
     const n = Math.max(1, Math.floor(Number(lv) || 1));
@@ -99,10 +99,10 @@
   }
 
   function calcStageFirstClearBonus(tier, subStage = LAND_SUBSTAGE_COUNT) {
-    // v0.19.1: 후르츠 아일랜드(tier >= 1)부터 1~4스테이지 각 100코인, 5스테이지(보스) 600코인 (합계 1,000코인)
+    // v0.20.0: 후르츠 아일랜드(tier >= 1)부터 1~4스테이지 각 150코인, 5스테이지(보스) 400코인 (합계 1,000코인 유지)
     if ((Number(tier) || 0) < 1) return 0;
     const s = Math.max(1, Math.min(LAND_SUBSTAGE_COUNT, Math.floor(Number(subStage) || 1)));
-    return s >= LAND_SUBSTAGE_COUNT ? 600 : 100;
+    return s >= LAND_SUBSTAGE_COUNT ? 400 : 150;
   }
 
   function getSubStageClearedCount(data, stageId) {
@@ -133,8 +133,8 @@
       name: '칠리 사막',
       icon: '🌶️',
       tier: 0,
-      hpScale: 1.02,
-      dmgScale: 1.00,
+      hpScale: 0.90,
+      dmgScale: 0.88,
       gimmick: null,
       reqStages: [],
       bossKey: 'peppergolem',
@@ -152,8 +152,8 @@
       name: '레몬 동굴',
       icon: '🍋',
       tier: 0,
-      hpScale: 1.44,
-      dmgScale: 1.35,
+      hpScale: 1.18,
+      dmgScale: 1.10,
       gimmick: null,
       reqStages: ['chili_desert'],
       bossKey: 'sourzestgolem',
@@ -171,8 +171,8 @@
       name: '피스타치오 숲',
       icon: '🌿',
       tier: 0,
-      hpScale: 1.70,
-      dmgScale: 1.60,
+      hpScale: 1.42,
+      dmgScale: 1.34,
       gimmick: null,
       reqStages: ['lemon_cave'],
       bossKey: 'savorynutsgolem',
@@ -190,8 +190,8 @@
       name: '민트 해변',
       icon: '🏖️',
       tier: 0,
-      hpScale: 1.82,
-      dmgScale: 1.70,
+      hpScale: 1.56,
+      dmgScale: 1.46,
       gimmick: null,
       reqStages: ['pistachio_forest'],
       bossKey: 'chillingsodagolem',
@@ -209,8 +209,8 @@
       name: '후르츠 아일랜드',
       icon: '🍇',
       tier: 1,
-      hpScale: 1.39,
-      dmgScale: 1.29,
+      hpScale: 1.21,
+      dmgScale: 1.13,
       gimmick: 'grape_bomb',
       reqStages: ['mint_beach'],
       bossKey: 'sweetfruitsgolem',
@@ -228,8 +228,8 @@
       name: '망자의 카타콤',
       icon: '👻',
       tier: 2,
-      hpScale: 1.22,
-      dmgScale: 1.14,
+      hpScale: 1.08,
+      dmgScale: 1.01,
       gimmick: 'soul',
       reqStages: ['fruit_island'],
       bossKey: 'catadknight',
@@ -247,8 +247,8 @@
       name: '블랙페퍼 피라미드',
       icon: '🧻',
       tier: 3,
-      hpScale: 1.04,
-      dmgScale: 1.02,
+      hpScale: 0.89,
+      dmgScale: 0.86,
       gimmick: 'mummy',
       reqStages: ['catad_catacombs'],
       bossKey: 'giantmummy',
@@ -266,8 +266,8 @@
       name: '샤인베리 정원',
       icon: '✨',
       tier: 4,
-      hpScale: 1.15,
-      dmgScale: 1.12,
+      hpScale: 1.04,
+      dmgScale: 1.01,
       gimmick: 'light_prison',
       reqStages: ['blackpepper_pyramid'],
       bossKey: 'nightmarepumpkin',
@@ -285,8 +285,8 @@
       name: '시나몬 광산',
       icon: '🧨',
       tier: 5,
-      hpScale: 1.34,
-      dmgScale: 1.30,
+      hpScale: 1.19,
+      dmgScale: 1.12,
       gimmick: 'dynamite',
       reqStages: ['shineberry_garden'],
       bossKey: 'stoneeater',
@@ -304,8 +304,8 @@
       name: '소다 해협',
       icon: '⛲',
       tier: 6,
-      hpScale: 0.98,
-      dmgScale: 0.96,
+      hpScale: 0.87,
+      dmgScale: 0.85,
       gimmick: 'soda_fountain',
       reqStages: ['cinnamon_mine'],
       bossKey: 'jetbird',
@@ -323,8 +323,8 @@
       name: '꿀떡 숲',
       icon: '🍯',
       tier: 7,
-      hpScale: 1.00,
-      dmgScale: 0.99,
+      hpScale: 0.94,
+      dmgScale: 0.93,
       gimmick: 'honey_pot',
       reqStages: ['soda_strait'],
       bossKey: 'giantbear',
@@ -342,8 +342,8 @@
       name: '요거트 설산',
       icon: '🏔️',
       tier: 8,
-      hpScale: 0.93,
-      dmgScale: 0.93,
+      hpScale: 0.80,
+      dmgScale: 0.80,
       gimmick: 'hard_ice',
       reqStages: ['honeydduk_forest'],
       bossKey: 'taebaekho',
@@ -361,8 +361,8 @@
       name: '증기의 숲',
       icon: '🎋',
       tier: 9,
-      hpScale: 0.89,
-      dmgScale: 0.89,
+      hpScale: 0.86,
+      dmgScale: 0.87,
       gimmick: 'bamboo',
       reqStages: ['yogurt_mountain'],
       bossKey: 'ulroof',
@@ -380,8 +380,8 @@
       name: '고스트 포레스트',
       icon: '🏮',
       tier: 10,
-      hpScale: 0.86,
-      dmgScale: 0.85,
+      hpScale: 0.76,
+      dmgScale: 0.75,
       gimmick: 'ghost_lamp',
       reqStages: ['steam_forest'],
       bossKey: 'ruinedknight',
@@ -399,8 +399,8 @@
       name: '버번 협곡',
       icon: '🥃',
       tier: 11,
-      hpScale: 1.15,
-      dmgScale: 1.12,
+      hpScale: 1.05,
+      dmgScale: 1.02,
       gimmick: 'rockfall',
       reqStages: ['ghost_forest'],
       bossKey: 'roaringflame',
@@ -1485,10 +1485,10 @@
     lvHpRate: 0.012,
     lvDmgRate: 0.018,
     nightmarePumpkinHpMult: 0.45,
-    stoneEaterHpMult: 0.95,
+    stoneEaterHpMult: 0.60,
     jetbirdHpMult: 0.09,
     giantBearHpMult: 0.60,
-    ulroofHpMult: 0.65,
+    ulroofHpMult: 0.78,
   };
 
   function createStageMonsterInstance(base, stage, waveInStage, isBoss, countInWave, slotIndex, heroLv = 1) {
@@ -1529,7 +1529,7 @@
     const rawAtkDmg = Math.max(5, Math.round(baseAtk * lvDmgMult * dmgScale));
     const atkDmg = rawAtkDmg * STAT_SCALE;
 
-    const normalCoins = 17; // v0.19.1: 랜드당 15웨이브(1.5배) 기준 일반 17 / 보스 100 고정
+    const normalCoins = 18; // v0.20.0: 초반 1랜드 보스 전 버닝 크래쉬(500코인) 해금 맞춤 일반 18 / 보스 100 고정
     const rewardCoins = isBoss ? 100 : normalCoins;
     const normalExp = calcStageNormalExp(tier);
     const rewardExp = isBoss ? normalExp * 4 : normalExp;
@@ -1946,7 +1946,7 @@
       isHelpful: true,
       accent: '#d97706',
       summary: '맨 위 가로줄의 바위를 2회 타격해 깨뜨리면 아래로 낙석이 떨어져 세로줄 전체를 파괴하는 도우미 기믹!',
-      spawnRule: '매 웨이브 시작 시 맨 위 가로줄에 2개 임시 생성(⏳) · 블록 50개를 터트릴 때마다 1개 임시 생성(⏳)',
+      spawnRule: '매 웨이브 시작 시 맨 위 가로줄에 2개 임시 생성(⏳) · 블록 35개를 터트릴 때마다 1개 임시 생성(⏳)',
       effectRule: '주변 블록 파괴나 부스터·스킬로 1회 타격 시 금 간 바위 블록이 되며, 한 번 더 타격하면 그 자리에 낙석이 생성되어 아래 세로줄을 모두 파괴합니다.',
       tip: '맨 위줄 바위 주변을 두 번 터트리거나 광역 스킬로 깨뜨려 세로줄 전체를 시원하게 쓸어버리세요!',
     },
@@ -8390,7 +8390,7 @@
               <div class="mp-tut-box">
                 <div class="mp-tut-row"><strong>🧩 블록 터트리기 &amp; 영구 레벨:</strong> 같은 색 블록 <b>2개 이상</b>을 터트리면 <b>공격력 × 블록 수</b>만큼 피해를 줍니다! <b>레벨과 경험치는 판이 끝나도 영구 누적</b>되며, 스테이지가 뒤로 갈수록 더 많은 경험치를 얻습니다! (<b>약점은 ×2!</b>)</div>
                 <div class="mp-tut-row"><strong>🎯 타겟 지정 &amp; 특수 아이템:</strong> 몬스터를 터치하면 공격 대상을 고정할 수 있습니다. 블록을 <b>5개(로켓) · 7개(폭탄) · 9개(무지개)</b> 이상 묶으면 아이템이 생성되며 웨이브가 넘어가도 유지됩니다!</div>
-                <div class="mp-tut-row"><strong>⚡ 스킬 블록 &amp; 상점:</strong> 게이지가 가득 차면 보드 위 블록 하나가 <b>스킬 블록</b>으로 변신합니다. <b>터치 발동 시 적 턴이 줄지 않으며</b>, 처치 보상(일반 17 · 보스 100)과 후르츠 아일랜드부터 지급되는 최초 클리어 보너스(<b>1~4S 각 +100 · 5S +600, 합계 +1,000 코인</b>)로 상점에서 최대 <b>4개 스킬</b>을 구매·장착·강화하세요!</div>
+                <div class="mp-tut-row"><strong>⚡ 스킬 블록 &amp; 상점:</strong> 게이지가 가득 차면 보드 위 블록 하나가 <b>스킬 블록</b>으로 변신합니다. <b>터치 발동 시 적 턴이 줄지 않으며</b>, 처치 보상(일반 18 · 보스 100)과 후르츠 아일랜드부터 지급되는 최초 클리어 보너스(<b>1~4S 각 +150 · 5S +400, 합계 +1,000 코인</b>)로 상점에서 최대 <b>4개 스킬</b>을 구매·장착·강화하세요!</div>
                 <div class="mp-tut-row"><strong>❤️ 체력 관리 · 5색 보드:</strong> 적의 턴이 0이 되면 반격하며, 전투 중 처치 회복 없이 한 체력통으로 3웨이브를 돌파해야 합니다. 보드는 <b>5속성(🔥불·✨빛·🍃풀·💧물·🌙어둠)</b>으로 고정되며, <b>웨이브가 넘어가도 블록·아이템·영구 기믹이 유지</b>되고 임시 기믹(⏳)만 정리됩니다!</div>
                 <div class="mp-tut-row"><strong>👑 스테이지 &amp; 보스전:</strong> 초반 4개 지역(칠리 사막 → 레몬 동굴 → 피스타치오 숲 → 민트 해변)을 차례로 완주하면 새로운 기믹 랜드가 순차적으로 열립니다! 각 랜드는 <b>5스테이지(각 3웨이브)</b>이며 <b>5-3</b>이 보스전이에요!</div>
               </div>
@@ -8503,8 +8503,8 @@
                 <div class="mp-dbg-row">
                   <button class="mp-btn mp-dbg-btn" id="mp-dbg-pop-tut">기본 튜토리얼</button>
                   <button class="mp-btn mp-dbg-btn" id="mp-dbg-pop-unlock">스킬 해금</button>
-                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-pop-bonus">보너스(+600)</button>
-                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-pop-clear">완주(+600)</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-pop-bonus">보너스(+400)</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-pop-clear">완주(+400)</button>
                   <button class="mp-btn mp-dbg-btn" id="mp-dbg-pop-over">탐험 실패</button>
                 </div>
                 <div class="mp-dbg-row">
@@ -10104,7 +10104,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.19.5 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.20.0 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
