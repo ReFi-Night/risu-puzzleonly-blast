@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.20.2
+//@version 0.20.3
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.20.2
+//@display-name 퍼즐온리 블라스트 0.20.3
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.20.2)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.20.3)
  *
  * - 15개 랜드 × 5스테이지 × 3웨이브(총 75스테이지, 5-3 고정 보스전) + 영구 누적 레벨 & 진행도·레벨 비례 난이도 · 총 56종 몬스터(일반 43 · 보스 13)!
  * - 5속성 통일(🔥불·✨빛·🍃풀·💧물·🌙어둠) 상시 8×8 보드 + 웨이브 전환 시 보드 비초기화(블록·부스터·영구 기믹 유지, ⏳ 임시 기믹 정리)
@@ -7535,12 +7535,30 @@
           radial-gradient(ellipse at 76% 100%, rgba(56, 92, 178, 0.38) 0%, transparent 56%);
         pointer-events: none;
       }
-      .mp-wave-badge {
+      .mp-wave-stack {
         position: absolute; top: 6px; left: 8px; z-index: 3;
-        max-width: calc(60% - 10px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        max-width: calc(60% - 10px);
+        display: flex; flex-direction: column; align-items: flex-start; gap: 2.5px;
+        pointer-events: none;
+      }
+      .mp-wave-badge {
+        max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
         background: rgba(18, 28, 66, 0.78); border: 1.5px solid rgba(255, 230, 130, 0.7);
         border-radius: 999px; padding: 2px 8px;
         font-size: 9.5px; font-weight: 900; color: #ffe78a;
+        line-height: 1.2;
+        pointer-events: auto;
+      }
+      .mp-wave-sub-badge {
+        padding: 1.5px 8px;
+        font-size: 9px;
+        color: #fff6d6;
+        border-color: rgba(255, 230, 130, 0.55);
+      }
+      .mp-wave-sub-badge.is-boss {
+        background: rgba(127, 29, 29, 0.84);
+        border-color: rgba(253, 224, 71, 0.88);
+        color: #fde047;
       }
       .mp-target-tip {
         position: absolute; top: 6px; right: 8px; z-index: 3;
@@ -8266,7 +8284,10 @@
           </div>
 
           <div class="mp-meadow" id="mp-meadow">
-            <div class="mp-wave-badge" id="mp-wave-badge">⚔️ WAVE 1</div>
+            <div class="mp-wave-stack" id="mp-wave-stack">
+              <div class="mp-wave-badge" id="mp-wave-badge">🌶️ 칠리 사막 1</div>
+              <div class="mp-wave-badge mp-wave-sub-badge" id="mp-wave-sub-badge">Wave 1/3</div>
+            </div>
             <div class="mp-target-tip" id="mp-target-tip">🎯 자동 (터치 집중)</div>
             <div class="mp-mon-row count-3" id="mp-mon-row"></div>
           </div>
@@ -9188,7 +9209,7 @@
     const playBtn = document.getElementById('mp-start-play');
     const newBtn = document.getElementById('mp-start-new');
     const curStage = game ? game.currentStage : getStageById(saveData.lastStageId);
-    if (playBtn) playBtn.textContent = resumable ? `▶ 이어하기 (${curStage.name} ${game.subStage || 1}-${game.waveNum}/${STAGE_WAVE_COUNT})` : '🗺️ 스테이지 선택';
+    if (playBtn) playBtn.textContent = resumable ? `▶ 이어하기 (${curStage.name} ${game.subStage || 1} · Wave ${game.waveNum}/${STAGE_WAVE_COUNT})` : '🗺️ 스테이지 선택';
     if (newBtn) {
       newBtn.style.display = resumable ? '' : 'none';
       newBtn.textContent = '🗺️ 다른 스테이지 선택';
@@ -9517,12 +9538,23 @@
     });
 
     const badge = document.getElementById('mp-wave-badge');
+    const subBadge = document.getElementById('mp-wave-sub-badge');
+    const st = game ? game.currentStage : STAGES[0];
+    const subStageNum = game?.subStage || 1;
+    const gimmick = getStageGimmickInfo(st);
     if (badge) {
-      const st = game ? game.currentStage : STAGES[0];
-      const gimmick = getStageGimmickInfo(st);
-      const baseTxt = isBossWave ? `👑 ${st.name} BOSS` : `${st.icon} ${st.name} ${game?.subStage || 1}-${waveNum}/${STAGE_WAVE_COUNT}`;
+      const baseTxt = `${st.icon} ${st.name} ${subStageNum}`;
       badge.textContent = gimmick ? `${baseTxt} · ${gimmick.icon}${gimmick.name}` : baseTxt;
-      badge.title = gimmick ? `${gimmick.name}: ${gimmick.summary}` : st.name;
+      badge.title = gimmick ? `${gimmick.name}: ${gimmick.summary}` : `${st.name} ${subStageNum}`;
+    }
+    if (subBadge) {
+      subBadge.textContent = isBossWave
+        ? `👑 BOSS · Wave ${waveNum}/${STAGE_WAVE_COUNT}`
+        : `Wave ${waveNum}/${STAGE_WAVE_COUNT}`;
+      subBadge.classList.toggle('is-boss', Boolean(isBossWave));
+      subBadge.title = isBossWave
+        ? `보스 웨이브 (${waveNum}/${STAGE_WAVE_COUNT})`
+        : `웨이브 ${waveNum}/${STAGE_WAVE_COUNT}`;
     }
     if (fxEngine) fxEngine.resize();
   }
@@ -10104,7 +10136,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.20.2 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.20.3 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
