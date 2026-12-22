@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.19.3
+//@version 0.19.4
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.19.3
+//@display-name 퍼즐온리 블라스트 0.19.4
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.19.3)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.19.4)
  *
  * - 15개 랜드 × 5스테이지 × 3웨이브(총 75스테이지, 5-3 고정 보스전) + 영구 누적 레벨 & 진행도·레벨 비례 난이도 · 총 56종 몬스터(일반 43 · 보스 13)!
  * - 5속성 통일(🔥불·✨빛·🍃풀·💧물·🌙어둠) 상시 8×8 보드 + 웨이브 전환 시 보드 비초기화(블록·부스터·영구 기믹 유지, ⏳ 임시 기믹 정리)
@@ -8604,6 +8604,7 @@
       if (scheduleFitFn) scheduleFitFn();
     });
     const openStageSelect = () => {
+      expandedLandId = undefined;
       renderStageSelectModal();
       document.getElementById('mp-stage-modal').classList.add('show');
     };
@@ -8762,12 +8763,13 @@
     if (el) el.classList.remove('show');
   }
 
-  let expandedLandId = null;
+  let expandedLandId = undefined;
 
   function renderStageSelectModal() {
     const listEl = document.getElementById('mp-stage-list');
     const subEl = document.getElementById('mp-stage-sub');
     if (!listEl) return;
+    const prevScrollTop = listEl.scrollTop;
     const unlockedStages = getUnlockedStages(saveData);
     const clearedSet = new Set(Array.isArray(saveData.clearedStages) ? saveData.clearedStages : []);
     const curLv = Math.max(1, saveData.heroLv || 1);
@@ -8779,7 +8781,7 @@
       subEl.textContent = `⭐ 누적 LV.${curLv} (EXP ${expPct}%) · 해금 ${unlockedStages.length}/${STAGES.length} · 진행 ${totalSubCleared}/${STAGES.length * LAND_SUBSTAGE_COUNT}`;
     }
     const activeStageId = game && (game.status === 'playing' || game.status === 'animating') ? game.currentStageId : null;
-    if (!expandedLandId) {
+    if (expandedLandId === undefined) {
       expandedLandId = activeStageId || saveData.lastStageId || (unlockedStages[0]?.id ?? null);
     }
     const cardsHtml = unlockedStages.map((st) => {
@@ -8832,6 +8834,7 @@
       hintHtml = '<div class="mp-stage-hint" style="color:#86efac;border-color:rgba(134,239,172,0.4);">✨ 모든 랜드가 해금되었습니다!</div>';
     }
     listEl.innerHTML = cardsHtml + hintHtml;
+    listEl.scrollTop = prevScrollTop;
 
     listEl.querySelectorAll('button[data-stage]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -9646,7 +9649,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.19.3 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.19.4 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
