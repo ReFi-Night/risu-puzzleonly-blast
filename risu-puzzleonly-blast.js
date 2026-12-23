@@ -1,34 +1,23 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.20.5
+//@version 0.22.0
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.20.5
+//@display-name 퍼즐온리 블라스트 0.22.0
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.20.5)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.22.0)
  *
+ * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
+ * - 피격 횟수 기반 ❤️ 하트 체력(기본 5회 피격 · 1회 공격 시 -1 · 하트 내부 숫자 표기) + 중앙 적 공격 카운트다운(몬스터 교대 공격 & 선처치 공격 저지)
+ * - RisuAI 채팅 답장 완료 시 🎟️ 부스터 이용권(💣 폭탄 · 🚀 폭죽 · 🌈 무지개) 중 랜덤 1장 지급, 스테이지 시작 전 자유 선택 사용!
+ * - 동적 4색 보드(장착 스킬 1종 속성 최우선 → 적 약점 우선 → 기타 랜덤) + 1스킬 집중 세팅 + 연타 가능한 쾌속 구체/입력 버퍼링!
  * - 15개 랜드 × 5스테이지 × 3웨이브(총 75스테이지, 5-3 고정 보스전) + 영구 누적 레벨 & 진행도·레벨 비례 난이도 · 총 56종 몬스터(일반 43 · 보스 13)!
- * - 5속성 통일(🔥불·✨빛·🍃풀·💧물·🌙어둠) 상시 8×8 보드 + 웨이브 전환 시 보드 비초기화(블록·부스터·영구 기믹 유지, ⏳ 임시 기믹 정리)
- * - 코인 보상(일반 처치 18 · 보스 처치 100 · 후르츠 아일랜드부터 스테이지 최초 클리어 보너스 +1,000 [1~4S 각 +150 · 5S +400]) & 21종 스킬(기본 1종 + 상점 20종) 해금·장착(최대 4개)·강화(일반 +5강 · 소드 스윙 +2강)
- * - 스테이지 공식 기믹 11종 + 튜토리얼 & 기믹 도감:
- *   · 초반 4지역(칠리 사막→레몬 동굴→피스타치오 숲→민트 해변 순차 해금): 기믹 없음 (입문)
- *   · 후르츠 아일랜드: 🍇 포도 폭탄 (매 웨이브 1개[⏳] & 올라임·망고버드·애플펭귄 처치 시 1개 영구 생성, 주변 팝 시 3×3 폭발)
- *   · 망자의 카타콤: 👻 영혼 블록 (매 웨이브 3개[⏳] & 카타드 계열 공격 시 1개 생성, 주변 블록 파괴 시 함께 파괴)
- *   · 블랙페퍼 피라미드: 🧻 미라 블록 (매 웨이브 1개 & 미이라 계열 공격 시 2개[보스 3개], 2턴마다 주변 2칸 확산)
- *   · 샤인베리 정원: ✨ 빛의 감옥 (매 웨이브 3개[⏳] & 브릴리·로즈바인·선데드·나이트메어 펌킨 공격 시 2개 영구 생성, 터치 불가 · 1회 파괴 무효화)
- *   · 시나몬 광산: 🧨 다이너마이트 (매 웨이브 1개[⏳] & 블록 35개 파괴 시 1개 임시 생성[⏳], 인접 2회 폭발[카운트다운] 주변 14칸 파괴 · 스톤 이터 보스 다이너마이트 외 공격 피해 1/3)
- *   · 소다 해협: ⛲ 소다 분수 (매 웨이브 맨 아래 8번째 칸 2곳[⏳], 인접 블록 총 10개 파괴 시 세로줄 전체 분출 파괴 · 제트버드 보스 전용 타격)
- *   · 꿀떡 숲: 🍯 꿀통 (매 웨이브 2개[보스전 3개, ⏳], 주변 팝 시 3칸에 꿀 도포 +2 공격력 · 자이언트 베어 전용 타격)
- *   · 요거트 설산: 🧊 단단한 얼음 (매 웨이브 3개[⏳] & 설산 몬스터 공격 시 2개 생성, 2회 타격으로 파괴)
- *   · 증기의 숲: 🎋 대나무 (매 웨이브 맨 아래 8번째 칸 2곳[⏳], 인접/타격 시 위로 1칸 성장 · 맨 위칸 돌파 시 블록 10칸 피해 · 울루프 보스 대나무 외 공격 피해 2/3)
- *   · 고스트 포레스트: 🏮 유령 램프 (매 웨이브 꺼진 램프 4개[⏳], 모든 램프가 켜지기 전까지 적에게 피해 2/3 적용 · 타격 시 점등)
- *   · 버번 협곡: 🪨 낙석 (매 웨이브 맨 위줄 2개[⏳] & 블록 35개 파괴 시 1개[⏳], 2회 타격 시 낙하하여 세로줄 전체 파괴)
- * - 원소 스킬로 파괴된 블록은 스킬 속성의 구체가 되어 공격
- * - 시작 화면(시작 · 상점 · 도감 · 설정 · 종료) + 몬스터/기믹 도감
- * - 최대 체력 1000(+레벨업당 +200) · 공격력 10.0(+레벨업당 +0.5): 숫자 스케일 ×10 적용, 3웨이브 단판 전투(처치 회복 삭제)
- * - 15개 스테이지 전용 배경 테마 + 전투 HUD EXP 게이지 + 히트스톱(역경직) & 셰이크 연출 + 전술 스킬(공격력 +50% 버프·적 공격력 -50% 감소·실드·턴 지연·타 스킬 게이지 충전)
+ * - 5속성 체계(🔥불·✨빛·🍃풀·💧물·🌙어둠) 중 웨이브별 4색 동적 배치 8×8 보드 + 웨이브 전환 시 보드 비초기화(블록·부스터·영구 기믹 유지, ⏳ 임시 기믹 정리)
+ * - 코인 보상(일반 처치 18 · 보스 처치 100 · 후르츠 아일랜드부터 스테이지 최초 클리어 보너스 +1,000 [1~4S 각 +150 · 5S +400]) & 21종 스킬(기본 1종 + 상점 20종) 해금·장착(1종)·강화(일반 +5강 · 소드 스윙 +2강)
+ * - 스테이지 공식 기믹 11종 + 3단계 라이브 튜토리얼 & 기믹 도감
+ * - 공격력 10.0(+레벨업당 +0.5 · 숫자 스케일 ×10), 3웨이브 단판 전투 · 레벨업 시 ❤️ +1 회복
  * - 스킬 블록 시스템: 게이지가 다 차면 보드 위 블록 1개가 빛나는 스킬 블록으로 변신, 직접 터치해 턴 소모 없이 발동!
  *
  * 설치 방법:
@@ -48,12 +37,18 @@
   const STORAGE_KEY = 'risu_cute_monster_rpg_v5';
   const GRID_SIZE = 8;
   const MAX_WAVE = 3;
-  const BOARD_COLOR_COUNT = 5;
+  const BOARD_COLOR_COUNT = 4;
   const MAX_OBSTACLE_ON_BOARD = 16;
-  const MAX_EQUIPPED_SKILLS = 4;
+  const MAX_EQUIPPED_SKILLS = 1;
+  const BOOSTER_TICKET_TYPES = [
+    { id: 'bomb', name: '폭탄 이용권', shortName: '폭탄', icon: '💣', booster: 'bomb', desc: '시작 시 보드에 💣 폭탄 1개 배치' },
+    { id: 'rocket', name: '폭죽 이용권', shortName: '폭죽', icon: '🚀', booster: 'rocket', desc: '시작 시 보드에 🚀 폭죽(로켓) 1개 배치' },
+    { id: 'rainbow', name: '무지개 이용권', shortName: '무지개', icon: '🌈', booster: 'rainbow', desc: '시작 시 보드에 🌈 무지개 오브 1개 배치' },
+  ];
+  const BOOSTER_TICKET_MAP = Object.fromEntries(BOOSTER_TICKET_TYPES.map((t) => [t.id, t]));
   const STAT_SCALE = 10;
-  const BASE_MAX_HERO_HP = 100 * STAT_SCALE;
-  const HP_PER_LEVEL = 20 * STAT_SCALE;
+  const BASE_MAX_HERO_HP = 5;
+  const HP_PER_LEVEL = 0;
   const BASE_HERO_ATK = 1 * STAT_SCALE;
   const ATK_PER_LEVEL = 0.05 * STAT_SCALE;
   const HONEY_ATK_BONUS = 0.2 * STAT_SCALE;
@@ -431,12 +426,44 @@
     return STAGES.filter((st) => isStageUnlocked(st, data));
   }
 
+  function normalizeBoosterTickets(raw) {
+    const out = { bomb: 0, rocket: 0, rainbow: 0 };
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+      for (const t of BOOSTER_TICKET_TYPES) {
+        out[t.id] = Math.max(0, Math.floor(Number(raw[t.id]) || 0));
+      }
+    }
+    return out;
+  }
+
+  function normalizeSelectedTickets(raw, tickets) {
+    const owned = normalizeBoosterTickets(tickets);
+    if (!Array.isArray(raw)) return [];
+    return [...new Set(raw.filter((id) => Boolean(BOOSTER_TICKET_MAP[id]) && (owned[id] || 0) > 0))];
+  }
+
+  function getTotalTicketCount(data) {
+    const tk = normalizeBoosterTickets(data?.boosterTickets);
+    return tk.bomb + tk.rocket + tk.rainbow;
+  }
+
+  function grantRandomBoosterTicket(data) {
+    if (!data) return null;
+    data.boosterTickets = normalizeBoosterTickets(data.boosterTickets);
+    const pick = BOOSTER_TICKET_TYPES[Math.floor(Math.random() * BOOSTER_TICKET_TYPES.length)];
+    data.boosterTickets[pick.id] = (data.boosterTickets[pick.id] || 0) + 1;
+    return pick;
+  }
+
   function createDefaultSaveData() {
     return {
       coins: 0,
       unlockedSkills: ['sword_swing'],
       equippedSkills: ['sword_swing'],
       skillLevels: {},
+      boosterTickets: { bomb: 0, rocket: 0, rainbow: 0 },
+      selectedTickets: [],
+      pendingTicketNotices: [],
       bestKills: 0,
       heroLv: 1,
       heroExp: 0,
@@ -459,6 +486,7 @@
       seenMonsters: [],
       seenGimmicks: [],
       basicTutorialSeen: false,
+      welcomeTicketGranted: false,
       activeRun: null,
     };
   }
@@ -502,6 +530,11 @@
       if (eq.length === 0) eq = ['sword_swing'];
       merged.equippedSkills = eq;
       merged.selectedSkill = eq[0];
+      merged.boosterTickets = normalizeBoosterTickets(merged.boosterTickets);
+      merged.selectedTickets = normalizeSelectedTickets(merged.selectedTickets, merged.boosterTickets);
+      merged.pendingTicketNotices = Array.isArray(merged.pendingTicketNotices)
+        ? merged.pendingTicketNotices.filter((id) => Boolean(BOOSTER_TICKET_MAP[id])).slice(-12)
+        : [];
 
       if (typeof merged.coins !== 'number' || Number.isNaN(merged.coins)) merged.coins = 0;
       if (typeof merged.bestClearedWave !== 'number' || Number.isNaN(merged.bestClearedWave)) {
@@ -510,6 +543,7 @@
       if (!Array.isArray(merged.seenMonsters)) merged.seenMonsters = [];
       if (!Array.isArray(merged.seenGimmicks)) merged.seenGimmicks = [];
       if (typeof merged.basicTutorialSeen !== 'boolean') merged.basicTutorialSeen = false;
+      if (typeof merged.welcomeTicketGranted !== 'boolean') merged.welcomeTicketGranted = false;
       merged.heroLv = Math.max(1, Math.floor(Number(merged.heroLv) || 1));
       merged.heroExpMax = calcHeroExpMax(merged.heroLv);
       merged.heroExp = Math.max(0, Math.min(merged.heroExpMax - 1, Math.floor(Number(merged.heroExp) || 0)));
@@ -854,6 +888,26 @@
       });
     }
 
+    playReplyArrived() {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [783.99, 1046.5, 1318.5].forEach((f, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        const t = now + i * 0.065;
+        osc.frequency.setValueAtTime(f, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(0.11, t + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.23);
+      });
+    }
+
     close() {
       if (this.ctx) {
         this.ctx.close().catch(() => {});
@@ -989,7 +1043,7 @@
       cost: 2000,
       element: 0,
       unlockStageOpen: 'blackpepper_pyramid',
-      desc: '무작위 20칸 파괴 → 🔥 불 속성 피해 → 2턴간 지정한 적 공격력 50% 감소.',
+      desc: '무작위 20칸 파괴 → 🔥 불 속성 피해 → 용사 체력 ❤️ +1 회복.',
     },
     shining_road: {
       id: 'shining_road',
@@ -1080,7 +1134,7 @@
       cost: 2000,
       element: 1,
       unlockStageOpen: 'yogurt_mountain',
-      desc: '대각선 네 방향으로 튕겨가며 25칸 파괴 → ✨ 빛 속성 피해 → 지정한 적의 공격 턴 2턴 지연.',
+      desc: '대각선 네 방향으로 튕겨가며 25칸 파괴 → ✨ 빛 속성 피해 → 다음 적의 공격 턴 2턴 지연.',
     },
     blue_qi_fist: {
       id: 'blue_qi_fist',
@@ -1119,7 +1173,7 @@
       cost: 2000,
       element: 4,
       unlockStageOpen: 'ghost_forest',
-      desc: '무작위 30칸 파괴 → 🌙 어둠 속성 피해 → 다른 스킬 요구치 2개씩 충전.',
+      desc: '무작위 30칸 파괴 → 🌙 어둠 속성 피해 → 장착 스킬 게이지 +6 충전.',
     },
     crossbow_shot: {
       id: 'crossbow_shot',
@@ -1470,20 +1524,14 @@
 
   let nextMonsterId = 1;
 
-  // v0.17.3 스테이지 진행도 + 영구 누적 레벨 비례 난이도 공식
+  // v0.22.0 4색 보드 화력 + ❤️ 5회 피격 하트 체력 기준 난이도 공식 (긴장감 강화)
   const STAGE_DIFF_CFG = {
-    baseNormHp: 23,
-    waveHp: 2.4,
-    tierHpOffset: (tier) => (tier === 0 ? 0 : 22 + (tier - 1) * 6.2),
-    baseBossHp: 70,
-    tierBossHpOffset: (tier) => (tier === 0 ? 0 : 54 + (tier - 1) * 14.0),
-    baseNormAtk: 10.2,
-    waveDmg: 0.26,
-    tierDmgOffset: (tier) => (tier === 0 ? 0 : 9.5 + (tier - 1) * 3.0),
-    baseBossAtk: 18.5,
-    tierBossDmgOffset: (tier) => (tier === 0 ? 0 : 16.5 + (tier - 1) * 5.0),
-    lvHpRate: 0.012,
-    lvDmgRate: 0.018,
+    baseNormHp: 36,
+    waveHp: 3.8,
+    tierHpOffset: (tier) => (tier === 0 ? 0 : 34 + (tier - 1) * 9.5),
+    baseBossHp: 112,
+    tierBossHpOffset: (tier) => (tier === 0 ? 0 : 86 + (tier - 1) * 22.0),
+    lvHpRate: 0.015,
     nightmarePumpkinHpMult: 0.45,
     stoneEaterHpMult: 0.60,
     jetbirdHpMult: 0.09,
@@ -1493,12 +1541,10 @@
 
   function createStageMonsterInstance(base, stage, waveInStage, isBoss, countInWave, slotIndex, heroLv = 1) {
     const tier = stage?.tier || 0;
-    const scaleFactor = countInWave >= 4 ? 0.62 : countInWave === 3 ? 0.70 : countInWave === 2 ? 0.88 : 1.15;
+    const scaleFactor = countInWave >= 4 ? 0.64 : countInWave === 3 ? 0.72 : countInWave === 2 ? 0.90 : 1.18;
     const lv = Math.max(1, Math.floor(Number(heroLv) || 1));
     const lvHpMult = 1 + (lv - 1) * STAGE_DIFF_CFG.lvHpRate;
-    const lvDmgMult = 1 + (lv - 1) * STAGE_DIFF_CFG.lvDmgRate;
     const hpScale = stage?.hpScale || 1.0;
-    const dmgScale = stage?.dmgScale || 1.0;
 
     const baseNormHp = STAGE_DIFF_CFG.baseNormHp + STAGE_DIFF_CFG.tierHpOffset(tier) + waveInStage * STAGE_DIFF_CFG.waveHp;
     const baseBossHp = STAGE_DIFF_CFG.baseBossHp + STAGE_DIFF_CFG.tierBossHpOffset(tier);
@@ -1516,18 +1562,18 @@
                 ? STAGE_DIFF_CFG.ulroofHpMult
                 : 1.0;
     const rawMaxHp = isBoss
-      ? Math.max(20, Math.round(baseBossHp * lvHpMult * hpScale * (countInWave >= 4 ? 0.86 : 1.0) * bossGimmickMult))
-      : Math.max(12, Math.round(baseNormHp * lvHpMult * hpScale * scaleFactor));
+      ? Math.max(24, Math.round(baseBossHp * lvHpMult * hpScale * (countInWave >= 4 ? 0.86 : 1.0) * bossGimmickMult))
+      : Math.max(16, Math.round(baseNormHp * lvHpMult * hpScale * scaleFactor));
     const maxHp = rawMaxHp * STAT_SCALE;
 
+    // 몬스터별 교대 공격 턴 간격 (초반 4~6턴 · 중후반/보스 3~5턴)
     const baseTurns = base.atkTurns || 4;
-    const atkTurns = isBoss ? Math.max(3, baseTurns) : baseTurns + (slotIndex % 2);
+    const tierTighten = tier >= 4 ? 1 : 0;
+    const atkTurns = isBoss
+      ? Math.max(3, baseTurns - tierTighten)
+      : Math.max(3, Math.min(6, baseTurns + (slotIndex % 2) - tierTighten));
 
-    const baseAtk = isBoss
-      ? (STAGE_DIFF_CFG.baseBossAtk + STAGE_DIFF_CFG.tierBossDmgOffset(tier))
-      : (STAGE_DIFF_CFG.baseNormAtk + STAGE_DIFF_CFG.tierDmgOffset(tier) + waveInStage * STAGE_DIFF_CFG.waveDmg);
-    const rawAtkDmg = Math.max(5, Math.round(baseAtk * lvDmgMult * dmgScale));
-    const atkDmg = rawAtkDmg * STAT_SCALE;
+    const atkDmg = 1; // 피격 횟수 단위 체력: 1회 공격당 ❤️ -1
 
     const normalCoins = 18; // v0.20.0: 초반 1랜드 보스 전 버닝 크래쉬(500코인) 해금 맞춤 일반 18 / 보스 100 고정
     const rewardCoins = isBoss ? 100 : normalCoins;
@@ -1550,7 +1596,7 @@
       maxHp,
       hp: maxHp,
       alive: true,
-      healOnKill: atkDmg,
+      healOnKill: 0,
       rewardCoins,
       rewardExp,
       rewardScore: isBoss ? 800 + tier * 250 : 230 + tier * 70,
@@ -2059,7 +2105,7 @@
       this.sound = sound;
 
       this.numColors = BOARD_COLOR_COUNT;
-      this.activeColors = [0, 1, 2, 3, 4];
+      this.activeColors = [0, 1, 2, 3];
       this.grid = [];
 
       this.currentStageId = this.saveData.lastStageId || 'chili_desert';
@@ -2073,12 +2119,17 @@
       this._pendingSkillEffects = [];
       this.runRecorded = false;
       this.waveNum = 1;
+      this.turnCount = 0;
       this.kills = 0;
       this.score = 0;
       this.combo = 0;
       this.maxCombo = 0;
 
       this.monsters = [];
+      this.enemyTurnQueue = [];
+      this.enemyAttackTurnsLeft = 0;
+      this.enemyAttackTurnsMax = 1;
+      this._turnQueueJustPromoted = false;
       this.lockedTargetId = null;
       this.rrCursor = 0;
       this.obstacleSeq = 0;
@@ -2087,7 +2138,7 @@
       this.dynamitePopCount = 0;
 
       this.equippedSkills = Array.isArray(saveData.equippedSkills) && saveData.equippedSkills.length
-        ? [...saveData.equippedSkills]
+        ? saveData.equippedSkills.slice(0, MAX_EQUIPPED_SKILLS)
         : [saveData.selectedSkill && HERO_SKILLS[saveData.selectedSkill] ? saveData.selectedSkill : 'sword_swing'];
       this.skillCharges = {};
       for (const sid of this.equippedSkills) this.skillCharges[sid] = 0;
@@ -2095,6 +2146,9 @@
       this.status = 'menu';
       this.debugGodMode = false;
       this.skillElementOverride = null;
+      this.queuedTap = null;
+      this._orbGen = 0;
+      this.tutorialHighlight = null;
       this.dpr = 1;
       this.paused = false;
       this.rafId = null;
@@ -2295,15 +2349,124 @@
       return picked;
     }
 
-    delayTargetMonstersTurns(delta = 1, maxCount = 1) {
-      const targets = this.pickTargetMonsters(maxCount);
-      if (targets.length === 0 || delta <= 0) return;
-      for (const m of targets) {
-        m.turnsLeft += delta;
-        if (this.fx) {
-          const pt = this.cb.getMonsterCenter(m.id);
-          this.fx.spawnFloat(pt.x, pt.y - 24, `⚡ 턴 +${delta}`, '#fef08a', 1.12);
+    initEnemyTurnQueue() {
+      const alive = this.getAliveMonsters();
+      this.enemyTurnQueue = alive.map((m) => m.id);
+      this._turnQueueJustPromoted = false;
+      if (alive.length > 0) {
+        const front = alive[0];
+        const turns = Math.max(2, Math.floor(Number(front.atkTurns) || 4));
+        this.enemyAttackTurnsLeft = turns;
+        this.enemyAttackTurnsMax = turns;
+      } else {
+        this.enemyAttackTurnsLeft = 0;
+        this.enemyAttackTurnsMax = 1;
+      }
+      this._mirrorTurnsLeftOnMonsters();
+    }
+
+    _mirrorTurnsLeftOnMonsters() {
+      const frontId = this.enemyTurnQueue[0] ?? null;
+      for (const m of this.monsters) {
+        if (!m || !m.alive) continue;
+        m.turnsLeft = m.id === frontId
+          ? Math.max(0, Math.floor(Number(this.enemyAttackTurnsLeft) || 0))
+          : Math.max(2, Math.floor(Number(m.atkTurns) || 4));
+      }
+    }
+
+    syncEnemyTurnQueue(showInterceptNotice = false) {
+      const alive = this.getAliveMonsters();
+      const aliveById = new Map(alive.map((m) => [m.id, m]));
+      const prevFrontId = this.enemyTurnQueue[0] ?? null;
+      const filtered = [];
+      for (const id of (Array.isArray(this.enemyTurnQueue) ? this.enemyTurnQueue : [])) {
+        if (aliveById.has(id) && !filtered.includes(id)) filtered.push(id);
+      }
+      for (const m of alive) {
+        if (!filtered.includes(m.id)) filtered.push(m.id);
+      }
+      this.enemyTurnQueue = filtered;
+      if (filtered.length === 0) {
+        this.enemyAttackTurnsLeft = 0;
+        this.enemyAttackTurnsMax = 1;
+        this._turnQueueJustPromoted = false;
+        return null;
+      }
+      const front = aliveById.get(filtered[0]);
+      if (prevFrontId !== null && prevFrontId !== front.id) {
+        const nextTurns = Math.max(2, Math.floor(Number(front.atkTurns) || 4));
+        this.enemyAttackTurnsLeft = nextTurns;
+        this.enemyAttackTurnsMax = nextTurns;
+        this._turnQueueJustPromoted = true;
+        if (showInterceptNotice) {
+          this.spawnPopup(GRID_SIZE / 2, 1.35, `⚡ 공격 저지! 다음: ${front.name} (${nextTurns}턴)`, '#fde047', 1.12);
         }
+      } else if (this.enemyAttackTurnsLeft <= 0) {
+        const nextTurns = Math.max(2, Math.floor(Number(front.atkTurns) || 4));
+        this.enemyAttackTurnsLeft = nextTurns;
+        this.enemyAttackTurnsMax = nextTurns;
+      }
+      this._mirrorTurnsLeftOnMonsters();
+      return front;
+    }
+
+    rotateEnemyTurnQueueAfterAttack(attackerId) {
+      const alive = this.getAliveMonsters();
+      const aliveById = new Map(alive.map((m) => [m.id, m]));
+      const filtered = (Array.isArray(this.enemyTurnQueue) ? this.enemyTurnQueue : [])
+        .filter((id) => aliveById.has(id) && id !== attackerId);
+      for (const m of alive) {
+        if (m.id !== attackerId && !filtered.includes(m.id)) filtered.push(m.id);
+      }
+      if (aliveById.has(attackerId)) filtered.push(attackerId);
+      this.enemyTurnQueue = filtered;
+      this._turnQueueJustPromoted = false;
+      if (filtered.length > 0) {
+        const nextFront = aliveById.get(filtered[0]);
+        const nextTurns = Math.max(2, Math.floor(Number(nextFront.atkTurns) || 4));
+        this.enemyAttackTurnsLeft = nextTurns;
+        this.enemyAttackTurnsMax = nextTurns;
+      } else {
+        this.enemyAttackTurnsLeft = 0;
+        this.enemyAttackTurnsMax = 1;
+      }
+      this._mirrorTurnsLeftOnMonsters();
+    }
+
+    getNextAttackingMonster() {
+      const alive = this.getAliveMonsters();
+      if (alive.length === 0) return null;
+      const aliveById = new Map(alive.map((m) => [m.id, m]));
+      for (const id of (Array.isArray(this.enemyTurnQueue) ? this.enemyTurnQueue : [])) {
+        if (aliveById.has(id)) return aliveById.get(id);
+      }
+      return alive[0];
+    }
+
+    getUpcomingAttackers() {
+      const alive = this.getAliveMonsters();
+      const aliveById = new Map(alive.map((m) => [m.id, m]));
+      const out = [];
+      for (const id of (Array.isArray(this.enemyTurnQueue) ? this.enemyTurnQueue : [])) {
+        const m = aliveById.get(id);
+        if (m && !out.includes(m)) out.push(m);
+      }
+      for (const m of alive) {
+        if (!out.includes(m)) out.push(m);
+      }
+      return out;
+    }
+
+    delayTargetMonstersTurns(delta = 2) {
+      const front = this.syncEnemyTurnQueue(false);
+      if (!front || delta <= 0) return;
+      this.enemyAttackTurnsLeft += delta;
+      this.enemyAttackTurnsMax = Math.max(this.enemyAttackTurnsMax || 1, this.enemyAttackTurnsLeft);
+      this._mirrorTurnsLeftOnMonsters();
+      if (this.fx) {
+        const pt = this.cb.getMonsterCenter(front.id);
+        this.fx.spawnFloat(pt.x, pt.y - 24, `⏱️ 공격 +${delta}턴 지연`, '#fef08a', 1.15);
       }
     }
 
@@ -2356,9 +2519,18 @@
 
     chargeOtherEquippedSkills(excludeSkillId, amount = 2) {
       if (amount <= 0) return;
-      for (const sid of this.getEquippedSkills()) {
-        if (sid === excludeSkillId) continue;
-        this.skillCharges[sid] = (this.skillCharges[sid] || 0) + amount;
+      const eq = this.getEquippedSkills();
+      if (MAX_EQUIPPED_SKILLS <= 1 || eq.length <= 1) {
+        // 1스킬 체계에서는 장착 스킬(자신) 게이지 즉시 충전!
+        const selfBonus = Math.max(amount, 6);
+        for (const sid of eq) {
+          this.skillCharges[sid] = (this.skillCharges[sid] || 0) + selfBonus;
+        }
+      } else {
+        for (const sid of eq) {
+          if (sid === excludeSkillId) continue;
+          this.skillCharges[sid] = (this.skillCharges[sid] || 0) + amount;
+        }
       }
       this.trySpawnSkillBlocksFromCharge();
     }
@@ -2422,6 +2594,7 @@
     }
 
     syncEquippedSkills(list) {
+      const prevSet = new Set(this.activeColors || []);
       const next = [...new Set((Array.isArray(list) ? list : []).filter((id) => Boolean(HERO_SKILLS[id])))].slice(0, MAX_EQUIPPED_SKILLS);
       this.equippedSkills = next.length > 0 ? next : ['sword_swing'];
       for (const sid of this.equippedSkills) {
@@ -2432,6 +2605,11 @@
       }
       if (Array.isArray(this.monsters) && this.monsters.length > 0) {
         this.activeColors = this.computeActiveColors(this.monsters);
+        if (Array.isArray(this.grid) && this.grid.length === GRID_SIZE) {
+          this.reconcileBoardToActiveColors(prevSet);
+          this.ensurePlayableBoard(true);
+          this.computeClusterHints();
+        }
       }
     }
 
@@ -2442,12 +2620,12 @@
           chosen.push(cid);
         }
       };
-      // 1. 현재 장착한 스킬의 속성 (항상 최우선 포함!)
+      // 1순위: 현재 장착한 스킬 1종의 요구 속성 (최우선 포함)
       for (const sid of this.getEquippedSkills()) {
         const sk = HERO_SKILLS[sid];
         if (sk && typeof sk.reqColor === 'number' && sk.reqColor >= 0) addColor(sk.reqColor);
       }
-      // 2. 현재 필드에 있는 적들의 약점 (보스 약점 우선, 이후 일반 적 약점)
+      // 2순위: 현재 필드에 있는 적들의 약점 (보스 약점 우선, 이후 일반 적 약점)
       const list = Array.isArray(monsters) ? monsters : [];
       for (const m of list) {
         if (m && m.isBoss) addColor(m.weakness);
@@ -2455,7 +2633,7 @@
       for (const m of list) {
         if (m && !m.isBoss) addColor(m.weakness);
       }
-      // 3. 그래도 5종 미만이면 남은 속성 중 랜덤 선택
+      // 3순위: 남은 칸은 기타 속성 중 랜덤 선택 (총 4색 유지)
       const rest = [];
       for (let i = 0; i < BLOCKS.length; i++) {
         if (!chosen.includes(i)) rest.push(i);
@@ -2468,8 +2646,97 @@
       return chosen.slice(0, BOARD_COLOR_COUNT);
     }
 
+    reconcileBoardToActiveColors(prevColorSet = null) {
+      if (!Array.isArray(this.grid) || this.grid.length !== GRID_SIZE) return;
+      const activeSet = new Set(this.activeColors || [0, 1, 2, 3]);
+      if (activeSet.size === 0) return;
+      const newlyAdded = prevColorSet
+        ? [...activeSet].filter((c) => !prevColorSet.has(c))
+        : [];
+      const pickPool = newlyAdded.length > 0 ? newlyAdded : [...activeSet];
+      let idx = 0;
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          const cell = this.grid[r]?.[c];
+          if (!cell || cell.kind !== 'block') continue;
+          if (cell.booster === 'rainbow' || cell.booster === 'skill') continue;
+          if (!activeSet.has(cell.color)) {
+            cell.color = pickPool[idx % pickPool.length];
+            cell.scale = Math.max(cell.scale || 1, 1.16);
+            idx++;
+          }
+        }
+      }
+    }
+
+    spawnTicketBoosterOnBoard(ticketId) {
+      const info = BOOSTER_TICKET_MAP[ticketId];
+      if (!info || !Array.isArray(this.grid) || this.grid.length !== GRID_SIZE) return false;
+      const cands = [];
+      const center = (GRID_SIZE - 1) / 2;
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          const cell = this.grid[r]?.[c];
+          if (!cell || cell.kind !== 'block' || cell.booster || cell.lightPrison > 0) continue;
+          const dist = Math.hypot(r - center, c - center);
+          cands.push({ r, c, score: dist + Math.random() * 1.4 });
+        }
+      }
+      if (cands.length === 0) return false;
+      cands.sort((a, b) => a.score - b.score);
+      const pick = cands[0];
+      const cell = this.grid[pick.r][pick.c];
+      const bType = info.booster === 'rocket'
+        ? (Math.random() < 0.5 ? 'rocket_h' : 'rocket_v')
+        : info.booster;
+      if (bType === 'rainbow') cell.color = -1;
+      cell.booster = bType;
+      cell.scale = 1.48;
+      this.spawnBurst(pick.c, pick.r, '#ffe066', 10);
+      this.spawnShockwave(pick.c + 0.5, pick.r + 0.5, 2.2, '#fde047');
+      return true;
+    }
+
+    applySelectedTicketsForStageStart() {
+      this.saveData.boosterTickets = normalizeBoosterTickets(this.saveData.boosterTickets);
+      const selected = normalizeSelectedTickets(this.saveData.selectedTickets, this.saveData.boosterTickets);
+      if (selected.length === 0) return [];
+      const used = [];
+      for (const tid of selected) {
+        if ((this.saveData.boosterTickets[tid] || 0) <= 0) continue;
+        if (this.spawnTicketBoosterOnBoard(tid)) {
+          this.saveData.boosterTickets[tid] -= 1;
+          used.push(tid);
+        }
+      }
+      this.saveData.selectedTickets = normalizeSelectedTickets(selected, this.saveData.boosterTickets);
+      if (used.length > 0) {
+        this.sound.playBoosterCreate();
+        const icons = used.map((id) => BOOSTER_TICKET_MAP[id]?.icon || '🎟️').join(' ');
+        this.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2 - 0.3, `🎟️ 시작 부스터 배치! ${icons}`, '#ffe066', 1.24);
+        saveGameData(this.saveData);
+      }
+      return used;
+    }
+
+    useTicketBeforeFirstMove(ticketId) {
+      if (this.status !== 'playing' || this.waveNum !== 1 || this.turnCount > 0) return false;
+      this.saveData.boosterTickets = normalizeBoosterTickets(this.saveData.boosterTickets);
+      if ((this.saveData.boosterTickets[ticketId] || 0) <= 0) return false;
+      if (!this.spawnTicketBoosterOnBoard(ticketId)) return false;
+      this.saveData.boosterTickets[ticketId] -= 1;
+      this.saveData.selectedTickets = normalizeSelectedTickets(this.saveData.selectedTickets, this.saveData.boosterTickets);
+      const info = BOOSTER_TICKET_MAP[ticketId];
+      this.sound.playBoosterCreate();
+      this.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2 - 0.2, `🎟️ ${info.icon} ${info.shortName} 배치!`, '#ffe066', 1.22);
+      this.computeClusterHints();
+      this.persistActiveRun();
+      this.cb.onHudUpdate();
+      return true;
+    }
+
     pickRandomActiveColor() {
-      const pool = Array.isArray(this.activeColors) && this.activeColors.length > 0 ? this.activeColors : [0, 1, 2, 3, 4];
+      const pool = Array.isArray(this.activeColors) && this.activeColors.length > 0 ? this.activeColors : [0, 1, 2, 3];
       return pool[Math.floor(Math.random() * pool.length)];
     }
 
@@ -2536,7 +2803,7 @@
       this.saveData.lastStageId = targetStage.id;
       this.saveData.lastSubStage = chosenSub;
       this.numColors = BOARD_COLOR_COUNT;
-      this.activeColors = [0, 1, 2, 3, 4];
+      this.activeColors = [0, 1, 2, 3];
       // 영구 누적 레벨·경험치 유지 (판마다 초기화되지 않음!)
       this.heroLv = Math.max(1, Math.floor(Number(this.saveData.heroLv) || 1));
       this.heroExpMax = calcHeroExpMax(this.heroLv);
@@ -2549,6 +2816,9 @@
       this.hitstopTimer = 0;
       this.runRecorded = false;
       this.waveNum = 1;
+      this.turnCount = 0;
+      this.queuedTap = null;
+      this._orbGen = (this._orbGen || 0) + 1;
       if (!this.saveData.stageBestWaves) this.saveData.stageBestWaves = {};
       const initGw = toGlobalWave(this.subStage, 1);
       if ((this.saveData.stageBestWaves[targetStage.id] || 0) < initGw) this.saveData.stageBestWaves[targetStage.id] = initGw;
@@ -2571,6 +2841,7 @@
       this.shockwaves = [];
 
       this.spawnWave(true);
+      this.applySelectedTicketsForStageStart();
       this.ensurePlayableBoard(true);
       this.computeClusterHints();
       this.persistActiveRun();
@@ -2610,9 +2881,11 @@
       );
       return {
         statScale: STAT_SCALE,
+        hpMode: 'hearts',
         stageId: this.currentStageId,
         subStage: this.subStage || 1,
         waveNum: this.waveNum,
+        turnCount: Math.max(0, Math.floor(Number(this.turnCount) || 0)),
         heroLv: this.heroLv,
         heroHp: this.heroHp,
         heroShields: this.getShieldTotal(),
@@ -2625,11 +2898,14 @@
         combo: this.combo,
         maxCombo: this.maxCombo,
         lockedTargetId: this.lockedTargetId,
+        enemyTurnQueue: Array.isArray(this.enemyTurnQueue) ? [...this.enemyTurnQueue] : [],
+        enemyAttackTurnsLeft: Math.max(0, Math.floor(Number(this.enemyAttackTurnsLeft) || 0)),
+        enemyAttackTurnsMax: Math.max(1, Math.floor(Number(this.enemyAttackTurnsMax) || 1)),
         obstacleSeq: this.obstacleSeq || 0,
         bambooCols: Array.isArray(this.bambooCols) ? [...this.bambooCols] : [],
         rockfallPopCount: Math.max(0, Math.floor(Number(this.rockfallPopCount) || 0)),
         dynamitePopCount: Math.max(0, Math.floor(Number(this.dynamitePopCount) || 0)),
-        activeColors: [...(this.activeColors || [0, 1, 2, 3, 4])],
+        activeColors: [...(this.activeColors || [0, 1, 2, 3])],
         skillCharges: { ...this.skillCharges },
         monsters: this.monsters.map((m) => ({ ...m })),
         grid: gridData,
@@ -2645,13 +2921,22 @@
       this.saveData.lastStageId = this.currentStageId;
       this.saveData.lastSubStage = this.subStage;
       this.waveNum = Math.max(1, Math.min(STAGE_WAVE_COUNT, run.waveNum || 1));
+      this.turnCount = Math.max(0, Math.floor(Number(run.turnCount) || (this.waveNum > 1 || (run.kills || 0) > 0 || (run.score || 0) > 0 ? 1 : 0)));
+      this.queuedTap = null;
+      this._orbGen = (this._orbGen || 0) + 1;
       this.numColors = BOARD_COLOR_COUNT;
       const migrateMult = run.statScale === STAT_SCALE ? 1 : STAT_SCALE;
       this.heroLv = Math.max(1, Math.floor(Number(this.saveData.heroLv) || Number(run.heroLv) || 1));
       this.heroExpMax = calcHeroExpMax(this.heroLv);
       this.heroExp = Math.max(0, Math.min(this.heroExpMax - 1, Math.floor(Number(this.saveData.heroExp) || Number(run.heroExp) || 0)));
-      const restoredHp = Math.round((Number(run.heroHp) || this.maxHeroHp / migrateMult) * migrateMult);
-      this.heroHp = Math.max(1, Math.min(this.maxHeroHp, restoredHp));
+      if (run.hpMode === 'hearts') {
+        const restoredHp = Math.round(Number(run.heroHp) || this.maxHeroHp);
+        this.heroHp = Math.max(1, Math.min(this.maxHeroHp, restoredHp));
+      } else {
+        const legacyMax = Math.max(100, (100 + (this.heroLv - 1) * 20) * (run.statScale === STAT_SCALE ? STAT_SCALE : 1));
+        const legacyRatio = Math.max(0.1, Math.min(1, (Number(run.heroHp) || legacyMax) / legacyMax));
+        this.heroHp = Math.max(1, Math.min(this.maxHeroHp, Math.ceil(legacyRatio * this.maxHeroHp)));
+      }
       if (Array.isArray(run.shieldBuffs)) {
         this.shieldBuffs = run.shieldBuffs
           .filter((s) => s && Number(s.count) > 0 && Number(s.turns) > 0)
@@ -2683,24 +2968,29 @@
         this.skillCharges[sid] = Math.max(0, Number(run.skillCharges?.[sid]) || 0);
       }
       this.monsters = run.monsters.map((m) => {
-        const atkDmg = Math.round((Number(m.atkDmg) || 10) * migrateMult);
-        const baseAtkDmg = Math.round((Number(m.baseAtkDmg) || Number(m.atkDmg) || 10) * migrateMult);
         const maxHp = Math.round((Number(m.maxHp) || 20) * migrateMult);
         const hp = +(Math.min(maxHp, (Number(m.hp) || 0) * migrateMult)).toFixed(1);
         const baseMon = findMonsterBase(m.key);
         const weakness = (typeof m.weakness === 'number' && m.weakness >= 0 && m.weakness < BLOCKS.length)
           ? m.weakness
           : (baseMon ? baseMon.weakness : 0);
-        const tempAtkDebuffs = Array.isArray(m.tempAtkDebuffs)
-          ? m.tempAtkDebuffs.filter((d) => d && Number(d.amount) > 0 && Number(d.turns) > 0).map((d) => ({ ...d }))
-          : [];
-        return { ...m, weakness, atkDmg, baseAtkDmg, maxHp, hp, healOnKill: baseAtkDmg, tempAtkDebuffs };
+        const atkTurns = Math.max(3, Math.floor(Number(m.atkTurns) || (baseMon?.atkTurns || 4)));
+        return { ...m, weakness, atkTurns, atkDmg: 1, baseAtkDmg: 1, maxHp, hp, displayHp: hp, healOnKill: 0, tempAtkDebuffs: [] };
       });
       let maxId = nextMonsterId;
       for (const m of this.monsters) if (m.id >= maxId) maxId = m.id + 1;
       nextMonsterId = maxId;
-      const savedColors = Array.isArray(run.activeColors)
-        ? [...new Set(run.activeColors.filter((x) => typeof x === 'number' && x >= 0 && x < BLOCKS.length))].slice(0, BOARD_COLOR_COUNT)
+      if (Array.isArray(run.enemyTurnQueue) && run.enemyTurnQueue.length > 0) {
+        this.enemyTurnQueue = run.enemyTurnQueue.map((id) => Number(id));
+        this.enemyAttackTurnsLeft = Math.max(1, Math.floor(Number(run.enemyAttackTurnsLeft) || 4));
+        this.enemyAttackTurnsMax = Math.max(this.enemyAttackTurnsLeft, Math.floor(Number(run.enemyAttackTurnsMax) || this.enemyAttackTurnsLeft));
+        this._turnQueueJustPromoted = false;
+        this.syncEnemyTurnQueue(false);
+      } else {
+        this.initEnemyTurnQueue();
+      }
+      const savedColors = Array.isArray(run.activeColors) && run.activeColors.length === BOARD_COLOR_COUNT
+        ? [...new Set(run.activeColors.filter((x) => typeof x === 'number' && x >= 0 && x < BLOCKS.length))]
         : [];
       this.activeColors = savedColors.length === BOARD_COLOR_COUNT ? savedColors : this.computeActiveColors(this.monsters);
 
@@ -2738,6 +3028,7 @@
           return makeCell(restoredColor, extras);
         })
       );
+      this.reconcileBoardToActiveColors();
       this.particles = [];
       this.beams = [];
       this.popups = [];
@@ -2801,17 +3092,23 @@
     }
 
     spawnWave(initial = false) {
+      const prevColorSet = new Set(this.activeColors || []);
       this.numColors = BOARD_COLOR_COUNT;
-      this.monsters = generateStageWave(this.currentStage, this.waveNum, this.heroLv, this.subStage || 1);
+      this.monsters = generateStageWave(this.currentStage, this.waveNum, this.heroLv, this.subStage || 1).map((m) => ({
+        ...m,
+        displayHp: m.hp,
+      }));
+      this.initEnemyTurnQueue();
       this.activeColors = this.computeActiveColors(this.monsters);
       this.markMonstersSeen(this.monsters);
       this.lockedTargetId = null;
       this.rrCursor = 0;
-      // v0.14.0: 첫 웨이브만 새 5색 보드 생성, 웨이브 전환 시 보드를 유지하되 웨이브 임시 기믹(⏳ 꿀통·임시 바위/영혼/포도 등)은 정리!
+      // v0.21.0: 동적 4색 보드(장착 스킬 1종 우선 → 약점 우선 → 기타) · 웨이브 전환 시 보드 유지 + 임시 기믹 정리 + 4색 정렬
       if (initial) {
         this.buildFreshBoard(false);
       } else {
         this.clearWaveTempGimmicks();
+        this.reconcileBoardToActiveColors(prevColorSet);
       }
       this.applyWaveStartGimmicks(this.waveNum);
       this.ensurePlayableBoard(true);
@@ -2848,6 +3145,38 @@
       if (!m || !m.alive) return;
       this.lockedTargetId = this.lockedTargetId === monsterId ? null : monsterId;
       this.cb.onHudUpdate();
+      this.cb.onPlayerAction?.({ type: 'target', monsterId });
+    }
+
+    findBestTutorialCluster() {
+      if (!Array.isArray(this.grid) || this.grid.length !== GRID_SIZE) return null;
+      const weakSet = this.getActiveWeaknessSet();
+      const vis = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(false));
+      let best = null;
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          if (vis[r][c]) continue;
+          const cell = this.grid[r]?.[c];
+          if (!cell || cell.kind !== 'block' || cell.booster || cell.lightPrison > 0) continue;
+          const grp = this.findBlockGroup(r, c);
+          for (const p of grp) vis[p.r][p.c] = true;
+          if (grp.length < 2) continue;
+          const isWeak = weakSet.has(cell.color);
+          const score = grp.length * 2 + (isWeak ? 7 : 0) + (grp.length >= 5 ? 8 : 0);
+          if (!best || score > best.score) {
+            const avgR = grp.reduce((s, p) => s + p.r, 0) / grp.length;
+            const avgC = grp.reduce((s, p) => s + p.c, 0) / grp.length;
+            let anchor = grp[0];
+            let bestDist = Infinity;
+            for (const p of grp) {
+              const d = Math.hypot(p.r - avgR, p.c - avgC);
+              if (d < bestDist) { bestDist = d; anchor = p; }
+            }
+            best = { cells: grp, anchor, colorId: cell.color, isWeak, score };
+          }
+        }
+      }
+      return best;
     }
 
     getActiveWeaknessSet() {
@@ -2930,36 +3259,38 @@
     }
 
     healHero(amount) {
-      if (amount <= 0 || this.heroHp <= 0) return 0;
+      const amt = Math.floor(Number(amount) || 0);
+      if (amt <= 0 || this.heroHp <= 0) return 0;
       const before = this.heroHp;
-      this.heroHp = Math.min(this.maxHeroHp, this.heroHp + amount);
+      this.heroHp = Math.min(this.maxHeroHp, this.heroHp + amt);
       const gained = this.heroHp - before;
       if (gained > 0 && this.fx) {
-        this.fx.spawnFloat(this.fx.width * 0.36, 74, `💚 +${gained} HP`, '#8ef55b', 1.12);
+        this.fx.spawnFloat(this.fx.width * 0.22, 240, `❤️ +${gained}`, '#8ef55b', 1.18);
       }
       this.cb.onHeroFlash('heal');
       return gained;
     }
 
-    damageHero(amount) {
-      if (amount <= 0) return false;
+    damageHero(amount = 1) {
+      const dmg = Math.max(1, Math.floor(Number(amount) || 1));
+      if (dmg <= 0) return false;
       if (this.debugGodMode) {
         if (this.fx) {
-          this.fx.spawnFloat(this.fx.width * 0.36, 74, '🛠️ 무적!', '#a7f3d0', 1.15);
+          this.fx.spawnFloat(this.fx.width * 0.22, 240, '🛠️ 무적!', '#a7f3d0', 1.15);
         }
         return true;
       }
       if (this.consumeShield()) {
         this.sound.playUnlock();
         if (this.fx) {
-          this.fx.spawnFloat(this.fx.width * 0.36, 74, '🛡️ 실드 방어!', '#7dd3fc', 1.25);
+          this.fx.spawnFloat(this.fx.width * 0.22, 240, '🛡️ 실드 방어!', '#7dd3fc', 1.25);
         }
         this.cb.onHeroFlash('shield');
         return true;
       }
-      this.heroHp = Math.max(0, this.heroHp - amount);
+      this.heroHp = Math.max(0, this.heroHp - dmg);
       if (this.fx) {
-        this.fx.spawnFloat(this.fx.width * 0.36, 74, `💔 -${amount} HP`, '#ff7675', 1.2);
+        this.fx.spawnFloat(this.fx.width * 0.22, 240, `💔 -${dmg} (❤️ ${this.heroHp})`, '#ff7675', 1.25);
       }
       this.cb.onHeroFlash('hit');
       return false;
@@ -3897,13 +4228,38 @@
         plan.push({ r: h.r, c: h.c, colorId: h.colorId, target, dmg, isWeak, isImmune });
       }
 
-      const staggerMs = plan.length > 10 ? 28 : 42;
-      const flightMs = 310;
-      const impactPromises = [];
+      const gen = this._orbGen;
+      const staggerMs = plan.length > 10 ? 14 : 20;
+      const flightMs = 205;
 
+      // 논리 HP·처치 보상은 즉시 반영해 다음 연타가 정확한 잔여 체력/약점을 계산할 수 있게 함
+      const slainCoinMap = new Map();
+      for (let i = 0; i < plan.length; i++) {
+        const item = plan[i];
+        const m = item.target;
+        if (!m) continue;
+        if (typeof m.displayHp !== 'number') m.displayHp = m.hp;
+        const wasAlive = m.alive && m.hp > 0;
+        if (wasAlive && !item.isImmune) {
+          m.hp = Math.max(0, +(m.hp - item.dmg).toFixed(2));
+          if (m.hp <= 0) {
+            const coins = this.handleSingleMonsterSlain(m, { deferVisualDefeat: true });
+            if (coins > 0) slainCoinMap.set(m.id, coins);
+          }
+        }
+      }
+
+      const lastOrbIdxByMon = new Map();
+      for (let i = 0; i < plan.length; i++) {
+        if (plan[i].target) lastOrbIdxByMon.set(plan[i].target.id, i);
+      }
+
+      let maxArriveMs = 0;
       for (let i = 0; i < plan.length; i++) {
         const item = plan[i];
         const delayMs = i * staggerMs;
+        const arriveMs = delayMs + flightMs;
+        if (arriveMs > maxArriveMs) maxArriveMs = arriveMs;
         const blk = BLOCKS[item.colorId] || BLOCKS[0];
         const startPt = this.getCellShellCoords(item.r, item.c);
         const endPt = this.cb.getMonsterCenter(item.target.id);
@@ -3915,11 +4271,18 @@
           });
         }
 
-        const p = this.delay(delayMs + flightMs).then(() => {
+        setTimeout(() => {
+          if (this._orbGen !== gen) return;
           const m = item.target;
+          if (!m) return;
           const hitPt = this.cb.getMonsterCenter(m.id);
-          const wasAlive = m.alive && m.hp > 0;
-          if (wasAlive && !item.isImmune) m.hp = Math.max(0, +(m.hp - item.dmg).toFixed(2));
+          if (!item.isImmune) {
+            const curDisp = typeof m.displayHp === 'number' ? m.displayHp : m.hp;
+            m.displayHp = Math.max(m.hp, +(curDisp - item.dmg).toFixed(2));
+          }
+          if (lastOrbIdxByMon.get(m.id) === i) {
+            m.displayHp = Math.min(typeof m.displayHp === 'number' ? m.displayHp : m.hp, m.hp);
+          }
           this.sound.playOrbHit(item.isWeak, i);
           if (this.fx) {
             if (item.isImmune) {
@@ -3936,17 +4299,39 @@
             }
           }
           this.cb.onMonsterVisual(m.id, 'hit');
-          if (wasAlive && m.hp <= 0) this.handleSingleMonsterSlain(m);
-          else this.cb.onHudUpdate();
-        });
-        impactPromises.push(p);
+          if (!m.alive && m.displayHp <= 0 && !m._defeatVisualShown) {
+            m._defeatVisualShown = true;
+            this.sound.playMonsterDefeat();
+            this.cb.onMonsterVisual(m.id, 'defeat');
+            const cGain = slainCoinMap.get(m.id) || m.rewardCoins || (m.isBoss ? 100 : 18);
+            if (this.fx) {
+              this.fx.spawnFloat(hitPt.x, hitPt.y - 26, `🪙 +${cGain}`, '#ffe066', m.isBoss ? 1.32 : 1.08);
+            }
+          }
+          this.cb.onHudUpdate();
+        }, arriveMs);
       }
 
-      await Promise.all(impactPromises);
+      // 웨이브 전멸 시에만 막타 구체가 꽂힐 때까지 잠깐 대기, 평상시엔 80ms 후 즉시 연타 허용!
+      const waveClearedNow = this.getAliveMonsters().length === 0;
+      if (waveClearedNow) {
+        await this.delay(Math.min(260, Math.max(150, maxArriveMs)));
+        for (const m of this.monsters) {
+          m.displayHp = m.hp;
+          if (!m.alive && !m._defeatVisualShown) {
+            m._defeatVisualShown = true;
+            this.sound.playMonsterDefeat();
+            this.cb.onMonsterVisual(m.id, 'defeat');
+          }
+        }
+        this.cb.onHudUpdate();
+      } else {
+        await this.delay(80);
+      }
     }
 
-    handleSingleMonsterSlain(m) {
-      if (!m.alive) return;
+    handleSingleMonsterSlain(m, opts = {}) {
+      if (!m.alive) return 0;
       m.alive = false;
       if (this.lockedTargetId === m.id) this.lockedTargetId = null;
 
@@ -3955,10 +4340,10 @@
       if (this.kills > this.saveData.bestKills) this.saveData.bestKills = this.kills;
       this.addScore(m.rewardScore);
 
-      // Award Coins (Boss = 4x normal!)
-      const gainedCoins = m.rewardCoins || (m.isBoss ? 100 : 25);
+      // Award Coins (Boss = 100, Normal = 18)
+      const gainedCoins = m.rewardCoins || (m.isBoss ? 100 : 18);
       this.saveData.coins = (this.saveData.coins || 0) + gainedCoins;
-      if (this.fx) {
+      if (!opts.deferVisualDefeat && this.fx) {
         const pt = this.cb.getMonsterCenter(m.id);
         this.fx.spawnFloat(pt.x, pt.y - 26, `🪙 +${gainedCoins}`, '#ffe066', m.isBoss ? 1.32 : 1.08);
       }
@@ -3978,13 +4363,15 @@
       this.saveData.heroExp = this.heroExp;
       this.saveData.heroExpMax = this.heroExpMax;
       const leveledUp = levelsGained > 0;
+      let healedOnLv = 0;
       if (leveledUp) {
         if (this.heroLv > (this.saveData.bestLevel || 1)) this.saveData.bestLevel = this.heroLv;
-        this.healHero(levelsGained * HP_PER_LEVEL);
+        healedOnLv = this.healHero(levelsGained);
       }
 
       this.purifyBoard(m.isBoss || leveledUp ? Infinity : 1);
       this.releaseMonsterSouls(m.id);
+      this.syncEnemyTurnQueue(true);
 
       // Stage gimmick kill triggers (scoped cleanly to stage gimmick):
       if (this.currentStage?.gimmick === 'grape_bomb' && GRAPE_BOMB_MONSTERS.has(m.key)) {
@@ -3993,19 +4380,24 @@
         }
       }
 
-      this.sound.playMonsterDefeat();
-      this.cb.onMonsterVisual(m.id, 'defeat');
+      if (!opts.deferVisualDefeat) {
+        m.displayHp = 0;
+        m._defeatVisualShown = true;
+        this.sound.playMonsterDefeat();
+        this.cb.onMonsterVisual(m.id, 'defeat');
+      }
 
       if (leveledUp) {
+        const healTag = healedOnLv > 0 ? `❤️ +${healedOnLv} · ` : '';
         this.spawnPopup(
           GRID_SIZE / 2,
           GRID_SIZE / 2,
-          `🎉 LV.${this.heroLv} 레벨업! HP +${levelsGained * HP_PER_LEVEL} · 공격력 ${formatAtkDisplay(this.heroAtk)}!`,
+          `🎉 LV.${this.heroLv} 레벨업! ${healTag}공격력 ${formatAtkDisplay(this.heroAtk)}!`,
           '#fff28c',
           1.2
         );
       } else if (m.isBoss) {
-        this.triggerHitstop(0.11, 0.48, true);
+        this.triggerHitstop(0.08, 0.42, true);
         this.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, `👑 ${m.name} 토벌!`, '#8ef55b', 1.26);
         const rr = 2 + Math.floor(Math.random() * 4);
         const cc = 2 + Math.floor(Math.random() * 4);
@@ -4015,6 +4407,7 @@
         }
       }
       this.cb.onHudUpdate();
+      return gainedCoins;
     }
 
     // -----------------------------------------------------------------------
@@ -4022,6 +4415,11 @@
     // -----------------------------------------------------------------------
 
     async handleTap(r, c) {
+      if (this.status === 'animating') {
+        // 1회 입력 버퍼링: 애니메이션 직후 바로 다음 탭 이어서 실행!
+        this.queuedTap = { r, c };
+        return;
+      }
       if (this.status !== 'playing') return;
       const cell = this.grid[r]?.[c];
       if (!cell) return;
@@ -4029,6 +4427,7 @@
         await this._executeTapInner(r, c, cell);
       } catch (err) {
         console.error('[MonsterPuzzle] handleTap error:', err);
+        this.queuedTap = null;
         if (this.status === 'animating') {
           this.status = 'playing';
           this.ensurePlayableBoard(true);
@@ -4050,6 +4449,8 @@
       if (cell.booster === 'skill') {
         const sId = cell.skillId || this.getEquippedSkills()[0];
         this.status = 'animating';
+        this.turnCount = (this.turnCount || 0) + 1;
+        this.cb.onPlayerAction?.({ type: 'tap', kind: 'skill', turnCount: this.turnCount });
         this.grid[r][c] = null;
         this.turnOrbHits = [];
         this._turnHoneyTriggered = new Set();
@@ -4072,6 +4473,8 @@
 
       if (cell.booster) {
         this.status = 'animating';
+        this.turnCount = (this.turnCount || 0) + 1;
+        this.cb.onPlayerAction?.({ type: 'tap', kind: 'booster', turnCount: this.turnCount });
         this.combo++;
         this.maxCombo = Math.max(this.maxCombo, this.combo);
         this.turnOrbHits = [];
@@ -4099,6 +4502,8 @@
       }
 
       this.status = 'animating';
+      this.turnCount = (this.turnCount || 0) + 1;
+      this.cb.onPlayerAction?.({ type: 'tap', kind: 'block', count: group.length, turnCount: this.turnCount });
       this.combo++;
       this.maxCombo = Math.max(this.maxCombo, this.combo);
 
@@ -4505,17 +4910,17 @@
         this.queuePendingSkillEffect(() => this.addTimedShield(1, 2));
         this.addScore(580);
       } else if (sid === 'treasure_hunting') {
-        // 트레져 헌팅: 무작위 20칸 파괴 -> 불 속성 피해 -> 2턴간 지정한 적 공격력 50% 감소
+        // 트레져 헌팅: 무작위 20칸 파괴 -> 불 속성 피해 -> 용사 체력 ❤️ +1 회복
         this.sound.playArcane();
         this.sound.playFireball();
         this.triggerHitstop(0.105, 0.44, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '💎 트레져 헌팅!! (2T 적 ATK -50%)', '#ff9aa2', 1.36);
+        this.spawnPopup(c + 0.5, r + 0.5, '💎 트레져 헌팅!! (❤️ +1 회복)', '#ff9aa2', 1.36);
         this.spawnShockwave(c + 0.5, r + 0.5, 4.4, '#ff4757');
         for (const p of pickRandomCells(20)) {
           this.spawnBeam(c, r, p.cc, p.rr, '#ff9aa2');
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.reduceTargetMonstersAtkPercent(0.5, 1, 2));
+        this.queuePendingSkillEffect(() => this.healHero(1));
         this.addScore(620);
       } else if (sid === 'shining_road') {
         // 샤이닝 로드: 세로 20칸 파괴 -> 빛 속성 피해 -> 2턴간 공격력 50% 증가
@@ -4615,17 +5020,17 @@
         }
         this.addScore(780);
       } else if (sid === 'soul_ascension') {
-        // 혼의 성불: 무작위 30칸 파괴 -> 어둠 속성 피해 -> 다른 스킬 요구치 2개씩 충전
+        // 혼의 성불: 무작위 30칸 파괴 -> 어둠 속성 피해 -> 장착 스킬 게이지 +6 충전
         this.sound.playArcane();
         this.sound.playSlash();
-        this.triggerHitstop(0.115, 0.52, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '☁️ 혼의 성불!! (타 스킬 충전 +2)', '#c4b5fd', 1.42);
+        this.triggerHitstop(0.085, 0.45, true);
+        this.spawnPopup(c + 0.5, r + 0.5, '☁️ 혼의 성불!! (게이지 +6)', '#c4b5fd', 1.42);
         this.spawnShockwave(c + 0.5, r + 0.5, 5.2, '#7c3aed');
         for (const p of pickRandomCells(30)) {
           this.spawnBeam(c, r, p.cc, p.rr, '#c4b5fd');
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.chargeOtherEquippedSkills('soul_ascension', 2));
+        this.queuePendingSkillEffect(() => this.chargeOtherEquippedSkills('soul_ascension', 6));
         this.addScore(820);
       } else if (sid === 'crossbow_shot') {
         // 크로스보우 샷: 이 위치와 무작위 구간들 세로 30칸 파괴 -> 어둠 속성 피해
@@ -4723,12 +5128,12 @@
               targets.push({ r, c, type: nt });
             }
           }
-        await this.delay(220);
+        await this.delay(135);
         for (const t of targets) {
           if (this.grid[t.r][t.c]) {
             this.grid[t.r][t.c] = null;
             await this.detonateSingleBooster(t.r, t.c, t.type, new Set());
-            await this.delay(45);
+            await this.delay(26);
           }
         }
         return;
@@ -4876,7 +5281,7 @@
         this.addScore(Math.max(300, hit * 45));
       }
       if (chainQueue.length > 0) {
-        await this.delay(95);
+        await this.delay(55);
         await this.processChainQueue(chainQueue, visitedSet);
       }
     }
@@ -4884,7 +5289,7 @@
     async processChainQueue(chainQueue, visitedSet = new Set()) {
       for (const item of chainQueue) {
         await this.detonateSingleBooster(item.r, item.c, item.type, visitedSet, item.skillId);
-        await this.delay(60);
+        await this.delay(32);
       }
     }
 
@@ -5106,6 +5511,7 @@
           const newlyUnlockedSkills = getNewlyUnlockedSkillsFromSet(prevShopSet, this.saveData);
 
           this.status = 'gameover';
+          this.queuedTap = null;
           this.saveData.activeRun = null;
           this.sound.playUnlock();
           const clearTitle = isLandClear ? `🏆 ${st.name} 완주!!` : `✨ ${st.name} ${curSub}스테이지 클리어!`;
@@ -5129,7 +5535,7 @@
           }
           await saveGameData(this.saveData);
           this.cb.onHudUpdate();
-          await this.delay(450);
+          await this.delay(280);
           if (newlyUnlockedSkills.length > 0) this.sound.playSkillSpawn();
           this.cb.onGameOver({
             reason: 'victory',
@@ -5152,6 +5558,7 @@
           return;
         }
 
+        this.queuedTap = null;
         this.waveNum += 1;
         const nextGw = toGlobalWave(curSub, this.waveNum);
         if (nextGw > (this.saveData.stageBestWaves[st.id] || 0)) {
@@ -5164,7 +5571,7 @@
         // 필드 중앙에 WAVE CLEAR 문구 표시 후 보드 유지 상태로 다음 웨이브 진입!
         this.spawnShockwave(GRID_SIZE / 2, GRID_SIZE / 2, 4.4, '#ffe066');
         this.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, '✨ WAVE CLEAR ✨', '#ffe066', 1.52);
-        await this.delay(560);
+        await this.delay(310);
         this.spawnWave(false);
         this.status = 'playing';
         this.persistActiveRun();
@@ -5180,13 +5587,22 @@
       if (advanceMonsterTurn) {
         this.tickAtkBuffs();
         this.tickMummyBlocks();
-        for (const m of alive) {
-          if (this.heroHp <= 0) break;
-          m.turnsLeft -= 1;
-          if (m.turnsLeft <= 0) {
-            await this.handleMonsterAttack(m);
-            if (this.heroHp <= 0) break;
+        const attacker = this.syncEnemyTurnQueue(false);
+        if (attacker && this.heroHp > 0) {
+          if (this._turnQueueJustPromoted) {
+            this._turnQueueJustPromoted = false;
+            this._mirrorTurnsLeftOnMonsters();
+          } else {
+            this.enemyAttackTurnsLeft = Math.max(0, this.enemyAttackTurnsLeft - 1);
+            this._mirrorTurnsLeftOnMonsters();
+            if (this.enemyAttackTurnsLeft <= 0) {
+              await this.handleMonsterAttack(attacker);
+              this.rotateEnemyTurnQueueAfterAttack(attacker.id);
+              this.cb.onHudUpdate();
+            }
           }
+        } else {
+          this._turnQueueJustPromoted = false;
         }
         this.tickShieldBuffs();
         this.tickMonsterDebuffs();
@@ -5195,6 +5611,7 @@
       const stillPlayable = this.ensurePlayableBoard(true);
       if (this.heroHp <= 0 || !stillPlayable) {
         this.status = 'gameover';
+        this.queuedTap = null;
         this.saveData.activeRun = null;
         this.sound.playGameOver();
         if (!this.runRecorded) {
@@ -5227,16 +5644,21 @@
       this.persistActiveRun();
       this.cb.onHudUpdate();
       this.updateHover(this.hoverCell);
+      if (this.queuedTap) {
+        const nextTap = this.queuedTap;
+        this.queuedTap = null;
+        setTimeout(() => {
+          if (this.status === 'playing') this.handleTap(nextTap.r, nextTap.c);
+        }, 0);
+      }
     }
 
     async handleMonsterAttack(m) {
       this.sound.playPenaltyCast();
       this.screenShake = 0.28;
-      m.turnsLeft = m.atkTurns;
 
-      // Attack: deals Hero HP damage (or absorbed by shield) + zone gimmick ONLY for official gimmick monsters
-      const effAtk = this.getEffectiveMonsterAtk(m);
-      const blockedByShield = this.damageHero(effAtk);
+      // Attack: deals 1 Heart damage (or absorbed by shield) + zone gimmick ONLY for official gimmick monsters
+      const blockedByShield = this.damageHero(1);
       const penaltyParts = [];
       if (SOUL_MONSTERS.has(m.key)) {
         const cnt = this.spawnGimmickBlocks('soul', 1, { ownerMonsterId: null, waveTemp: false });
@@ -5259,12 +5681,12 @@
         GRID_SIZE / 2,
         blockedByShield
           ? `🛡️ ${m.name} 공격 방어!${penaltyText}`
-          : `⚔️ ${m.name}! -${effAtk} HP${penaltyText}`,
+          : `⚔️ ${m.name} 공격! 💔 -1${penaltyText}`,
         blockedByShield ? '#7dd3fc' : '#ffd6e0',
-        1.12
+        1.16
       );
       this.cb.onHudUpdate();
-      await this.delay(270);
+      await this.delay(150);
     }
 
     delay(ms) {
@@ -5329,7 +5751,7 @@
       }
       this.time += dt;
       if (this.screenShake > 0) this.screenShake = Math.max(0, this.screenShake - dt);
-      const lerp = Math.min(1, dt * 16);
+      const lerp = Math.min(1, dt * 22);
       for (let r = 0; r < GRID_SIZE; r++)
         for (let c = 0; c < GRID_SIZE; c++) {
           const cell = this.grid[r][c];
@@ -5415,6 +5837,42 @@
 
       if (this.currentStage?.gimmick === 'bamboo' && Array.isArray(this.bambooCols) && this.bambooCols.length > 0) {
         this.drawBambooColIndicators(ctx);
+      }
+
+      if (this.tutorialHighlight && Array.isArray(this.tutorialHighlight.cells) && this.tutorialHighlight.cells.length > 0) {
+        const pulse = 0.55 + 0.45 * Math.sin(this.time * 7.2);
+        ctx.save();
+        for (const p of this.tutorialHighlight.cells) {
+          const hx = this.padPx + p.c * this.cellPx + 2.5;
+          const hy = this.padPx + p.r * this.cellPx + 2.5;
+          const hs = this.cellPx - 5;
+          this.roundRect(ctx, hx, hy, hs, hs, 10);
+          ctx.fillStyle = `rgba(254, 240, 138, ${0.14 + pulse * 0.14})`;
+          ctx.fill();
+          ctx.lineWidth = 2.6 + pulse * 1.1;
+          ctx.strokeStyle = `rgba(255, 232, 92, ${0.72 + pulse * 0.28})`;
+          ctx.shadowColor = '#fde047';
+          ctx.shadowBlur = 10;
+          ctx.stroke();
+        }
+        const anc = this.tutorialHighlight.anchor || this.tutorialHighlight.cells[0];
+        if (anc) {
+          const ax = this.padPx + (anc.c + 0.5) * this.cellPx;
+          const ay = this.padPx + (anc.r + 0.5) * this.cellPx;
+          const bob = Math.sin(this.time * 8.5) * 4.5;
+          ctx.shadowBlur = 8;
+          ctx.shadowColor = 'rgba(0,0,0,0.65)';
+          ctx.beginPath();
+          ctx.arc(ax, ay, this.cellPx * (0.34 + pulse * 0.12), 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(255, 255, 255, ${0.55 + pulse * 0.35})`;
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+          ctx.font = `${Math.round(this.cellPx * 0.56)}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('👆', ax + 3, ay + this.cellPx * 0.28 + bob);
+        }
+        ctx.restore();
       }
 
       for (const sw of this.shockwaves) {
@@ -7294,6 +7752,17 @@
   let resizeObs = null;
   let onKeyDownFn = null;
   const registeredUiIds = [];
+  let replyStatus = 'idle'; // 'idle' | 'generating' | 'streaming' | 'arrived'
+  let replyCharName = null;
+  let replyLastTicket = null;
+  let lastTicketAwardAt = 0;
+  let lastAwardedSig = '';
+  let chatPollTimer = null;
+  let chatBaseline = null;
+  let inputScriptHandler = null;
+  let outputScriptHandler = null;
+  let coachStep = 0; // 0 = off, 1 = tap blocks, 2 = target/booster/skill, 3 = reply alert & tickets
+  let coachWelcomeTicket = null;
 
   function injectStyles() {
     if (document.getElementById('mp-styles')) return;
@@ -7701,61 +8170,190 @@
         text-shadow: 0 1px 2px rgba(0,0,0,0.95); font-variant-numeric: tabular-nums;
       }
 
+      .mp-mon-slot.is-next-attacker .mp-mon-pad {
+        box-shadow: 0 0 0 2.5px #ff6b6b, 0 0 18px rgba(255, 71, 87, 0.92);
+        background: rgba(255, 99, 72, 0.56);
+      }
+      .mp-mon-slot.is-next-attacker.focused .mp-mon-pad {
+        box-shadow: 0 0 0 2.5px #ffe066, 0 0 18px rgba(255, 140, 66, 0.95);
+      }
+      .mp-order-chip {
+        font-size: 8.5px; font-weight: 900; line-height: 1;
+        padding: 1.5px 4.5px; border-radius: 6px;
+        background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148, 163, 184, 0.55); color: #e2e8f0;
+        white-space: nowrap;
+      }
+      .mp-order-chip.next {
+        background: linear-gradient(180deg, #ff6b6b, #dc2626);
+        border-color: #fef08a; color: #ffffff;
+        box-shadow: 0 0 8px rgba(239, 68, 68, 0.55);
+      }
+      .mp-order-chip.next.urgent {
+        animation: mpBlink 0.65s infinite;
+      }
+
+      /* v0.22.0 Center Battle Tension Strip: Heart-with-Number + Center Enemy Attack Countdown */
+      .mp-battle-strip {
+        display: flex; align-items: stretch; gap: 7px;
+        margin: 0 10px 5px; flex-shrink: 0;
+      }
+      .mp-heart-box {
+        position: relative; width: 58px; flex-shrink: 0;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        padding: 3px 4px; border-radius: 14px;
+        background: linear-gradient(180deg, rgba(44, 15, 34, 0.92), rgba(20, 12, 36, 0.94));
+        border: 1.8px solid rgba(255, 118, 138, 0.52);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.36), inset 0 1px 0 rgba(255,255,255,0.16);
+        transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      }
+      .mp-heart-box.warn {
+        border-color: rgba(251, 191, 36, 0.85);
+        box-shadow: 0 0 12px rgba(245, 158, 11, 0.45);
+      }
+      .mp-heart-box.critical {
+        border-color: #ff4757;
+        box-shadow: 0 0 16px rgba(239, 68, 68, 0.78), inset 0 0 12px rgba(239, 68, 68, 0.35);
+      }
+      .mp-heart-box.critical .mp-heart-svg-wrap {
+        animation: mpHeartBeat 0.8s ease-in-out infinite;
+      }
+      .mp-heart-box.has-shield {
+        border-color: #7dd3fc;
+        box-shadow: 0 0 14px rgba(56, 189, 248, 0.52);
+      }
+      .mp-heart-box.flash-hit {
+        background: rgba(220, 38, 38, 0.65); border-color: #fecaca;
+        animation: mpHeartHit 0.28s ease;
+      }
+      .mp-heart-box.flash-heal {
+        background: rgba(22, 163, 74, 0.52); border-color: #86efac;
+        transform: scale(1.08);
+      }
+      .mp-heart-box.flash-shield {
+        background: rgba(14, 165, 233, 0.48); border-color: #bae6fd;
+      }
+      .mp-heart-svg-wrap {
+        position: relative; width: 42px; height: 38px;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .mp-heart-svg {
+        width: 42px; height: 38px; display: block;
+        filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.55));
+      }
+      .mp-heart-num {
+        position: absolute; inset: 0; padding-bottom: 3px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 17px; font-weight: 900; color: #ffffff;
+        text-shadow: 0 1.5px 3px rgba(70, 5, 18, 0.96), 0 0 6px rgba(0, 0, 0, 0.65);
+        font-variant-numeric: tabular-nums; pointer-events: none; line-height: 1;
+      }
+      .mp-heart-sub {
+        font-size: 8.5px; font-weight: 900; color: #fda4af; line-height: 1;
+        letter-spacing: 0.2px; margin-top: -1px; font-variant-numeric: tabular-nums;
+      }
+      .mp-heart-shield-tag {
+        position: absolute; top: -5px; right: -5px;
+        display: none; align-items: center; justify-content: center;
+        padding: 1px 4.5px; border-radius: 999px;
+        background: linear-gradient(180deg, #38bdf8, #0284c7);
+        border: 1.5px solid #e0f2fe; color: #ffffff;
+        font-size: 8.5px; font-weight: 900; line-height: 1.1;
+        box-shadow: 0 2px 6px rgba(2, 132, 199, 0.6);
+      }
+      .mp-heart-box.has-shield .mp-heart-shield-tag { display: inline-flex; }
+
+      .mp-turn-banner {
+        flex: 1; min-width: 0;
+        display: flex; flex-direction: column; justify-content: center; gap: 4px;
+        padding: 5px 9px 5px 7px; border-radius: 14px;
+        background: linear-gradient(135deg, rgba(24, 28, 66, 0.94), rgba(44, 18, 42, 0.94));
+        border: 1.8px solid rgba(255, 208, 128, 0.42);
+        box-shadow: 0 4px 14px rgba(0,0,0,0.34), inset 0 1px 0 rgba(255,255,255,0.12);
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+      }
+      .mp-turn-banner.warn {
+        border-color: rgba(251, 146, 60, 0.86);
+        background: linear-gradient(135deg, rgba(58, 28, 22, 0.96), rgba(78, 24, 24, 0.96));
+        box-shadow: 0 0 14px rgba(249, 115, 22, 0.35);
+      }
+      .mp-turn-banner.danger {
+        border-color: #ff4757;
+        background: linear-gradient(135deg, rgba(94, 15, 26, 0.97), rgba(136, 19, 55, 0.97));
+        box-shadow: 0 0 18px rgba(239, 68, 68, 0.62);
+        animation: mpBannerPulse 0.82s ease-in-out infinite;
+      }
+      .mp-tb-main {
+        display: flex; align-items: center; gap: 7px; min-width: 0;
+      }
+      .mp-tb-avatar {
+        width: 30px; height: 30px; flex-shrink: 0; border-radius: 10px;
+        background: rgba(10, 14, 34, 0.72); border: 1.6px solid rgba(255, 224, 130, 0.65);
+        display: flex; align-items: center; justify-content: center; overflow: hidden;
+      }
+      .mp-tb-avatar img { width: 92%; height: 92%; object-fit: contain; pointer-events: none; }
+      .mp-tb-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+      .mp-tb-headline {
+        display: flex; align-items: center; gap: 4px; min-width: 0;
+        font-size: 11px; font-weight: 900; color: #fff8e7; line-height: 1.15;
+      }
+      .mp-tb-name {
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fde047;
+      }
+      .mp-tb-verb { flex-shrink: 0; color: #e2e8f0; font-weight: 800; font-size: 10.2px; }
+      .mp-tb-gm { flex-shrink: 0; font-size: 10.5px; }
+      .mp-tb-queue {
+        font-size: 9.2px; font-weight: 800; color: #cbd5e1;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15;
+      }
+      .mp-tb-count {
+        flex-shrink: 0; min-width: 48px; padding: 4px 8px; border-radius: 11px;
+        background: linear-gradient(180deg, #3b4b8a, #242f63);
+        border: 1.6px solid rgba(255, 224, 130, 0.72);
+        color: #ffffff; font-size: 13.5px; font-weight: 900; text-align: center;
+        font-variant-numeric: tabular-nums; line-height: 1;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+      }
+      .mp-turn-banner.warn .mp-tb-count {
+        background: linear-gradient(180deg, #f97316, #c2410c);
+        border-color: #fef08a;
+      }
+      .mp-turn-banner.danger .mp-tb-count {
+        background: linear-gradient(180deg, #ff4757, #b91c1c);
+        border-color: #fff28c; color: #fffbeb;
+        box-shadow: 0 0 12px rgba(255, 71, 87, 0.8);
+      }
+      .mp-tb-track {
+        height: 4px; border-radius: 999px; background: rgba(8, 12, 30, 0.78);
+        overflow: hidden;
+      }
+      .mp-tb-fill {
+        height: 100%; border-radius: 999px; width: 100%;
+        background: linear-gradient(90deg, #fde047, #f59e0b);
+        transition: width 0.2s ease, background 0.2s ease;
+      }
+      .mp-turn-banner.warn .mp-tb-fill { background: linear-gradient(90deg, #fb923c, #ea580c); }
+      .mp-turn-banner.danger .mp-tb-fill { background: linear-gradient(90deg, #ff7675, #dc2626); }
+
+      @keyframes mpHeartBeat {
+        0%, 100% { transform: scale(1); }
+        30% { transform: scale(1.14); }
+        55% { transform: scale(0.96); }
+        75% { transform: scale(1.08); }
+      }
+      @keyframes mpHeartHit {
+        0% { transform: scale(1) translateX(0); }
+        25% { transform: scale(0.88) translateX(-4px); }
+        55% { transform: scale(1.06) translateX(4px); }
+        100% { transform: scale(1) translateX(0); }
+      }
+      @keyframes mpBannerPulse {
+        0%, 100% { box-shadow: 0 0 10px rgba(239, 68, 68, 0.48); }
+        50% { box-shadow: 0 0 22px rgba(255, 71, 87, 0.92); }
+      }
+
       .mp-board-wrap {
-        display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+        display: flex; align-items: center; justify-content: center; gap: 0;
         padding: 2px 10px 6px; flex-shrink: 0;
-      }
-      .mp-side-hp {
-        width: 42px; flex-shrink: 0;
-        display: flex; flex-direction: column; align-items: center; gap: 4px;
-        padding: 6px 3px; border-radius: 14px;
-        background: rgba(15, 22, 54, 0.72);
-        border: 1.5px solid rgba(255, 216, 156, 0.28);
-        box-shadow: 0 6px 16px rgba(0,0,0,0.35), inset 0 0 10px rgba(0,0,0,0.35);
-        transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-        box-sizing: border-box;
-      }
-      .mp-side-hp.flash-hit { background: rgba(220, 38, 38, 0.52); border-color: #ff7675; }
-      .mp-side-hp.flash-heal { background: rgba(38, 201, 99, 0.42); border-color: #8ef55b; }
-      .mp-side-hp.flash-shield { background: rgba(56, 189, 248, 0.42); border-color: #7dd3fc; }
-      .mp-side-hp.critical {
-        border-color: rgba(248, 113, 113, 0.92);
-        box-shadow: 0 0 14px rgba(239, 68, 68, 0.65), inset 0 0 12px rgba(239, 68, 68, 0.35);
-      }
-      .mp-vhp-top {
-        display: flex; flex-direction: column; align-items: center; line-height: 1.1;
-        font-variant-numeric: tabular-nums;
-      }
-      .mp-vhp-heart { font-size: 12px; line-height: 1; margin-bottom: 1px; }
-      .mp-vhp-cur {
-        font-size: 10px; font-weight: 900; color: #fff5f5;
-        text-shadow: 0 1px 2px rgba(0,0,0,0.9);
-      }
-      .mp-vhp-track {
-        flex: 1; width: 22px; min-height: 80px; border-radius: 999px;
-        background: rgba(8, 12, 30, 0.85);
-        border: 1.5px solid rgba(255,255,255,0.2);
-        position: relative; overflow: hidden;
-        box-shadow: inset 0 2px 6px rgba(0,0,0,0.65);
-      }
-      .mp-vhp-fill {
-        position: absolute; left: 0; right: 0; bottom: 0; height: 100%;
-        border-radius: 999px;
-        background: linear-gradient(0deg, #b91c1c, #ff4757, #ff7675);
-        transition: height 0.22s ease;
-      }
-      .mp-vhp-fill.safe { background: linear-gradient(0deg, #15803d, #26c963, #8ef55b); }
-      .mp-vhp-fill.warn { background: linear-gradient(0deg, #d97706, #f59e0b, #fde047); }
-      .mp-vhp-fill.critical { animation: mpVhpPulse 0.75s ease-in-out infinite; }
-      .mp-vhp-pct {
-        position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-        font-size: 8.5px; font-weight: 900; color: #ffffff;
-        text-shadow: 0 1px 3px rgba(0,0,0,0.98);
-        font-variant-numeric: tabular-nums; pointer-events: none;
-      }
-      .mp-vhp-max {
-        font-size: 8.5px; font-weight: 800; color: #cbd5e1; line-height: 1.05;
-        font-variant-numeric: tabular-nums;
       }
       .mp-board-stage {
         position: relative; flex-shrink: 0; border-radius: 16px;
@@ -8211,6 +8809,138 @@
         font-size: 10.5px; color: #b9d4ff; font-weight: 700; margin-top: 2px;
       }
 
+      /* v0.21.0: RisuAI Reply Arrival Banner, Pre-start Ticket Picker & 4-Color Strip */
+      .mp-reply-banner {
+        display: none; align-items: center; justify-content: space-between; gap: 8px;
+        width: 100%; border: none; border-bottom: 1.5px solid rgba(255,255,255,0.16);
+        padding: 6px 12px; font-size: 11px; font-weight: 900; text-align: left;
+        cursor: pointer; transition: filter 0.15s ease, transform 0.1s ease;
+      }
+      .mp-reply-banner.show { display: flex; }
+      .mp-reply-banner.generating {
+        background: linear-gradient(90deg, rgba(14, 116, 144, 0.92), rgba(30, 64, 175, 0.92));
+        color: #e0f2fe; border-bottom-color: rgba(125, 211, 252, 0.45);
+      }
+      .mp-reply-banner.arrived {
+        background: linear-gradient(90deg, #10b981 0%, #059669 55%, #f59e0b 100%);
+        color: #fffef5; border-bottom-color: #fef08a;
+        box-shadow: 0 3px 14px rgba(16, 185, 129, 0.48);
+        animation: mpReplyPulse 1.35s ease-in-out infinite;
+      }
+      .mp-reply-banner.arrived:hover { filter: brightness(1.08); }
+      .mp-reply-banner.arrived:active { transform: scale(0.99); }
+      .mp-reply-dot {
+        width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0;
+        background: #7dd3fc; box-shadow: 0 0 8px #7dd3fc;
+        animation: mpDotBlink 1s ease-in-out infinite;
+      }
+      .mp-reply-banner.arrived .mp-reply-dot {
+        background: #fef08a; box-shadow: 0 0 10px #fef08a;
+      }
+      .mp-reply-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .mp-reply-cta {
+        flex-shrink: 0; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 999px;
+        background: rgba(0, 0, 0, 0.28); color: #fef9c3; border: 1px solid rgba(255,255,255,0.3);
+      }
+      @keyframes mpReplyPulse {
+        0%, 100% { filter: brightness(1); }
+        50% { filter: brightness(1.12); }
+      }
+      @keyframes mpDotBlink {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.42; transform: scale(0.8); }
+      }
+
+      .mp-turn0-bar {
+        display: none; align-items: center; justify-content: space-between; gap: 5px;
+        margin: 0 10px 5px; padding: 5px 8px; border-radius: 12px;
+        background: linear-gradient(90deg, rgba(30, 41, 82, 0.88), rgba(49, 46, 129, 0.78));
+        border: 1.5px solid rgba(253, 224, 71, 0.48);
+      }
+      .mp-turn0-bar.show { display: flex; }
+      .mp-turn0-lbl {
+        font-size: 10px; font-weight: 900; color: #fde68a; white-space: nowrap; flex-shrink: 0;
+      }
+      .mp-turn0-btns { display: flex; gap: 4px; flex: 1; justify-content: flex-end; min-width: 0; }
+      .mp-t0-btn {
+        display: inline-flex; align-items: center; gap: 3px;
+        border: 1.5px solid rgba(253, 224, 71, 0.55); border-radius: 9px;
+        background: rgba(255, 224, 102, 0.16); color: #fffaf0;
+        padding: 3px 7px; font-size: 10.5px; font-weight: 900; cursor: pointer; white-space: nowrap;
+      }
+      .mp-t0-btn:hover:not(:disabled) { background: rgba(255, 224, 102, 0.3); transform: translateY(-1px); }
+      .mp-t0-btn:disabled { opacity: 0.36; cursor: not-allowed; }
+
+      .mp-ticket-picker {
+        background: rgba(15, 23, 54, 0.62); border: 1.5px solid rgba(253, 224, 71, 0.36);
+        border-radius: 12px; padding: 7px 8px; margin-bottom: 8px; text-align: left;
+      }
+      .mp-ticket-head {
+        display: flex; align-items: center; justify-content: space-between; gap: 6px;
+        font-size: 10px; font-weight: 900; color: #fde68a; margin-bottom: 5px;
+      }
+      .mp-ticket-sub { font-size: 9px; font-weight: 700; color: #b9d4ff; }
+      .mp-ticket-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+      .mp-ticket-chip {
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+        padding: 5px 4px; border-radius: 9px; cursor: pointer;
+        border: 1.5px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.08);
+        color: #f8fafc; font-size: 10.5px; font-weight: 900; transition: all 0.12s ease;
+      }
+      .mp-ticket-chip:hover:not(:disabled) { border-color: #fde047; background: rgba(253, 224, 71, 0.16); }
+      .mp-ticket-chip.active {
+        border-color: #ffe066; background: linear-gradient(180deg, rgba(253, 224, 71, 0.34), rgba(245, 158, 11, 0.28));
+        box-shadow: 0 0 10px rgba(253, 224, 71, 0.38); color: #fffef0;
+      }
+      .mp-ticket-chip:disabled { opacity: 0.38; cursor: not-allowed; }
+      .mp-ticket-cnt { font-size: 9px; font-weight: 800; color: #fde68a; }
+      .mp-color-strip {
+        display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0;
+        padding: 0 6px; height: 29px; border-radius: 10px;
+        background: rgba(14, 22, 54, 0.72); border: 1.5px solid rgba(255, 255, 255, 0.2);
+        font-size: 11px; letter-spacing: 0.5px;
+      }
+
+      /* Interactive 3-step live onboarding coach bar */
+      .mp-coach-bar {
+        display: none; flex-direction: column; gap: 5px;
+        margin: 0 10px 5px; padding: 7px 9px; border-radius: 13px;
+        background: linear-gradient(135deg, rgba(30, 58, 138, 0.96), rgba(49, 46, 129, 0.96));
+        border: 1.8px solid #fde047;
+        box-shadow: 0 4px 16px rgba(253, 224, 71, 0.26);
+        animation: mpCoachIn 0.22s ease-out;
+      }
+      .mp-coach-bar.show { display: flex; }
+      @keyframes mpCoachIn {
+        from { opacity: 0; transform: translateY(-4px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .mp-coach-top {
+        display: flex; align-items: flex-start; gap: 6px;
+      }
+      .mp-coach-step {
+        flex-shrink: 0; font-size: 9.5px; font-weight: 900; padding: 2px 6px; border-radius: 999px;
+        background: linear-gradient(180deg, #ffe066, #f59e0b); color: #3b1905; margin-top: 1px;
+      }
+      .mp-coach-msg {
+        flex: 1; min-width: 0; font-size: 10.8px; font-weight: 800; line-height: 1.38; color: #fffef5;
+      }
+      .mp-coach-msg b { color: #fef08a; }
+      .mp-coach-actions {
+        display: flex; align-items: center; justify-content: flex-end; gap: 5px;
+      }
+      .mp-coach-actions .mp-btn {
+        padding: 3px 8px; font-size: 10px; border-radius: 8px;
+      }
+      .mp-coach-link {
+        margin-right: auto; background: transparent !important; border: none !important;
+        color: #bae6fd !important; text-decoration: underline; padding: 2px 4px !important;
+        font-size: 9.8px !important; cursor: pointer;
+      }
+      .mp-coach-focus {
+        box-shadow: 0 0 0 2.5px #fde047, 0 0 16px rgba(253, 224, 71, 0.55) !important;
+        border-color: #fde047 !important;
+      }
     `;
     document.head.appendChild(style);
   }
@@ -8228,9 +8958,10 @@
           <div class="mp-header">
             <div style="min-width:0;">
               <div class="mp-title" id="mp-header-title">✨ 퍼즐온리 블라스트</div>
-              <div class="mp-sub" id="mp-char-pill">💬 채팅 중 일시정지 가능 · 3웨이브 돌파 시 체력 초기화</div>
+              <div class="mp-sub" id="mp-char-pill">💬 채팅 대기 중 · 답장 완료 시 🎟️ 이용권 +1</div>
             </div>
             <div class="mp-head-btns">
+              <button class="mp-btn" id="mp-stage-quick-btn" title="스테이지 선택">🗺️</button>
               <button class="mp-btn" id="mp-home-btn" title="시작 화면으로">🏠</button>
               <button class="mp-btn" id="mp-shop-btn" title="스킬 상점">🛒</button>
               <button class="mp-btn" id="mp-codex-btn" title="몬스터 도감">📖</button>
@@ -8239,6 +8970,12 @@
               <button class="mp-btn mp-btn-gold" id="mp-close-btn">채팅으로</button>
             </div>
           </div>
+
+          <button class="mp-reply-banner" id="mp-reply-banner" type="button" title="클릭해서 채팅으로 바로 돌아가기">
+            <span class="mp-reply-dot"></span>
+            <span class="mp-reply-text" id="mp-reply-text">⏳ 답장 생성 중...</span>
+            <span class="mp-reply-cta" id="mp-reply-cta">채팅으로 →</span>
+          </button>
 
           <div class="mp-hero-bar" id="mp-hero-bar">
             <div class="mp-lv-badge" id="mp-lv-badge">LV.1</div>
@@ -8271,18 +9008,63 @@
             <div class="mp-mon-row count-3" id="mp-mon-row"></div>
           </div>
 
-          <div class="mp-board-wrap">
-            <div class="mp-side-hp" id="mp-side-hp" title="용사 체력">
-              <div class="mp-vhp-top">
-                <span class="mp-vhp-heart">❤️</span>
-                <span class="mp-vhp-cur" id="mp-hp-cur">1000</span>
+          <div class="mp-battle-strip" id="mp-battle-strip">
+            <div class="mp-heart-box" id="mp-hero-heart" title="남은 피격 횟수 (적 공격 1회당 -1)">
+              <span class="mp-heart-shield-tag" id="mp-heart-shield">🛡️×0</span>
+              <div class="mp-heart-svg-wrap">
+                <svg class="mp-heart-svg" viewBox="0 0 44 40" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="mpHeartGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#ff6b8b"/>
+                      <stop offset="52%" stop-color="#ef233c"/>
+                      <stop offset="100%" stop-color="#9b0d24"/>
+                    </linearGradient>
+                  </defs>
+                  <path d="M22 37.5C22 37.5 4.5 26.2 4.5 13.6C4.5 7.7 9.1 3.2 14.8 3.2C18.1 3.2 20.8 4.8 22 7.2C23.2 4.8 25.9 3.2 29.2 3.2C34.9 3.2 39.5 7.7 39.5 13.6C39.5 26.2 22 37.5 22 37.5Z" fill="url(#mpHeartGrad)" stroke="#ffd6de" stroke-width="2"/>
+                  <ellipse cx="14.5" cy="11.2" rx="4.2" ry="2.3" transform="rotate(-24 14.5 11.2)" fill="rgba(255,255,255,0.34)"/>
+                </svg>
+                <span class="mp-heart-num" id="mp-hp-cur">5</span>
               </div>
-              <div class="mp-vhp-track">
-                <div class="mp-vhp-fill safe" id="mp-hero-hp-fill" style="height:100%"></div>
-                <div class="mp-vhp-pct" id="mp-hp-pct">100%</div>
-              </div>
-              <div class="mp-vhp-max" id="mp-hp-max">/1000</div>
+              <span class="mp-heart-sub" id="mp-hp-max">HP 5/5</span>
             </div>
+
+            <div class="mp-turn-banner" id="mp-turn-banner" title="클릭하면 다음 공격 몬스터를 집중 타격합니다!">
+              <div class="mp-tb-main">
+                <div class="mp-tb-avatar" id="mp-tb-avatar">⚔️</div>
+                <div class="mp-tb-info">
+                  <div class="mp-tb-headline">
+                    <span class="mp-tb-name" id="mp-tb-name">몬스터</span>
+                    <span class="mp-tb-verb">공격까지</span>
+                    <span class="mp-tb-gm" id="mp-tb-gm"></span>
+                  </div>
+                  <div class="mp-tb-queue" id="mp-tb-queue">교대 공격 대기 중</div>
+                </div>
+                <div class="mp-tb-count" id="mp-tb-count">5턴</div>
+              </div>
+              <div class="mp-tb-track">
+                <div class="mp-tb-fill" id="mp-tb-fill" style="width:100%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mp-coach-bar" id="mp-coach-bar">
+            <div class="mp-coach-top">
+              <span class="mp-coach-step" id="mp-coach-step">1/3</span>
+              <div class="mp-coach-msg" id="mp-coach-msg"></div>
+            </div>
+            <div class="mp-coach-actions">
+              <button class="mp-btn mp-coach-link" id="mp-coach-guide" type="button">📄 전체 규칙</button>
+              <button class="mp-btn" id="mp-coach-skip" type="button">건너뛰기</button>
+              <button class="mp-btn mp-btn-gold" id="mp-coach-next" type="button">다음 →</button>
+            </div>
+          </div>
+
+          <div class="mp-turn0-bar" id="mp-turn0-bar">
+            <span class="mp-turn0-lbl">🎟️ 시작 이용권</span>
+            <div class="mp-turn0-btns" id="mp-turn0-btns"></div>
+          </div>
+
+          <div class="mp-board-wrap">
             <div class="mp-board-stage" id="mp-board-stage">
               <canvas id="mp-canvas"></canvas>
               <div class="mp-board-danger" id="mp-board-danger"></div>
@@ -8291,7 +9073,8 @@
 
           <div class="mp-footer">
             <div class="mp-skill-row">
-              <div class="mp-skill-grid" id="mp-skill-grid" title="클릭해 상점에서 스킬 장착 (최대 4개)"></div>
+              <div class="mp-skill-grid" id="mp-skill-grid" title="클릭해 상점에서 스킬 교체 · 강화"></div>
+              <div class="mp-color-strip" id="mp-color-strip" title="현재 4색 보드 구성 (장착 스킬 → 약점 → 기타)"></div>
               <button class="mp-btn" id="mp-restart-btn" title="다시 시작">↻</button>
             </div>
           </div>
@@ -8317,8 +9100,8 @@
           <div class="mp-modal" id="mp-shop-modal">
             <div class="mp-card" style="max-width:396px;">
               <h3>🛒 스킬 상점 & 강화</h3>
-              <p style="margin-bottom:8px;">최대 4개 스킬 동시 장착 · 보유 스킬 강화로 요구 블록 감소! (일반 +5강 · 소드 스윙 +2강)</p>
-              <div class="mp-cur-strip" id="mp-shop-coins">🪙 보유 코인: 0 · 장착 1/4</div>
+              <p style="margin-bottom:8px;">스킬 1종 집중 장착 · 장착 스킬 속성이 4색 보드에 최우선 배치됩니다! (일반 +5강 · 소드 스윙 +2강)</p>
+              <div class="mp-cur-strip" id="mp-shop-coins">🪙 보유 코인: 0 · 장착 중</div>
               <div class="mp-shop-list" id="mp-shop-list"></div>
               <div class="mp-modal-actions">
                 <button class="mp-btn mp-btn-gold" id="mp-shop-close">닫기</button>
@@ -8334,7 +9117,7 @@
               <div class="mp-set-row">
                 <div>
                   <strong>🔊 효과음</strong>
-                  <small>블록 파괴·스킬·몬스터 사운드 켜기/끄기</small>
+                  <small>블록 파괴·스킬·몬스터·답장 알림 사운드 켜기/끄기</small>
                 </div>
                 <button class="mp-btn" id="mp-set-sound-btn">🔊 켜짐</button>
               </div>
@@ -8348,14 +9131,14 @@
               <div class="mp-set-row">
                 <div>
                   <strong>🛠️ 디버그 모드</strong>
-                  <small>팝업·기믹·보스·스테이지·재화를 자유롭게 테스트</small>
+                  <small>팝업·기믹·보스·스테이지·재화·답장 알림을 자유롭게 테스트</small>
                 </div>
                 <button class="mp-btn" id="mp-set-debug-btn">꺼짐</button>
               </div>
               <div class="mp-set-row">
                 <div>
                   <strong>🗑️ 진행 상황 초기화</strong>
-                  <small>영구 레벨·코인·스킬·도감·진행 중인 판을 모두 초기화</small>
+                  <small>영구 레벨·코인·이용권·스킬·도감·진행 중인 판을 모두 초기화</small>
                 </div>
                 <button class="mp-btn mp-btn-danger" id="mp-set-reset-btn">초기화</button>
               </div>
@@ -8386,16 +9169,16 @@
                 <span class="mp-gimmick-wave" style="background:rgba(255,216,77,0.2);border-color:rgba(255,216,77,0.55);color:#ffe78a;">🎮 기본 튜토리얼</span>
               </div>
               <h3>퍼즐온리 블라스트 가이드</h3>
-              <p style="font-size:11.5px;color:#fff6b3;font-weight:800;margin-bottom:6px;">15개 랜드(각 5스테이지 × 3웨이브)를 정복하고 누적 레벨을 키워 최종 보스에 도전하세요!</p>
+              <p style="font-size:11.5px;color:#fff6b3;font-weight:800;margin-bottom:6px;">리수 답장을 기다리는 틈새 시간에 톡톡 즐기는 4색 퍼즐 RPG!</p>
               <div class="mp-tut-box">
-                <div class="mp-tut-row"><strong>🧩 블록 터트리기 &amp; 영구 레벨:</strong> 같은 색 블록 <b>2개 이상</b>을 터트리면 <b>공격력 × 블록 수</b>만큼 피해를 줍니다! <b>레벨과 경험치는 판이 끝나도 영구 누적</b>되며, 스테이지가 뒤로 갈수록 더 많은 경험치를 얻습니다! (<b>약점은 ×2!</b>)</div>
-                <div class="mp-tut-row"><strong>🎯 타겟 지정 &amp; 특수 아이템:</strong> 몬스터를 터치하면 공격 대상을 고정할 수 있습니다. 블록을 <b>5개(로켓) · 7개(폭탄) · 9개(무지개)</b> 이상 묶으면 아이템이 생성되며 웨이브가 넘어가도 유지됩니다!</div>
-                <div class="mp-tut-row"><strong>⚡ 스킬 블록 &amp; 상점:</strong> 게이지가 가득 차면 보드 위 블록 하나가 <b>스킬 블록</b>으로 변신합니다. <b>터치 발동 시 적 턴이 줄지 않으며</b>, 처치 보상(일반 18 · 보스 100)과 후르츠 아일랜드부터 지급되는 최초 클리어 보너스(<b>1~4S 각 +150 · 5S +400, 합계 +1,000 코인</b>)로 상점에서 최대 <b>4개 스킬</b>을 구매·장착·강화하세요!</div>
-                <div class="mp-tut-row"><strong>❤️ 체력 관리 · 5색 보드:</strong> 적의 턴이 0이 되면 반격하며, 전투 중 처치 회복 없이 한 체력통으로 3웨이브를 돌파해야 합니다. 보드는 <b>5속성(🔥불·✨빛·🍃풀·💧물·🌙어둠)</b>으로 고정되며, <b>웨이브가 넘어가도 블록·아이템·영구 기믹이 유지</b>되고 임시 기믹(⏳)만 정리됩니다!</div>
-                <div class="mp-tut-row"><strong>👑 스테이지 &amp; 보스전:</strong> 초반 4개 지역(칠리 사막 → 레몬 동굴 → 피스타치오 숲 → 민트 해변)을 차례로 완주하면 새로운 기믹 랜드가 순차적으로 열립니다! 각 랜드는 <b>5스테이지(각 3웨이브)</b>이며 <b>5-3</b>이 보스전이에요!</div>
+                <div class="mp-tut-row"><strong>❤️ 하트 체력 &amp; 교대 공격 카운트다운:</strong> 체력은 <b>피격 가능 횟수(기본 5회)</b>로 하트 안에 표시되며, 1회 피격마다 <b>1씩 감소</b>합니다! 몬스터들은 중앙 배너 순서대로 <b>돌아가며 공격</b>하고, 0턴 전에 해당 몬스터를 집중 처치하면 <b>공격을 저지</b>할 수 있어요!</div>
+                <div class="mp-tut-row"><strong>💬 답장 알림 &amp; 부스터 이용권:</strong> 리수에서 AI 답장이 도착하면 상단 알림 배지가 반짝이며, <b>💣 폭탄 · 🚀 폭죽 · 🌈 무지개 이용권 중 랜덤 1장</b>이 지급됩니다! 스테이지 시작 전(또는 첫 터치 전) 원하는 이용권을 선택해 바로 배치하세요!</div>
+                <div class="mp-tut-row"><strong>🎨 동적 4색 보드 &amp; 1스킬 집중:</strong> 상점에서 원하는 <b>스킬 1종</b>을 장착하면 보드가 <b>장착 스킬 속성 → 적 약점 → 기타</b> 순의 <b>4색</b>으로 자동 구성되어 폭탄·로켓이 훨씬 잘 터집니다!</div>
+                <div class="mp-tut-row"><strong>🧩 연타 퍼즐 &amp; 특수 아이템:</strong> 같은 색 블록 <b>2개 이상</b>을 연타해 터트리세요! <b>5개(폭죽) · 7개(폭탄) · 9개(무지개)</b> 이상 묶으면 아이템이 생성되며 웨이브가 넘어가도 유지됩니다!</div>
+                <div class="mp-tut-row"><strong>⚡ 스킬 블록 &amp; 영구 성장:</strong> 게이지가 가득 차면 보드 위에 <b>스킬 블록</b>이 등장하며 <b>턴 소모 없이 발동</b>됩니다. 레벨업 시 <b>❤️ +1 회복</b>되며 레벨·경험치·코인은 영구 누적됩니다!</div>
               </div>
               <div class="mp-modal-actions" style="margin-top:10px;">
-                <button class="mp-btn mp-btn-gold" id="mp-basic-tut-close">확인 · 탐험 준비 완료!</button>
+                <button class="mp-btn mp-btn-gold" id="mp-basic-tut-close">확인 · 바로 플레이!</button>
               </div>
             </div>
           </div>
@@ -8421,7 +9204,8 @@
           <div class="mp-modal" id="mp-stage-modal">
             <div class="mp-card" style="max-width:392px;">
               <h3>🗺️ 스테이지 선택</h3>
-              <p id="mp-stage-sub" style="font-size:11px;color:#fff6b3;font-weight:800;margin-bottom:8px;"></p>
+              <p id="mp-stage-sub" style="font-size:11px;color:#fff6b3;font-weight:800;margin-bottom:6px;"></p>
+              <div class="mp-ticket-picker" id="mp-stage-tickets"></div>
               <div class="mp-stage-list" id="mp-stage-list"></div>
               <div class="mp-modal-actions" style="margin-top:8px;">
                 <button class="mp-btn mp-btn-gold" id="mp-stage-close">닫기</button>
@@ -8454,7 +9238,8 @@
               <div class="mp-clear-stats" id="mp-clear-desc"></div>
               <div class="mp-clear-unlock-box" id="mp-clear-unlocks" style="display:none;"></div>
               <div class="mp-unlock-chips" id="mp-clear-skill-chips" style="display:none;margin-top:8px;"></div>
-              <div class="mp-modal-actions" style="margin-top:12px;flex-wrap:wrap;">
+              <div class="mp-ticket-picker" id="mp-clear-tickets" style="margin-top:8px;"></div>
+              <div class="mp-modal-actions" style="margin-top:10px;flex-wrap:wrap;">
                 <button class="mp-btn" id="mp-clear-shop" style="display:none;">🛒 스킬 상점으로</button>
                 <button class="mp-btn" id="mp-clear-confirm">🗺️ 스테이지 선택</button>
                 <button class="mp-btn mp-btn-gold" id="mp-clear-next" style="display:none;">▶ 다음 스테이지</button>
@@ -8468,6 +9253,7 @@
             <div class="mp-card">
               <h3 id="mp-over-title">💔 탐험 실패!</h3>
               <p id="mp-over-desc"></p>
+              <div class="mp-ticket-picker" id="mp-over-tickets" style="margin-top:8px;"></div>
               <div class="mp-modal-actions" style="flex-wrap:wrap;">
                 <button class="mp-btn" id="mp-over-stages">🗺️ 스테이지</button>
                 <button class="mp-btn" id="mp-over-home">🏠 메인</button>
@@ -8478,14 +9264,87 @@
 
           <!-- Debug Control Modal -->
           <div class="mp-modal" id="mp-debug-modal">
-            <div class="mp-card" style="max-width:396px;max-height:86%;overflow-y:auto;">
+            <div class="mp-card" style="max-width:404px;max-height:88%;overflow-y:auto;">
               <h3 style="color:#6ee7b7;">🛠️ 디버그 컨트롤 패널</h3>
-              <p style="margin-bottom:8px;font-size:11px;color:#cbd5e1;">팝업·스테이지·기믹·보스·재화를 원클릭으로 테스트할 수 있습니다.</p>
+              <p style="margin-bottom:8px;font-size:11px;color:#cbd5e1;">부스터·기믹·보스·전투·레벨·스킬·리수 답장까지 원클릭으로 테스트할 수 있습니다.</p>
 
               <div class="mp-dbg-sec">
-                <div class="mp-dbg-sec-title">📢 팝업 미리보기</div>
+                <div class="mp-dbg-sec-title">💬 리수 채팅 · 부스터 이용권 테스트</div>
                 <div class="mp-dbg-row">
-                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-pop-tut">기본 튜토리얼</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-sim-gen">⏳ 답장 생성중</button>
+                  <button class="mp-btn mp-dbg-btn mp-btn-gold" id="mp-dbg-sim-reply">💬 답장 도착+이용권</button>
+                </div>
+                <div class="mp-dbg-row">
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-add-tickets">🎟️ 이용권 각 +3</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-clear-tickets">🗑️ 이용권 초기화</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-reset-turn0">↩️ 첫 턴(T0) 복구</button>
+                </div>
+              </div>
+
+              <div class="mp-dbg-sec">
+                <div class="mp-dbg-sec-title">✨ 보드 · 부스터 · 전투 조작</div>
+                <div class="mp-dbg-row">
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-drop-bomb">💣 폭탄</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-drop-rocket">🚀 폭죽</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-drop-rainbow">🌈 무지개</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-charge-skills">⚡ 스킬블록</button>
+                </div>
+                <div class="mp-dbg-row">
+                  <select class="mp-dbg-sel" id="mp-dbg-sel-spawn-gm"></select>
+                  <button class="mp-btn mp-dbg-btn mp-btn-gold" id="mp-dbg-spawn-gm">기믹 소환</button>
+                </div>
+                <div class="mp-dbg-row">
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-enemy-hp1">🎯 적 HP=1</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-add-shield">🛡️ 실드 +3</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-atk-buff">⚔️ 공+50%</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-reset-board">🔄 보드 리셋</button>
+                </div>
+                <div class="mp-dbg-row">
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-heal-full">❤️ 풀회복(5)</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-hp1">💔 HP=1</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-turn1">⏱️ 공격 1턴</button>
+                </div>
+                <div class="mp-dbg-row">
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-god-btn">🛡️ 무적: 꺼짐</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-kill-wave">⚡ 웨이브 즉사</button>
+                </div>
+              </div>
+
+              <div class="mp-dbg-sec">
+                <div class="mp-dbg-sec-title">🗺️ 스테이지 · 웨이브 이동</div>
+                <div class="mp-dbg-row">
+                  <select class="mp-dbg-sel" id="mp-dbg-sel-stage"></select>
+                  <select class="mp-dbg-sel" id="mp-dbg-sel-sub" style="flex:0 0 68px;min-width:64px;"></select>
+                  <select class="mp-dbg-sel" id="mp-dbg-sel-wave" style="flex:0 0 82px;min-width:74px;"></select>
+                  <button class="mp-btn mp-dbg-btn mp-btn-gold" id="mp-dbg-warp">이동</button>
+                </div>
+                <div class="mp-dbg-row">
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-clear-land">🏆 현재 랜드 완주</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-unlock-stages">🔓 전체 스테이지 해금</button>
+                </div>
+              </div>
+
+              <div class="mp-dbg-sec">
+                <div class="mp-dbg-sec-title">🪙 재화 · 레벨 · 스킬 · 도감</div>
+                <div class="mp-dbg-row">
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-add-coins">+5,000 코인</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-lv-minus5">LV -5</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-lv3">LV +3</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-lv10">LV +10</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-lv1">LV.1</button>
+                </div>
+                <div class="mp-dbg-row">
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-max-skill">⬆️ 장착 스킬 MAX</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-unlock-skills">🛒 전체 스킬</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-unlock-codex">📖 도감 개방</button>
+                </div>
+              </div>
+
+              <div class="mp-dbg-sec">
+                <div class="mp-dbg-sec-title">📢 튜토리얼 · 팝업 미리보기</div>
+                <div class="mp-dbg-row">
+                  <button class="mp-btn mp-dbg-btn mp-btn-gold" id="mp-dbg-live-tut">🎓 라이브 튜토리얼</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-pop-tut">📄 규칙 요약</button>
                   <button class="mp-btn mp-dbg-btn" id="mp-dbg-pop-unlock">스킬 해금</button>
                   <button class="mp-btn mp-dbg-btn" id="mp-dbg-pop-clear">완주(+400)</button>
                   <button class="mp-btn mp-dbg-btn" id="mp-dbg-pop-over">탐험 실패</button>
@@ -8500,46 +9359,6 @@
                 </div>
               </div>
 
-              <div class="mp-dbg-sec">
-                <div class="mp-dbg-sec-title">🗺️ 스테이지 · 웨이브 이동</div>
-                <div class="mp-dbg-row">
-                  <select class="mp-dbg-sel" id="mp-dbg-sel-stage"></select>
-                  <select class="mp-dbg-sel" id="mp-dbg-sel-sub" style="flex:0 0 68px;min-width:64px;"></select>
-                  <select class="mp-dbg-sel" id="mp-dbg-sel-wave" style="flex:0 0 82px;min-width:74px;"></select>
-                  <button class="mp-btn mp-dbg-btn mp-btn-gold" id="mp-dbg-warp">이동</button>
-                </div>
-                <div class="mp-dbg-row">
-                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-kill-wave">⚡ 현재 웨이브 즉사</button>
-                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-unlock-stages">🔓 전체 스테이지 해금</button>
-                </div>
-              </div>
-
-              <div class="mp-dbg-sec">
-                <div class="mp-dbg-sec-title">✨ 보드 · 전투 조작</div>
-                <div class="mp-dbg-row">
-                  <select class="mp-dbg-sel" id="mp-dbg-sel-spawn-gm"></select>
-                  <button class="mp-btn mp-dbg-btn mp-btn-gold" id="mp-dbg-spawn-gm">보드 소환</button>
-                </div>
-                <div class="mp-dbg-row">
-                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-charge-skills">⚡ 스킬 풀충전</button>
-                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-heal-full">❤️ HP 회복</button>
-                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-god-btn">🛡️ 무적: 꺼짐</button>
-                </div>
-              </div>
-
-              <div class="mp-dbg-sec">
-                <div class="mp-dbg-sec-title">🪙 재화 · 레벨 · 도감</div>
-                <div class="mp-dbg-row">
-                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-add-coins">+5,000 코인</button>
-                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-lv3">LV +3</button>
-                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-lv10">LV +10</button>
-                </div>
-                <div class="mp-dbg-row">
-                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-unlock-skills">🛒 전체 스킬 구매</button>
-                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-unlock-codex">📖 도감 전체 개방</button>
-                </div>
-              </div>
-
               <div class="mp-modal-actions" style="margin-top:8px;">
                 <button class="mp-btn mp-btn-gold" id="mp-debug-close">닫기</button>
               </div>
@@ -8547,11 +9366,11 @@
           </div>
 
           <!-- Start Screen -->
-          <div class="mp-start show" id="mp-start-screen">
+          <div class="mp-start" id="mp-start-screen">
             <div class="mp-start-inner">
               <div class="mp-start-mons" id="mp-start-mons"></div>
               <div class="mp-start-logo">퍼즐온리<br><span>블라스트</span></div>
-              <div class="mp-start-sub">블록을 터트려 원소 구체로 몬스터를 물리치세요!</div>
+              <div class="mp-start-sub">리수 답장 대기 중 톡톡 즐기는 4색 퍼즐 RPG!</div>
               <div class="mp-start-best" id="mp-start-best"></div>
               <div class="mp-start-btns">
                 <button class="mp-start-btn main" id="mp-start-play">▶ 시작</button>
@@ -8581,7 +9400,12 @@
       canvas,
       fxEngine,
       {
-        onWaveSpawn: renderWaveArena,
+        onWaveSpawn: (...args) => {
+          renderWaveArena(...args);
+          if (coachStep === 1 && game && (game.status === 'playing' || game.status === 'animating')) {
+            game.tutorialHighlight = game.findBestTutorialCluster();
+          }
+        },
         onHudUpdate: renderHud,
         onMonsterVisual: triggerMonsterVisual,
         onHeroFlash: triggerHeroBarFlash,
@@ -8590,7 +9414,8 @@
         onGameOver: showGameOverModal,
         onSkillsUnlocked: showSkillUnlockModal,
         onGimmickDiscover: queueGimmickTutorial,
-      onSpecialBossWave: showSpecialBossModal,
+        onSpecialBossWave: showSpecialBossModal,
+        onPlayerAction: handleTutorialPlayerAction,
       },
       saveData,
       sound
@@ -8611,16 +9436,16 @@
           return;
         }
       }
-      const sideReserve = 50; // 42px vertical HP bar + 8px gap
-      const maxW = Math.min(Math.max(232, shellW - 20 - sideReserve), 368);
+      const sideReserve = 0; // Heart HP moved to Center Battle Tension Strip
+      const maxW = Math.min(Math.max(248, shellW - 20 - sideReserve), 376);
       const minSide = Math.min(maxW, 240);
-      const eqCount = game.getEquippedSkills ? game.getEquippedSkills().length : 1;
-      const chromeReserve = eqCount >= 3 ? 388 : 356;
+      const replyShown = document.getElementById('mp-reply-banner')?.classList.contains('show');
+      const coachShown = document.getElementById('mp-coach-bar')?.classList.contains('show');
+      const turn0Shown = document.getElementById('mp-turn0-bar')?.classList.contains('show');
+      const chromeReserve = 396 + (replyShown ? 32 : 0) + (coachShown ? 74 : 0) + (turn0Shown ? 36 : 0);
       const maxH = vh > 520 ? vh - chromeReserve : maxW;
       const size = Math.max(minSide, Math.min(maxW, maxH));
       game.resize(size);
-      const sideHpEl = document.getElementById('mp-side-hp');
-      if (sideHpEl) sideHpEl.style.height = `${size}px`;
       if (fxEngine) fxEngine.resize();
     };
     scheduleFitFn = () => {
@@ -8638,7 +9463,12 @@
       resizeObs.observe(document.getElementById('mp-backdrop'));
     }
 
+    document.getElementById('mp-turn-banner')?.addEventListener('click', () => {
+      const nextMon = game?.getNextAttackingMonster?.();
+      if (nextMon) game.toggleTargetMonster(nextMon.id);
+    });
     document.getElementById('mp-close-btn').addEventListener('click', closeGame);
+    document.getElementById('mp-reply-banner')?.addEventListener('click', closeGame);
     document.getElementById('mp-backdrop').addEventListener('click', (e) => {
       if (e.target.id === 'mp-backdrop') closeGame();
     });
@@ -8843,6 +9673,22 @@
       const alive = game.getAliveMonsters();
       for (const m of alive) {
         m.hp = 0;
+        m.displayHp = 0;
+        game.handleSingleMonsterSlain(m);
+      }
+      await game.finishTurn(false);
+      renderHud();
+    });
+    document.getElementById('mp-dbg-clear-land')?.addEventListener('click', async () => {
+      if (!game) return;
+      closeDebugModal();
+      const stId = game.currentStageId || saveData.lastStageId || 'chili_desert';
+      game.startStage(stId, false, LAND_SUBSTAGE_COUNT);
+      game.waveNum = STAGE_WAVE_COUNT;
+      game.spawnWave(false);
+      for (const m of game.getAliveMonsters()) {
+        m.hp = 0;
+        m.displayHp = 0;
         game.handleSingleMonsterSlain(m);
       }
       await game.finishTurn(false);
@@ -8862,6 +9708,55 @@
     });
 
     // Board & Combat Spawners
+    const debugDropBooster = (ticketId) => {
+      if (!game || game.status !== 'playing') return;
+      if (game.spawnTicketBoosterOnBoard(ticketId)) {
+        const info = BOOSTER_TICKET_MAP[ticketId];
+        sound.playBoosterCreate();
+        game.computeClusterHints();
+        game.persistActiveRun();
+        renderHud();
+        game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, `${info.icon} ${info.shortName} 소환!`, '#ffe066', 1.18);
+      }
+    };
+    document.getElementById('mp-dbg-drop-bomb')?.addEventListener('click', () => debugDropBooster('bomb'));
+    document.getElementById('mp-dbg-drop-rocket')?.addEventListener('click', () => debugDropBooster('rocket'));
+    document.getElementById('mp-dbg-drop-rainbow')?.addEventListener('click', () => debugDropBooster('rainbow'));
+    document.getElementById('mp-dbg-enemy-hp1')?.addEventListener('click', () => {
+      if (!game || game.status !== 'playing') return;
+      for (const m of game.getAliveMonsters()) {
+        m.hp = 1;
+        m.displayHp = 1;
+      }
+      game.persistActiveRun();
+      renderHud();
+      closeDebugModal();
+      game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, '🎯 적 체력 1 설정!', '#fca5a5', 1.2);
+    });
+    document.getElementById('mp-dbg-add-shield')?.addEventListener('click', () => {
+      if (!game || game.status !== 'playing') return;
+      game.addShield(3, 5);
+      game.persistActiveRun();
+      renderHud();
+      game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, '🛡️ 실드 +3 (5턴)!', '#7dd3fc', 1.18);
+    });
+    document.getElementById('mp-dbg-atk-buff')?.addEventListener('click', () => {
+      if (!game || game.status !== 'playing') return;
+      game.addAtkBuffPercent(0.5, 5);
+      game.persistActiveRun();
+      renderHud();
+      game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, '⚔️ 공격력 +50% (5턴)!', '#fde047', 1.18);
+    });
+    document.getElementById('mp-dbg-reset-board')?.addEventListener('click', () => {
+      if (!game || game.status !== 'playing') return;
+      game.buildFreshBoard(true);
+      game.ensurePlayableBoard(true);
+      game.computeClusterHints();
+      game.persistActiveRun();
+      renderHud();
+      closeDebugModal();
+      game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, '🔄 4색 보드 재배치!', '#93c5fd', 1.18);
+    });
     document.getElementById('mp-dbg-spawn-gm')?.addEventListener('click', () => {
       if (!game || game.status !== 'playing') return;
       const gmId = document.getElementById('mp-dbg-sel-spawn-gm')?.value;
@@ -8891,7 +9786,25 @@
       if (!game) return;
       game.heroHp = game.maxHeroHp;
       renderHud();
-      game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, '❤️ HP 완전 회복!', '#86efac', 1.2);
+      game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, `❤️ 하트 완전 회복 (${game.maxHeroHp})!`, '#86efac', 1.2);
+    });
+    document.getElementById('mp-dbg-hp1')?.addEventListener('click', () => {
+      if (!game) return;
+      game.heroHp = 1;
+      renderHud();
+      closeDebugModal();
+      game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, '💔 체력 1 (위험 상태!)', '#ff7675', 1.2);
+    });
+    document.getElementById('mp-dbg-turn1')?.addEventListener('click', () => {
+      if (!game || game.status !== 'playing') return;
+      const front = game.syncEnemyTurnQueue(false);
+      if (!front) return;
+      game.enemyAttackTurnsLeft = 1;
+      game._turnQueueJustPromoted = false;
+      game._mirrorTurnsLeftOnMonsters();
+      renderHud();
+      closeDebugModal();
+      game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, `⚠️ ${front.name} 공격 1턴 남음!`, '#fca5a5', 1.2);
     });
     document.getElementById('mp-dbg-god-btn')?.addEventListener('click', () => {
       if (!game) return;
@@ -8906,8 +9819,8 @@
       renderHud();
       if (game && game.status === 'playing') game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, '🪙 +5,000 코인!', '#ffe066', 1.2);
     });
-    const debugAddLevels = async (delta) => {
-      saveData.heroLv = Math.max(1, (saveData.heroLv || 1) + delta);
+    const debugSetLevel = async (nextLv) => {
+      saveData.heroLv = Math.max(1, Math.floor(Number(nextLv) || 1));
       saveData.heroExp = 0;
       saveData.heroExpMax = calcHeroExpMax(saveData.heroLv);
       if (saveData.heroLv > (saveData.bestLevel || 1)) saveData.bestLevel = saveData.heroLv;
@@ -8921,8 +9834,60 @@
       renderHud();
       if (game && game.status === 'playing') game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, `⭐ LV.${saveData.heroLv} 적용!`, '#fde047', 1.22);
     };
+    const debugAddLevels = (delta) => debugSetLevel((saveData.heroLv || 1) + delta);
+    document.getElementById('mp-dbg-lv-minus5')?.addEventListener('click', () => debugAddLevels(-5));
     document.getElementById('mp-dbg-lv3')?.addEventListener('click', () => debugAddLevels(3));
     document.getElementById('mp-dbg-lv10')?.addEventListener('click', () => debugAddLevels(10));
+    document.getElementById('mp-dbg-lv1')?.addEventListener('click', () => debugSetLevel(1));
+    document.getElementById('mp-dbg-max-skill')?.addEventListener('click', async () => {
+      const sid = (game ? game.getEquippedSkills()[0] : saveData.equippedSkills?.[0]) || 'sword_swing';
+      const maxLv = getSkillMaxLevel(sid);
+      if (!saveData.skillLevels || typeof saveData.skillLevels !== 'object') saveData.skillLevels = {};
+      saveData.skillLevels[sid] = maxLv;
+      sound.playSkillSpawn();
+      await saveGameData(saveData);
+      renderHud();
+      if (game && game.status === 'playing') {
+        game.trySpawnSkillBlocksFromCharge();
+        game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, `⬆️ ${HERO_SKILLS[sid]?.name || sid} +${maxLv} MAX!`, '#7dd3fc', 1.2);
+      }
+    });
+    document.getElementById('mp-dbg-sim-gen')?.addEventListener('click', () => {
+      closeDebugModal();
+      replyStatus = 'generating';
+      replyLastTicket = null;
+      renderReplyBanner();
+    });
+    document.getElementById('mp-dbg-sim-reply')?.addEventListener('click', async () => {
+      closeDebugModal();
+      await awardReplyTicket(`debug:${Date.now()}`, true, true);
+    });
+    document.getElementById('mp-dbg-add-tickets')?.addEventListener('click', async () => {
+      saveData.boosterTickets = normalizeBoosterTickets(saveData.boosterTickets);
+      for (const t of BOOSTER_TICKET_TYPES) saveData.boosterTickets[t.id] += 3;
+      await saveGameData(saveData);
+      renderHud();
+      renderAllTicketPickers();
+      if (game && game.status === 'playing') game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, '🎟️ 이용권 각 +3 지급!', '#fde047', 1.2);
+    });
+    document.getElementById('mp-dbg-clear-tickets')?.addEventListener('click', async () => {
+      saveData.boosterTickets = { bomb: 0, rocket: 0, rainbow: 0 };
+      saveData.selectedTickets = [];
+      await saveGameData(saveData);
+      renderHud();
+      renderAllTicketPickers();
+      if (game && game.status === 'playing') game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, '🗑️ 이용권 초기화!', '#cbd5e1', 1.15);
+    });
+    document.getElementById('mp-dbg-reset-turn0')?.addEventListener('click', () => {
+      if (!game || game.status !== 'playing') return;
+      game.waveNum = 1;
+      game.turnCount = 0;
+      game.persistActiveRun();
+      renderHud();
+      renderAllTicketPickers();
+      closeDebugModal();
+      game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, '↩️ Turn 0 복구 (이용권 바 활성)', '#fde047', 1.15);
+    });
     document.getElementById('mp-dbg-unlock-skills')?.addEventListener('click', async () => {
       saveData.unlockedSkills = Object.keys(HERO_SKILLS);
       await saveGameData(saveData);
@@ -8936,6 +9901,12 @@
       renderHud();
       if (game && game.status === 'playing') game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, '📖 도감 전체 개방!', '#fde047', 1.2);
     });
+    document.getElementById('mp-dbg-live-tut')?.addEventListener('click', () => {
+      closeDebugModal();
+      startInteractiveTutorial();
+    });
+    try { window.__MP_OPEN_DEBUG__ = openDebugModal; } catch (_) {}
+    try { window.__MP_START_TUTORIAL__ = startInteractiveTutorial; } catch (_) {}
     syncDebugUiVisibility();
     document.getElementById('mp-set-reset-btn').addEventListener('click', async () => {
       const rb = document.getElementById('mp-set-reset-btn');
@@ -8952,11 +9923,16 @@
       Object.assign(saveData, fresh);
       await saveGameData(saveData);
       pendingGimmickTutorials.length = 0;
+      coachStep = 0;
+      coachWelcomeTicket = null;
+      game.tutorialHighlight = null;
+      renderCoachBar();
       game.syncEquippedSkills(saveData.equippedSkills);
       game.buildFreshBoard();
       game.monsters = [];
       game.currentStageId = 'chili_desert';
       game.waveNum = 1;
+      game.turnCount = 0;
       game.heroLv = 1;
       game.heroExp = 0;
       game.heroExpMax = BASE_EXP_MAX;
@@ -8971,6 +9947,7 @@
       game.status = 'menu';
       game.cb.onWaveSpawn([], 1);
       renderHud();
+      renderAllTicketPickers();
       document.getElementById('mp-settings-modal').classList.remove('show');
       showStartScreen();
     });
@@ -8999,14 +9976,23 @@
       const m = document.getElementById('mp-basic-tut-modal');
       if (m) m.classList.add('show');
     };
+    document.getElementById('mp-coach-next')?.addEventListener('click', () => {
+      advanceInteractiveTutorial();
+    });
+    document.getElementById('mp-coach-skip')?.addEventListener('click', () => {
+      finishInteractiveTutorial();
+    });
+    document.getElementById('mp-coach-guide')?.addEventListener('click', () => {
+      openBasicTutorial();
+    });
     document.getElementById('mp-set-tut-btn').addEventListener('click', () => {
       settingsResetArmed = false;
       document.getElementById('mp-settings-modal').classList.remove('show');
-      openBasicTutorial();
+      startInteractiveTutorial();
     });
     document.getElementById('mp-basic-tut-close').addEventListener('click', async () => {
       document.getElementById('mp-basic-tut-modal').classList.remove('show');
-      if (!saveData.basicTutorialSeen) {
+      if (!saveData.basicTutorialSeen && coachStep === 0) {
         saveData.basicTutorialSeen = true;
         await saveGameData(saveData);
       }
@@ -9033,25 +10019,23 @@
       renderStageSelectModal();
       document.getElementById('mp-stage-modal').classList.add('show');
     };
+    document.getElementById('mp-stage-quick-btn')?.addEventListener('click', openStageSelect);
     document.getElementById('mp-stage-close').addEventListener('click', () => {
       document.getElementById('mp-stage-modal').classList.remove('show');
     });
     document.getElementById('mp-over-stages').addEventListener('click', () => {
       document.getElementById('mp-over-modal').classList.remove('show');
-      showStartScreen();
       openStageSelect();
     });
     const returnToStageSelectFromClear = () => {
       const cm = document.getElementById('mp-clear-modal');
       if (cm) cm.classList.remove('show');
-      showStartScreen();
       openStageSelect();
     };
     const openShopFromClear = (e) => {
       if (e) e.stopPropagation();
       const cm = document.getElementById('mp-clear-modal');
       if (cm) cm.classList.remove('show');
-      showStartScreen();
       openShop();
     };
     document.getElementById('mp-clear-next')?.addEventListener('click', (e) => {
@@ -9065,7 +10049,6 @@
         game.startStage(target.stageId, false, target.subStage);
         if (scheduleFitFn) scheduleFitFn();
       } else {
-        showStartScreen();
         openStageSelect();
       }
     });
@@ -9120,18 +10103,271 @@
     window.addEventListener('beforeunload', saveOnLeave);
     window.addEventListener('pagehide', saveOnLeave);
 
-    // 새로고침 후에도 진행 중이던 판을 자동 복구해 시작 화면에서 바로 [이어하기] 가능!
+    // v0.21.0 즉시 진입: 시작 화면/장문 팝업 없이 바로 진행 중이던 판 복구 또는 최근 스테이지 보드 진입!
     if (saveData.activeRun && game.restoreRun(saveData.activeRun)) {
-      showStartScreen();
+      hideStartScreen();
     } else {
-      game.buildFreshBoard();
-      game.status = 'menu';
-      game.cb.onWaveSpawn([], 1);
-      showStartScreen();
+      const target = pickQuickResumeStage(saveData);
+      game.startStage(target.stageId, false, target.subStage);
+      hideStartScreen();
     }
-    if (!saveData.basicTutorialSeen) {
-      openBasicTutorial();
+    renderReplyBanner();
+  }
+
+  function clearCoachFocus() {
+    for (const id of ['mp-meadow', 'mp-battle-strip', 'mp-skill-grid', 'mp-color-strip', 'mp-char-pill', 'mp-reply-banner', 'mp-turn0-bar']) {
+      document.getElementById(id)?.classList.remove('mp-coach-focus');
     }
+    if (game) game.tutorialHighlight = null;
+  }
+
+  function renderCoachBar() {
+    const bar = document.getElementById('mp-coach-bar');
+    const stepEl = document.getElementById('mp-coach-step');
+    const msgEl = document.getElementById('mp-coach-msg');
+    const nextBtn = document.getElementById('mp-coach-next');
+    if (!bar) return;
+    const wasShown = bar.classList.contains('show');
+    clearCoachFocus();
+
+    if (coachStep <= 0) {
+      bar.classList.remove('show');
+      if (wasShown && scheduleFitFn) scheduleFitFn();
+      return;
+    }
+
+    bar.classList.add('show');
+    if (coachStep === 1) {
+      if (stepEl) stepEl.textContent = '1/3';
+      if (msgEl) {
+        msgEl.innerHTML = '반짝이는 <b>같은 색 블록 2개↑</b>을 톡! 눌러 공격해보세요. (약점 색은 <b>×2 피해</b> · 연타 가능!)';
+      }
+      if (nextBtn) nextBtn.textContent = '다음 →';
+      if (game && (game.status === 'playing' || game.status === 'animating')) {
+        game.tutorialHighlight = game.findBestTutorialCluster();
+      }
+    } else if (coachStep === 2) {
+      if (stepEl) stepEl.textContent = '2/3';
+      if (msgEl) {
+        msgEl.innerHTML = '중앙 배너가 <b>0턴</b>이 되면 표시된 적이 공격해 <b>❤️가 1 감소</b>해요! 그 전에 몬스터(또는 배너)를 눌러 <b>집중 처치하면 공격 저지!</b>';
+      }
+      if (nextBtn) nextBtn.textContent = '다음 →';
+      document.getElementById('mp-battle-strip')?.classList.add('mp-coach-focus');
+      document.getElementById('mp-meadow')?.classList.add('mp-coach-focus');
+    } else {
+      if (stepEl) stepEl.textContent = '3/3';
+      const welcomeTag = coachWelcomeTicket
+        ? `<br/>🎁 <b>체험 선물 지급!</b> ${coachWelcomeTicket.icon} <b>${coachWelcomeTicket.shortName} 이용권 +1</b> (시작 전·첫 터치 전 자유 배치)`
+        : ' (스테이지 시작 전·첫 터치 전 자유 배치)';
+      if (msgEl) {
+        msgEl.innerHTML = `리수에서 AI 답장이 오면 상단 배지로 알려주고 <b>🎟️ 부스터 이용권</b>을 랜덤 지급해요!${welcomeTag}`;
+      }
+      if (nextBtn) nextBtn.textContent = '완료 · 시작!';
+      document.getElementById('mp-char-pill')?.classList.add('mp-coach-focus');
+      const replyBanner = document.getElementById('mp-reply-banner');
+      if (replyBanner && replyBanner.classList.contains('show')) replyBanner.classList.add('mp-coach-focus');
+      const turn0Bar = document.getElementById('mp-turn0-bar');
+      if (turn0Bar && turn0Bar.classList.contains('show')) turn0Bar.classList.add('mp-coach-focus');
+    }
+
+    if (!wasShown && scheduleFitFn) scheduleFitFn();
+  }
+
+  function startInteractiveTutorial() {
+    for (const id of [
+      'mp-stage-modal', 'mp-clear-modal', 'mp-boss-warn-modal', 'mp-codex-modal',
+      'mp-shop-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal',
+      'mp-gimmick-modal', 'mp-basic-tut-modal', 'mp-debug-modal',
+    ]) {
+      document.getElementById(id)?.classList.remove('show');
+    }
+    hideStartScreen();
+    if (game && game.status !== 'playing' && game.status !== 'animating') {
+      const target = pickQuickResumeStage(saveData);
+      game.startStage(target.stageId, false, target.subStage);
+    }
+    coachStep = 1;
+    coachWelcomeTicket = null;
+    renderCoachBar();
+    if (scheduleFitFn) scheduleFitFn();
+  }
+
+  function advanceInteractiveTutorial() {
+    if (coachStep === 1) {
+      coachStep = 2;
+      renderCoachBar();
+    } else if (coachStep === 2) {
+      coachStep = 3;
+      if (saveData && !saveData.welcomeTicketGranted) {
+        const picked = grantRandomBoosterTicket(saveData);
+        saveData.welcomeTicketGranted = true;
+        coachWelcomeTicket = picked;
+        saveGameData(saveData);
+        sound?.playSkillSpawn?.();
+        renderAllTicketPickers();
+        renderReplyBanner();
+        if (picked && game && (game.status === 'playing' || game.status === 'animating')) {
+          game.spawnPopup(GRID_SIZE / 2, 1.5, `🎁 첫 체험 선물! ${picked.icon} ${picked.shortName} +1`, '#fde047', 1.2);
+        }
+      }
+      renderCoachBar();
+    } else if (coachStep >= 3) {
+      finishInteractiveTutorial();
+    }
+  }
+
+  function finishInteractiveTutorial() {
+    coachStep = 0;
+    coachWelcomeTicket = null;
+    renderCoachBar();
+    if (saveData && !saveData.basicTutorialSeen) {
+      saveData.basicTutorialSeen = true;
+      saveGameData(saveData);
+    }
+    flushPendingGimmickTutorial();
+  }
+
+  function handleTutorialPlayerAction(action) {
+    if (!action || coachStep <= 0) return;
+    if (coachStep === 1 && action.type === 'tap') {
+      advanceInteractiveTutorial();
+    } else if (coachStep === 2 && (action.type === 'tap' || action.type === 'target')) {
+      advanceInteractiveTutorial();
+    }
+  }
+
+  function pickQuickResumeStage(data) {
+    const unlocked = getUnlockedStages(data);
+    if (unlocked.length === 0) return { stageId: 'chili_desert', subStage: 1 };
+    const lastId = data?.lastStageId && unlocked.some((s) => s.id === data.lastStageId)
+      ? data.lastStageId
+      : unlocked[unlocked.length - 1].id;
+    const lastCleared = getSubStageClearedCount(data, lastId);
+    if (lastCleared < LAND_SUBSTAGE_COUNT) {
+      return { stageId: lastId, subStage: Math.min(LAND_SUBSTAGE_COUNT, lastCleared + 1) };
+    }
+    const nextUncleared = unlocked.find((s) => getSubStageClearedCount(data, s.id) < LAND_SUBSTAGE_COUNT);
+    if (nextUncleared) {
+      return { stageId: nextUncleared.id, subStage: getSubStageClearedCount(data, nextUncleared.id) + 1 };
+    }
+    return { stageId: lastId, subStage: Math.max(1, Math.min(LAND_SUBSTAGE_COUNT, data?.lastSubStage || 1)) };
+  }
+
+  function renderTicketPicker(containerId) {
+    const el = document.getElementById(containerId);
+    if (!el || !saveData) return;
+    saveData.boosterTickets = normalizeBoosterTickets(saveData.boosterTickets);
+    saveData.selectedTickets = normalizeSelectedTickets(saveData.selectedTickets, saveData.boosterTickets);
+    const tk = saveData.boosterTickets;
+    const sel = new Set(saveData.selectedTickets);
+    const total = tk.bomb + tk.rocket + tk.rainbow;
+
+    el.innerHTML = `
+      <div class="mp-ticket-head">
+        <span>🎟️ 시작 전 부스터 이용권 (${total}장)</span>
+        <span class="mp-ticket-sub">답장 완료 시 랜덤 +1 · 클릭해 장착</span>
+      </div>
+      <div class="mp-ticket-row">
+        ${BOOSTER_TICKET_TYPES.map((t) => {
+          const cnt = tk[t.id] || 0;
+          const active = sel.has(t.id) && cnt > 0;
+          return `
+            <button class="mp-ticket-chip ${active ? 'active' : ''}" type="button" data-tid="${t.id}" ${cnt <= 0 ? 'disabled' : ''} title="${t.desc}">
+              <span>${t.icon} ${t.shortName}</span>
+              <span class="mp-ticket-cnt">${active ? `✓ 사용 (보유 ${cnt})` : `보유 ${cnt}장`}</span>
+            </button>`;
+        }).join('')}
+      </div>
+    `;
+    el.onclick = (e) => e.stopPropagation();
+    el.querySelectorAll('button[data-tid]').forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const tid = btn.dataset.tid;
+        if (!BOOSTER_TICKET_MAP[tid]) return;
+        const ownedCnt = saveData.boosterTickets[tid] || 0;
+        if (ownedCnt <= 0) return;
+        const curSel = new Set(normalizeSelectedTickets(saveData.selectedTickets, saveData.boosterTickets));
+        if (curSel.has(tid)) curSel.delete(tid);
+        else curSel.add(tid);
+        saveData.selectedTickets = [...curSel];
+        sound?.playPop?.(1, 3, false);
+        await saveGameData(saveData);
+        renderAllTicketPickers();
+      });
+    });
+  }
+
+  function renderAllTicketPickers() {
+    for (const id of ['mp-stage-tickets', 'mp-clear-tickets', 'mp-over-tickets']) {
+      renderTicketPicker(id);
+    }
+    renderTurn0TicketBar();
+  }
+
+  function renderTurn0TicketBar() {
+    const bar = document.getElementById('mp-turn0-bar');
+    const btns = document.getElementById('mp-turn0-btns');
+    if (!bar || !btns || !saveData) return;
+    const tk = normalizeBoosterTickets(saveData.boosterTickets);
+    const total = tk.bomb + tk.rocket + tk.rainbow;
+    const canShow = Boolean(game && game.status === 'playing' && game.waveNum === 1 && (game.turnCount || 0) === 0 && total > 0);
+    const wasShown = bar.classList.contains('show');
+    bar.classList.toggle('show', canShow);
+    if (canShow) {
+      btns.innerHTML = BOOSTER_TICKET_TYPES.map((t) => {
+        const cnt = tk[t.id] || 0;
+        return `<button class="mp-t0-btn" type="button" data-t0="${t.id}" ${cnt <= 0 ? 'disabled' : ''} title="${t.desc}">${t.icon} ${t.shortName} ×${cnt}</button>`;
+      }).join('');
+      btns.querySelectorAll('button[data-t0]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tid = btn.dataset.t0;
+          if (game && game.useTicketBeforeFirstMove(tid)) {
+            renderAllTicketPickers();
+          }
+        });
+      });
+    }
+    if (wasShown !== canShow && scheduleFitFn) scheduleFitFn();
+  }
+
+  function renderReplyBanner() {
+    const banner = document.getElementById('mp-reply-banner');
+    const textEl = document.getElementById('mp-reply-text');
+    const ctaEl = document.getElementById('mp-reply-cta');
+    const pill = document.getElementById('mp-char-pill');
+    const who = replyCharName ? `${replyCharName}` : 'AI';
+    const totalTk = saveData ? getTotalTicketCount(saveData) : 0;
+
+    if (pill) {
+      if (replyStatus === 'arrived') {
+        pill.textContent = `✨ ${who} 답장 도착! · 🎟️ 이용권 ${totalTk}장 보유`;
+      } else if (replyStatus === 'generating' || replyStatus === 'streaming') {
+        pill.textContent = `⏳ ${who} 답장 작성 중... · 🎟️ 이용권 ${totalTk}장`;
+      } else {
+        pill.textContent = replyCharName
+          ? `💬 ${replyCharName}와 채팅 중 · 🎟️ 이용권 ${totalTk}장`
+          : `💬 채팅 대기 중 · 🎟️ 이용권 ${totalTk}장`;
+      }
+    }
+
+    if (!banner || !textEl || !ctaEl) return;
+    const wasShown = banner.classList.contains('show');
+    banner.classList.remove('show', 'generating', 'arrived');
+    if (replyStatus === 'arrived') {
+      const tkTag = replyLastTicket ? ` · 🎟️ ${replyLastTicket.icon} ${replyLastTicket.shortName} +1` : '';
+      textEl.textContent = `💬 ${who} 답장 도착!${tkTag}`;
+      ctaEl.textContent = '채팅으로 →';
+      banner.classList.add('show', 'arrived');
+    } else if (replyStatus === 'generating' || replyStatus === 'streaming') {
+      textEl.textContent = replyStatus === 'streaming'
+        ? `✍️ ${who} 답장 작성 중... (완료 시 🎟️ 이용권 +1)`
+        : `⏳ ${who} 답장 생성 대기 중...`;
+      ctaEl.textContent = '채팅 보기';
+      banner.classList.add('show', 'generating');
+    }
+    const isShown = banner.classList.contains('show');
+    if (wasShown !== isShown && scheduleFitFn) scheduleFitFn();
   }
 
   function showStartScreen() {
@@ -9156,9 +10392,10 @@
     const clearedCnt = Array.isArray(saveData.clearedStages) ? saveData.clearedStages.length : 0;
     const curLv = Math.max(1, saveData.heroLv || 1);
     const curAtk = +(BASE_HERO_ATK + (curLv - 1) * ATK_PER_LEVEL).toFixed(2);
+    const totalTk = getTotalTicketCount(saveData);
     const best = document.getElementById('mp-start-best');
     if (best) {
-      best.textContent = `⭐ LV.${curLv} (ATK ${formatAtkDisplay(curAtk)}) · 🗺️ 클리어 ${clearedCnt}/${STAGES.length} · 🪙 ${(saveData.coins || 0).toLocaleString()}`;
+      best.textContent = `⭐ LV.${curLv} (ATK ${formatAtkDisplay(curAtk)}) · 🗺️ ${clearedCnt}/${STAGES.length} · 🪙 ${(saveData.coins || 0).toLocaleString()} · 🎟️ ${totalTk}`;
     }
     const mons = document.getElementById('mp-start-mons');
     if (mons && !mons.dataset.ready) {
@@ -9181,6 +10418,7 @@
   let expandedLandId = undefined;
 
   function renderStageSelectModal() {
+    renderTicketPicker('mp-stage-tickets');
     const listEl = document.getElementById('mp-stage-list');
     const subEl = document.getElementById('mp-stage-sub');
     if (!listEl) return;
@@ -9286,10 +10524,12 @@
 
   function flushPendingGimmickTutorial() {
     if (pendingGimmickTutorials.length === 0) return;
+    if (coachStep > 0) return;
     const unlockOpen = document.getElementById('mp-unlock-modal')?.classList.contains('show');
     const shopOpen = document.getElementById('mp-shop-modal')?.classList.contains('show');
     const gimOpen = document.getElementById('mp-gimmick-modal')?.classList.contains('show');
-    if (unlockOpen || shopOpen || gimOpen) return;
+    const basicOpen = document.getElementById('mp-basic-tut-modal')?.classList.contains('show');
+    if (unlockOpen || shopOpen || gimOpen || basicOpen) return;
     const next = pendingGimmickTutorials.shift();
     if (next) showGimmickTutorialModal(next);
   }
@@ -9450,11 +10690,10 @@
             <div class="mp-mon-hud">
               <div class="mp-mon-title">${m.name}</div>
               <div class="mp-mon-bar-row">
-                <div class="mp-turn-circle" id="mp-turn-${m.id}">${m.turnsLeft}</div>
                 <div class="mp-hp-col">
                   <div class="mp-badge-row">
                     <span class="mp-wk-chip">${wk.emoji}×2</span>
-                    <span class="mp-atk-chip ${m.baseAtkDmg && m.atkDmg < m.baseAtkDmg ? 'debuffed' : ''}" id="mp-atk-${m.id}" data-gmicon="${gmIcon}" data-gmname="${gmName}" title="반격: 체력 -${m.atkDmg}${gmName}">⚔️${m.atkDmg}${gmIcon}</span>${spChipHtml}
+                    <span class="mp-order-chip" id="mp-turn-${m.id}" data-gmicon="${gmIcon}" data-gmname="${gmName}" title="공격 주기: ${m.atkTurns}턴 (피격 시 ❤️ -1${gmName})">#${idx + 1} · ${m.atkTurns}T${gmIcon}</span>${spChipHtml}
                   </div>
                   <div class="mp-hp-track">
                     <div class="mp-hp-fill" id="mp-hpfill-${m.id}" style="width:100%"></div>
@@ -9520,13 +10759,13 @@
 
   function triggerHeroBarFlash(type) {
     const cls = type === 'heal' ? 'flash-heal' : type === 'shield' ? 'flash-shield' : 'flash-hit';
-    for (const id of ['mp-hero-bar', 'mp-side-hp']) {
+    for (const id of ['mp-hero-bar', 'mp-hero-heart']) {
       const el = document.getElementById(id);
       if (!el) continue;
       el.classList.remove('flash-hit', 'flash-heal', 'flash-shield');
       void el.offsetWidth;
       el.classList.add(cls);
-      setTimeout(() => el.classList.remove(cls), 260);
+      setTimeout(() => el.classList.remove(cls), 280);
     }
   }
 
@@ -9542,27 +10781,79 @@
   function renderHud() {
     if (!game) return;
     document.getElementById('mp-lv-badge').textContent = `LV.${game.heroLv}`;
-    const maxHp = Math.max(1, game.maxHeroHp);
-    const hpRatio = Math.max(0, Math.min(1, game.heroHp / maxHp));
-    const heroPct = Math.round(hpRatio * 100);
-    const isCritical = game.heroHp > 0 && hpRatio < 0.10;
+    const maxHp = Math.max(1, Math.round(game.maxHeroHp));
+    const curHp = Math.max(0, Math.round(game.heroHp));
+    const isWarn = curHp === 2;
+    const isCritical = curHp > 0 && curHp <= 1;
+    const sh = typeof game.getShieldTotal === 'function' ? game.getShieldTotal() : (game.heroShields || 0);
+    const shT = typeof game.getMaxShieldTurns === 'function' ? game.getMaxShieldTurns() : 0;
+
     const curEl = document.getElementById('mp-hp-cur');
     const maxEl = document.getElementById('mp-hp-max');
-    const pctEl = document.getElementById('mp-hp-pct');
-    if (curEl) curEl.textContent = String(Math.round(game.heroHp));
-    if (maxEl) maxEl.textContent = `/${Math.round(maxHp)}`;
-    if (pctEl) pctEl.textContent = `${heroPct}%`;
-    const hpFill = document.getElementById('mp-hero-hp-fill');
-    if (hpFill) {
-      hpFill.style.height = `${heroPct}%`;
-      hpFill.classList.toggle('safe', heroPct > 55);
-      hpFill.classList.toggle('warn', heroPct <= 55 && heroPct > 25);
-      hpFill.classList.toggle('critical', isCritical);
+    const heartBox = document.getElementById('mp-hero-heart');
+    const heartShield = document.getElementById('mp-heart-shield');
+    if (curEl) curEl.textContent = String(curHp);
+    if (maxEl) maxEl.textContent = `HP ${curHp}/${maxHp}`;
+    if (heartBox) {
+      heartBox.classList.toggle('warn', isWarn);
+      heartBox.classList.toggle('critical', isCritical);
+      heartBox.classList.toggle('has-shield', sh > 0);
+      heartBox.title = `남은 피격 횟수 ${curHp}/${maxHp}회 (공격 1회당 -1${sh > 0 ? ` · 🛡️ 실드×${sh}` : ''})`;
     }
-    const sideHp = document.getElementById('mp-side-hp');
-    if (sideHp) sideHp.classList.toggle('critical', isCritical);
+    if (heartShield) heartShield.textContent = `🛡️×${sh}`;
     const dangerEl = document.getElementById('mp-board-danger');
     if (dangerEl) dangerEl.classList.toggle('active', isCritical);
+
+    // Center Rotating Enemy Attack Countdown Banner
+    const upcoming = typeof game.getUpcomingAttackers === 'function' ? game.getUpcomingAttackers() : game.getAliveMonsters();
+    const nextMon = upcoming[0] || null;
+    const turnBanner = document.getElementById('mp-turn-banner');
+    const tbAvatar = document.getElementById('mp-tb-avatar');
+    const tbName = document.getElementById('mp-tb-name');
+    const tbGm = document.getElementById('mp-tb-gm');
+    const tbQueue = document.getElementById('mp-tb-queue');
+    const tbCount = document.getElementById('mp-tb-count');
+    const tbFill = document.getElementById('mp-tb-fill');
+    const turnsLeft = Math.max(0, Math.floor(Number(game.enemyAttackTurnsLeft) || 0));
+    const turnsMax = Math.max(1, Math.floor(Number(game.enemyAttackTurnsMax) || (nextMon?.atkTurns || 4)));
+
+    if (turnBanner) {
+      if (nextMon) {
+        const isTurnDanger = turnsLeft <= 1;
+        const isTurnWarn = turnsLeft === 2;
+        turnBanner.classList.toggle('danger', isTurnDanger);
+        turnBanner.classList.toggle('warn', isTurnWarn);
+        const src = MONSTER_SPRITES[nextMon.art] || '';
+        if (tbAvatar) {
+          tbAvatar.style.borderColor = isTurnDanger ? '#ff4757' : (nextMon.accent || 'rgba(255,224,130,0.65)');
+          tbAvatar.innerHTML = src
+            ? `<img src="${src}" alt="${nextMon.name}" draggable="false" />`
+            : (nextMon.isBoss ? '👑' : '⚔️');
+        }
+        const gmIcon = SOUL_MONSTERS.has(nextMon.key) ? '👻' : MUMMY_MONSTERS.has(nextMon.key) ? '🧻' : LIGHT_PRISON_MONSTERS.has(nextMon.key) ? '✨' : HARD_ICE_MONSTERS.has(nextMon.key) ? '🧊' : '';
+        if (tbName) tbName.textContent = nextMon.name;
+        if (tbGm) tbGm.textContent = gmIcon;
+        if (tbCount) tbCount.textContent = turnsLeft <= 1 ? '⚠️ 1턴!' : `${turnsLeft}턴`;
+        if (tbFill) {
+          const pct = Math.max(6, Math.min(100, Math.round((turnsLeft / turnsMax) * 100)));
+          tbFill.style.width = `${pct}%`;
+        }
+        if (tbQueue) {
+          const rest = upcoming.slice(1);
+          tbQueue.textContent = rest.length > 0
+            ? `다음: ${rest.map((m) => `${m.name}(${m.atkTurns}턴)`).join(' → ')}`
+            : `단독 교전 · ${nextMon.atkTurns}턴 주기 (클릭 시 집중)`;
+        }
+      } else {
+        turnBanner.classList.remove('danger', 'warn');
+        if (tbAvatar) tbAvatar.innerHTML = '✨';
+        if (tbName) tbName.textContent = '웨이브 정리';
+        if (tbGm) tbGm.textContent = '';
+        if (tbCount) tbCount.textContent = 'CLEAR';
+        if (tbFill) tbFill.style.width = '0%';
+        if (tbQueue) tbQueue.textContent = '다음 웨이브 준비 중...';
+      }
+    }
 
     const expMax = Math.max(1, game.heroExpMax || calcHeroExpMax(game.heroLv));
     const expCur = Math.max(0, game.heroExp || 0);
@@ -9574,8 +10865,6 @@
 
     const shieldPill = document.getElementById('mp-shield-pill');
     if (shieldPill) {
-      const sh = typeof game.getShieldTotal === 'function' ? game.getShieldTotal() : (game.heroShields || 0);
-      const shT = typeof game.getMaxShieldTurns === 'function' ? game.getMaxShieldTurns() : 0;
       shieldPill.style.display = sh > 0 ? 'inline-flex' : 'none';
       shieldPill.textContent = shT > 0 ? `🛡️×${sh} (${shT}T)` : `🛡️×${sh}`;
     }
@@ -9606,13 +10895,17 @@
         : '자동 다중 타격 (몬스터 터치 시 집중)';
     }
 
+    const orderIndexById = new Map(upcoming.map((m, idx) => [m.id, idx]));
     for (const m of game.monsters) {
+      const shownHp = typeof m.displayHp === 'number' ? m.displayHp : m.hp;
+      const isNext = Boolean(nextMon && m.alive && m.id === nextMon.id);
       const slot = document.getElementById(`mp-slot-${m.id}`);
       if (slot) {
-        slot.classList.toggle('dead', !m.alive);
+        slot.classList.toggle('dead', !m.alive && shownHp <= 0);
         slot.classList.toggle('focused', m.alive && game.lockedTargetId === m.id);
+        slot.classList.toggle('is-next-attacker', isNext);
       }
-      const hpPct = Math.max(0, Math.round((m.hp / m.maxHp) * 100));
+      const hpPct = Math.max(0, Math.round((shownHp / m.maxHp) * 100));
       const fill = document.getElementById(`mp-hpfill-${m.id}`);
       if (fill) {
         fill.style.width = `${hpPct}%`;
@@ -9620,20 +10913,16 @@
         fill.classList.toggle('low', hpPct <= 25);
       }
       const txt = document.getElementById(`mp-hptxt-${m.id}`);
-      if (txt) txt.textContent = `${Math.ceil(m.hp)}/${m.maxHp}`;
+      if (txt) txt.textContent = `${Math.ceil(shownHp)}/${m.maxHp}`;
       const turnEl = document.getElementById(`mp-turn-${m.id}`);
       if (turnEl) {
-        turnEl.textContent = String(m.turnsLeft);
-        turnEl.classList.toggle('danger', m.turnsLeft <= 2);
-      }
-      const atkChip = document.getElementById(`mp-atk-${m.id}`);
-      if (atkChip) {
-        const gmIcon = atkChip.dataset.gmicon || '';
-        const gmName = atkChip.dataset.gmname || '';
-        const effAtk = typeof game.getEffectiveMonsterAtk === 'function' ? game.getEffectiveMonsterAtk(m) : m.atkDmg;
-        atkChip.textContent = `⚔️${effAtk}${gmIcon}`;
-        atkChip.title = `반격: 체력 -${effAtk}${gmName}`;
-        atkChip.classList.toggle('debuffed', Boolean(m.baseAtkDmg && effAtk < m.baseAtkDmg));
+        const gmIcon = turnEl.dataset.gmicon || '';
+        const orderIdx = orderIndexById.has(m.id) ? orderIndexById.get(m.id) : 0;
+        turnEl.classList.toggle('next', isNext);
+        turnEl.classList.toggle('urgent', isNext && turnsLeft <= 1);
+        turnEl.textContent = isNext
+          ? `⚔️${turnsLeft}턴${gmIcon}`
+          : `#${orderIdx + 1}·${m.atkTurns}T${gmIcon}`;
       }
     }
 
@@ -9649,9 +10938,9 @@
         const cur = game.skillCharges[sid] || 0;
         const pct = Math.min(100, Math.round((cur / chargeMax) * 100));
         const onBoard = game.countSkillBlocksOnBoard(sid);
-        const label = eq.length === 1
-          ? (onBoard > 0 ? `${sk.icon} ${dispName} 보드 대기 (${onBoard})` : `${sk.icon} ${dispName} (${reqLabel})`)
-          : `${sk.icon} ${dispName}`;
+        const label = onBoard > 0
+          ? `${sk.icon} ${dispName} 보드 대기 (${onBoard})`
+          : `${sk.icon} ${dispName} (${reqLabel})`;
         const rightTxt = onBoard > 0 ? `⚡${onBoard}` : `${cur}/${chargeMax}`;
         return `
           <button class="mp-skill-mini ${onBoard > 0 ? 'has-block' : ''}" type="button">
@@ -9663,21 +10952,30 @@
           </button>`;
       }).join('');
     }
+
+    const colorStrip = document.getElementById('mp-color-strip');
+    if (colorStrip) {
+      const cols = Array.isArray(game.activeColors) && game.activeColors.length > 0 ? game.activeColors : [0, 1, 2, 3];
+      colorStrip.textContent = cols.map((cid) => BLOCKS[cid]?.emoji || '').join('');
+      colorStrip.title = `현재 4색 보드: ${cols.map((cid) => BLOCKS[cid]?.name || '').join(' · ')} (장착 스킬 우선 → 약점 우선 → 기타)`;
+    }
+
+    renderTurn0TicketBar();
+    renderReplyBanner();
   }
 
   function renderShopModal() {
     const coins = saveData.coins || 0;
     const eq = game ? game.getEquippedSkills() : (saveData.equippedSkills || ['sword_swing']);
-    const eqIcons = eq.map((id) => HERO_SKILLS[id]?.icon || '').join(' ');
+    const eqSkill = HERO_SKILLS[eq[0]] || HERO_SKILLS.sword_swing;
     const coinsEl = document.getElementById('mp-shop-coins');
     if (coinsEl) {
-      coinsEl.textContent = `🪙 ${coins.toLocaleString()} 코인 · 장착 ${eq.length}/${MAX_EQUIPPED_SKILLS} (${eqIcons})`;
+      coinsEl.textContent = `🪙 ${coins.toLocaleString()} 코인 · 장착 중: ${eqSkill.icon} ${getSkillDisplayName(eqSkill, saveData)}`;
     }
 
     const listEl = document.getElementById('mp-shop-list');
     if (!listEl) return;
     const unlocked = Array.isArray(saveData.unlockedSkills) ? saveData.unlockedSkills : ['sword_swing'];
-    const slotsFull = eq.length >= MAX_EQUIPPED_SKILLS;
 
     const allSkills = Object.values(HERO_SKILLS);
     const visibleSkills = allSkills.filter((sk) => unlocked.includes(sk.id) || isSkillUnlockedByWave(sk, saveData));
@@ -9697,12 +10995,9 @@
 
       let btnHtml = '';
       if (isEq) {
-        const canUnequip = eq.length > 1;
-        btnHtml = `<button class="eq" data-act="unequip" data-sid="${sk.id}" ${canUnequip ? '' : 'disabled title="최소 1개 스킬은 장착해야 합니다"'}>✅ 장착 중</button>`;
+        btnHtml = `<button class="eq" disabled title="현재 장착 중인 스킬입니다">✅ 장착 중</button>`;
       } else if (isOwned) {
-        btnHtml = slotsFull
-          ? `<button class="locked" disabled title="다른 스킬을 해제 후 장착하세요">슬롯 4/4</button>`
-          : `<button data-act="equip" data-sid="${sk.id}">장착</button>`;
+        btnHtml = `<button data-act="equip" data-sid="${sk.id}" title="이 스킬로 바로 교체 장착">🔄 교체 장착</button>`;
       } else {
         btnHtml = `<button class="buy" data-act="buy" data-sid="${sk.id}" ${canBuy ? '' : 'disabled'}>🪙 ${sk.cost.toLocaleString()}</button>`;
       }
@@ -9752,13 +11047,9 @@
           if (!isSkillUnlockedByWave(sk, saveData) || (saveData.coins || 0) < sk.cost) return;
           saveData.coins -= sk.cost;
           if (!saveData.unlockedSkills.includes(sid)) saveData.unlockedSkills.push(sid);
-          const curEq = game.getEquippedSkills();
-          if (!curEq.includes(sid) && curEq.length < MAX_EQUIPPED_SKILLS) {
-            curEq.push(sid);
-            saveData.equippedSkills = curEq;
-            saveData.selectedSkill = curEq[0];
-            game.syncEquippedSkills(curEq);
-          }
+          saveData.equippedSkills = [sid];
+          saveData.selectedSkill = sid;
+          game.syncEquippedSkills([sid]);
           sound.playSkillSpawn();
           if (game.status === 'playing' || game.status === 'animating') saveData.activeRun = game.serializeRun();
           await saveGameData(saveData);
@@ -9783,23 +11074,11 @@
           renderHud();
         } else if (act === 'equip') {
           if (!saveData.unlockedSkills.includes(sid)) return;
-          const curEq = game.getEquippedSkills();
-          if (curEq.includes(sid) || curEq.length >= MAX_EQUIPPED_SKILLS) return;
-          curEq.push(sid);
-          saveData.equippedSkills = curEq;
-          saveData.selectedSkill = curEq[0];
-          game.syncEquippedSkills(curEq);
-          if (game.status === 'playing' || game.status === 'animating') saveData.activeRun = game.serializeRun();
-          await saveGameData(saveData);
-          renderShopModal();
-          renderHud();
-        } else if (act === 'unequip') {
-          const curEq = game.getEquippedSkills();
-          if (curEq.length <= 1 || !curEq.includes(sid)) return;
-          const nextEq = curEq.filter((id) => id !== sid);
+          const nextEq = [sid];
           saveData.equippedSkills = nextEq;
-          saveData.selectedSkill = nextEq[0];
+          saveData.selectedSkill = sid;
           game.syncEquippedSkills(nextEq);
+          sound.playPop(2, 4, true);
           if (game.status === 'playing' || game.status === 'animating') saveData.activeRun = game.serializeRun();
           await saveGameData(saveData);
           renderShopModal();
@@ -9931,6 +11210,7 @@
         ? '버튼을 눌러 이동하거나 바깥을 눌러 목록으로 돌아갑니다'
         : '팝업을 누르면 스테이지 선택 화면으로 돌아갑니다';
     }
+    renderTicketPicker('mp-clear-tickets');
     modal.classList.add('show');
   }
 
@@ -9950,32 +11230,205 @@
       `${stName} ${info.subStage ?? game?.subStage ?? 1}-${info.wave}/${STAGE_WAVE_COUNT}에서 종료! ${info.kills}마리 처치 · 누적 LV.${info.level} (획득 경험치·코인은 유지됩니다!)`;
     const retryBtn = document.getElementById('mp-over-retry');
     if (retryBtn) retryBtn.textContent = '다시 도전';
+    renderTicketPicker('mp-over-tickets');
     if (modal) modal.classList.add('show');
   }
 
   // =========================================================================
-  // 7. RisuAI Fullscreen Container Toggle & Bootstrap
+  // 7. RisuAI Reply Monitor, Booster Ticket Rewards & Instant Entry Bootstrap
   // =========================================================================
+
+  async function getCurrentChatSnapshot() {
+    if (!RisuAPI) return null;
+    try {
+      let charName = null;
+      let chat = null;
+      let charIdx = -1;
+      let chatIdx = -1;
+
+      if (typeof RisuAPI.getCurrentCharacterIndex === 'function' && typeof RisuAPI.getCurrentChatIndex === 'function') {
+        charIdx = await RisuAPI.getCurrentCharacterIndex();
+        chatIdx = await RisuAPI.getCurrentChatIndex();
+        if (charIdx >= 0 && chatIdx >= 0 && typeof RisuAPI.getChatFromIndex === 'function') {
+          chat = await RisuAPI.getChatFromIndex(charIdx, chatIdx);
+        }
+      }
+      if (typeof RisuAPI.getCharacter === 'function') {
+        const ch = await RisuAPI.getCharacter();
+        if (ch) {
+          if (ch.name) charName = String(ch.name).slice(0, 24);
+          if (!chat && Array.isArray(ch.chats)) {
+            const page = Math.max(0, Number(ch.chatPage) || 0);
+            chat = ch.chats[page] || null;
+            if (chatIdx < 0) chatIdx = page;
+          }
+        }
+      }
+      const msgs = Array.isArray(chat?.message) ? chat.message : [];
+      const last = msgs.length > 0 ? msgs[msgs.length - 1] : null;
+      const lastRole = last ? String(last.role || '') : '';
+      const lastLen = last && typeof last.data === 'string' ? last.data.length : 0;
+      const key = `${charIdx}:${chatIdx}:${charName || ''}`;
+      return { key, charName, count: msgs.length, lastRole, lastLen };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function awardReplyTicket(sig = '', playChime = true, force = false) {
+    if (!saveData) return null;
+    const now = Date.now();
+    if (!force) {
+      if (sig && sig === lastAwardedSig) return null;
+      if (now - lastTicketAwardAt < 2500) return null;
+    }
+    const picked = grantRandomBoosterTicket(saveData);
+    if (!picked) return null;
+    lastTicketAwardAt = now;
+    if (sig) lastAwardedSig = sig;
+    replyStatus = 'arrived';
+    replyLastTicket = picked;
+
+    if (isOpen) {
+      if (playChime && sound && typeof sound.playReplyArrived === 'function') {
+        sound.playReplyArrived();
+      }
+      renderReplyBanner();
+      renderAllTicketPickers();
+      if (game && (game.status === 'playing' || game.status === 'animating')) {
+        game.spawnPopup(
+          GRID_SIZE / 2,
+          1.35,
+          `💬 답장 도착! 🎟️ ${picked.icon} ${picked.shortName} +1`,
+          '#86efac',
+          1.18
+        );
+      }
+    } else {
+      if (!Array.isArray(saveData.pendingTicketNotices)) saveData.pendingTicketNotices = [];
+      saveData.pendingTicketNotices.push(picked.id);
+      if (saveData.pendingTicketNotices.length > 12) {
+        saveData.pendingTicketNotices = saveData.pendingTicketNotices.slice(-12);
+      }
+    }
+    await saveGameData(saveData);
+    return picked;
+  }
+
+  async function pollRisuChatStatus() {
+    if (!isOpen || !RisuAPI) return;
+    const snap = await getCurrentChatSnapshot();
+    if (!snap) return;
+    if (snap.charName) replyCharName = snap.charName;
+    if (!chatBaseline || chatBaseline.key !== snap.key) {
+      chatBaseline = { ...snap, growing: false };
+      renderReplyBanner();
+      return;
+    }
+    if (snap.count > chatBaseline.count && snap.lastRole === 'user') {
+      replyStatus = 'generating';
+      replyLastTicket = null;
+      chatBaseline = { ...snap, growing: false };
+      renderReplyBanner();
+      return;
+    }
+    if (snap.lastRole === 'char') {
+      if (snap.count > chatBaseline.count) {
+        chatBaseline = { ...snap, growing: true };
+        if (replyStatus !== 'arrived') replyStatus = 'streaming';
+        renderReplyBanner();
+        return;
+      }
+      if (snap.lastLen !== chatBaseline.lastLen) {
+        chatBaseline.lastLen = snap.lastLen;
+        chatBaseline.growing = true;
+        if (replyStatus !== 'arrived') replyStatus = 'streaming';
+        renderReplyBanner();
+        return;
+      }
+      if (chatBaseline.growing) {
+        chatBaseline.growing = false;
+        const sig = `${snap.key}:${snap.count}:${snap.lastLen}`;
+        await awardReplyTicket(sig, true, false);
+        return;
+      }
+    }
+    renderReplyBanner();
+  }
+
+  function startChatPolling() {
+    stopChatPolling();
+    if (!RisuAPI) return;
+    chatPollTimer = setInterval(() => {
+      pollRisuChatStatus().catch(() => {});
+    }, 1800);
+  }
+
+  function stopChatPolling() {
+    if (chatPollTimer) {
+      clearInterval(chatPollTimer);
+      chatPollTimer = null;
+    }
+  }
+
+  function flushPendingTicketNotices() {
+    if (!saveData || !Array.isArray(saveData.pendingTicketNotices) || saveData.pendingTicketNotices.length === 0) return;
+    const notices = saveData.pendingTicketNotices.splice(0, saveData.pendingTicketNotices.length);
+    saveGameData(saveData);
+    const counts = {};
+    for (const id of notices) {
+      if (BOOSTER_TICKET_MAP[id]) counts[id] = (counts[id] || 0) + 1;
+    }
+    const parts = Object.entries(counts).map(([id, n]) => `${BOOSTER_TICKET_MAP[id].icon}${BOOSTER_TICKET_MAP[id].shortName}×${n}`);
+    if (parts.length > 0 && game && (game.status === 'playing' || game.status === 'animating')) {
+      game.spawnPopup(GRID_SIZE / 2, 1.4, `🎟️ 채팅 보너스! ${parts.join(' ')}`, '#fde047', 1.18);
+    }
+  }
 
   async function openGame() {
     buildUI();
     isOpen = true;
-    const charName = await getActiveCharacterName();
-    const pill = document.getElementById('mp-char-pill');
-    if (pill) {
-      pill.textContent = charName
-        ? `💬 ${charName}와 채팅 중 · Esc 또는 [채팅으로] 일시정지`
-        : '💬 채팅 중 일시정지 가능 · 3웨이브 돌파 시 체력 초기화';
+    hideStartScreen();
+    if (game && game.status !== 'playing' && game.status !== 'animating') {
+      if (saveData.activeRun && game.restoreRun(saveData.activeRun)) {
+        hideStartScreen();
+      } else {
+        const target = pickQuickResumeStage(saveData);
+        game.startStage(target.stageId, false, target.subStage);
+      }
     }
+
+    const snap = await getCurrentChatSnapshot();
+    if (snap) {
+      if (snap.charName) replyCharName = snap.charName;
+      chatBaseline = { ...snap, growing: false };
+    } else {
+      const charName = await getActiveCharacterName();
+      if (charName) replyCharName = charName;
+    }
+    renderReplyBanner();
+    renderHud();
+    renderAllTicketPickers();
+    flushPendingTicketNotices();
+    if (!saveData.basicTutorialSeen && coachStep === 0) {
+      startInteractiveTutorial();
+    }
+
     if (RisuAPI && typeof RisuAPI.showContainer === 'function') {
       await RisuAPI.showContainer('fullscreen');
     }
     if (scheduleFitFn) scheduleFitFn();
     if (game) game.startLoop();
+    startChatPolling();
   }
 
   async function closeGame() {
     isOpen = false;
+    stopChatPolling();
+    if (replyStatus === 'arrived') {
+      replyStatus = 'idle';
+      replyLastTicket = null;
+    }
     if (game) {
       if (game.status === 'playing' || game.status === 'animating') game.persistActiveRun();
       game.stopLoop();
@@ -9989,6 +11442,9 @@
 
   try {
     saveData = await loadSaveData();
+    if (typeof window !== 'undefined' && window.__MP_DEFAULT_DEBUG__) {
+      saveData.debugMode = true;
+    }
 
     let defaultSoundArg = null;
     let locArg = 'chat';
@@ -10019,9 +11475,40 @@
       );
       if (setRes && setRes.id) registeredUiIds.push(setRes.id);
 
+      // RisuAI 채팅 송수신 감지: 유저 입력 시 생성 대기 표시, AI 출력 완료 시 도착 알림 + 랜덤 이용권 1장 지급!
+      if (typeof RisuAPI.addRisuScriptHandler === 'function') {
+        inputScriptHandler = async (content) => {
+          try {
+            replyStatus = 'generating';
+            replyLastTicket = null;
+            if (isOpen) renderReplyBanner();
+          } catch (_) {}
+          return content;
+        };
+        outputScriptHandler = async (content) => {
+          try {
+            const snap = await getCurrentChatSnapshot();
+            if (snap) {
+              if (snap.charName) replyCharName = snap.charName;
+              chatBaseline = { ...snap, growing: false };
+            }
+            const sig = snap ? `${snap.key}:${snap.count}:${snap.lastLen}` : `out:${String(content || '').length}`;
+            await awardReplyTicket(sig, true, false);
+          } catch (_) {}
+          return content;
+        };
+        try { await RisuAPI.addRisuScriptHandler('input', inputScriptHandler); } catch (_) {}
+        try { await RisuAPI.addRisuScriptHandler('output', outputScriptHandler); } catch (_) {}
+      }
+
       if (typeof RisuAPI.onUnload === 'function') {
         await RisuAPI.onUnload(async () => {
           await closeGame();
+          stopChatPolling();
+          if (typeof RisuAPI.removeRisuScriptHandler === 'function') {
+            if (inputScriptHandler) { try { await RisuAPI.removeRisuScriptHandler('input', inputScriptHandler); } catch (_) {} }
+            if (outputScriptHandler) { try { await RisuAPI.removeRisuScriptHandler('output', outputScriptHandler); } catch (_) {} }
+          }
           if (scheduleFitFn) {
             window.removeEventListener('resize', scheduleFitFn);
             window.removeEventListener('orientationchange', scheduleFitFn);
@@ -10037,7 +11524,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.20.5 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.22.0 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
