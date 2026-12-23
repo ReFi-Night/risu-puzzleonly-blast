@@ -1,21 +1,21 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.24.2
+//@version 0.25.0
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.24.2
+//@display-name 퍼즐온리 블라스트 0.25.0
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.24.2)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.25.0)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
  * - 중앙 적 공격 카운트다운(교대 공격 · 보스 단독 3턴 고속 공격 & 선처치 공격 저지) + 스테이지 진행 비례 난이도 상승
  * - 웨이브 구성: 일반 스테이지(1→1→2마리) · 보스 스테이지(2→3→보스 단독 1마리)
- * - 동료 20인 체계(칠리·레몬·피스타치오·민트 1스테이지 클리어 시 블레인·일레스·리플론·아클란 자동 영입 + 5~15랜드 1스테이지 클리어 시 영입 해금)
+ * - 동료 20인 체계 & 최대 4명 동행(동료 영입 & 강화 · 소드 스윙 제거 · 동료 영입 전용 축하 팝업 + 팡파르)
  * - RisuAI 채팅 답장 완료 시 🎟️ 부스터 이용권(💣 폭탄 · 🚀 폭죽 · 🌈 무지개) 중 랜덤 1장 지급, 스테이지 시작 전 자유 선택 사용!
- * - 동적 4색 보드(장착 동료 속성 최우선 → 적 약점 우선 → 기타 랜덤) + 1동료 집중 세팅 + 연타 가능한 쾌속 구체/입력 버퍼링!
+ * - 동적 4색 보드(동행 동료 속성 최우선 → 적 약점 우선 → 기타 랜덤) + 연타 가능한 쾌속 구체/입력 버퍼링!
  * - 15개 랜드 × 5스테이지 × 3웨이브(총 75스테이지, 5-3 보스 단독전) · 총 56종 몬스터(일반 43 · 보스 13)!
  * - 스테이지 공식 기믹 11종 + 3단계 라이브 튜토리얼 & 기믹 도감
  *
@@ -38,7 +38,7 @@
   const MAX_WAVE = 3;
   const BOARD_COLOR_COUNT = 4;
   const MAX_OBSTACLE_ON_BOARD = 16;
-  const MAX_EQUIPPED_SKILLS = 1;
+  const MAX_EQUIPPED_SKILLS = 4;
   const BOOSTER_TICKET_TYPES = [
     { id: 'bomb', name: '폭탄 이용권', shortName: '폭탄', icon: '💣', booster: 'bomb', desc: '시작 시 보드에 💣 폭탄 1개 배치' },
     { id: 'rocket', name: '폭죽 이용권', shortName: '폭죽', icon: '🚀', booster: 'rocket', desc: '시작 시 보드에 🚀 폭죽(로켓) 1개 배치' },
@@ -457,8 +457,8 @@
   function createDefaultSaveData() {
     return {
       coins: 0,
-      unlockedSkills: ['sword_swing'],
-      equippedSkills: ['sword_swing'],
+      unlockedSkills: [],
+      equippedSkills: [],
       skillLevels: {},
       boosterTickets: { bomb: 0, rocket: 0, rainbow: 0 },
       selectedTickets: [],
@@ -480,7 +480,7 @@
       totalKills: 0,
       bestCombo: 0,
       leaderboard: [],
-      selectedSkill: 'sword_swing',
+      selectedSkill: null,
       soundOn: true,
       seenMonsters: [],
       seenGimmicks: [],
@@ -502,11 +502,9 @@
       if (!raw) return defaults;
       const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
       const merged = { ...defaults, ...parsed };
-      if (!Array.isArray(merged.unlockedSkills) || !merged.unlockedSkills.includes('sword_swing')) {
-        merged.unlockedSkills = ['sword_swing', ...(Array.isArray(merged.unlockedSkills) ? merged.unlockedSkills : [])];
-      }
-      merged.unlockedSkills = [...new Set(merged.unlockedSkills.filter((id) => Boolean(HERO_SKILLS[id])))];
-      if (!merged.unlockedSkills.includes('sword_swing')) merged.unlockedSkills.unshift('sword_swing');
+      merged.unlockedSkills = Array.isArray(merged.unlockedSkills)
+        ? [...new Set(merged.unlockedSkills.filter((id) => Boolean(HERO_SKILLS[id])))]
+        : [];
 
       const cleanLevels = {};
       if (merged.skillLevels && typeof merged.skillLevels === 'object' && !Array.isArray(merged.skillLevels)) {
@@ -519,16 +517,13 @@
       }
       merged.skillLevels = cleanLevels;
 
-      let eq = Array.isArray(merged.equippedSkills) ? merged.equippedSkills : null;
-      if (!eq || eq.length === 0) {
-        const legacy = merged.selectedSkill && HERO_SKILLS[merged.selectedSkill] && merged.unlockedSkills.includes(merged.selectedSkill)
-          ? merged.selectedSkill : 'sword_swing';
-        eq = [legacy];
+      let eq = Array.isArray(merged.equippedSkills) ? merged.equippedSkills : [];
+      if (eq.length === 0 && merged.selectedSkill && HERO_SKILLS[merged.selectedSkill] && merged.unlockedSkills.includes(merged.selectedSkill)) {
+        eq = [merged.selectedSkill];
       }
       eq = [...new Set(eq.filter((id) => HERO_SKILLS[id] && merged.unlockedSkills.includes(id)))].slice(0, MAX_EQUIPPED_SKILLS);
-      if (eq.length === 0) eq = ['sword_swing'];
       merged.equippedSkills = eq;
-      merged.selectedSkill = eq[0];
+      merged.selectedSkill = eq[0] || null;
       merged.boosterTickets = normalizeBoosterTickets(merged.boosterTickets);
       merged.selectedTickets = normalizeSelectedTickets(merged.selectedTickets, merged.boosterTickets);
       merged.pendingTicketNotices = Array.isArray(merged.pendingTicketNotices)
@@ -575,11 +570,12 @@
       merged.lastSubStage = Math.max(1, Math.min(LAND_SUBSTAGE_COUNT, Math.floor(Number(merged.lastSubStage) || 1)));
       if (!validStageIds.has(merged.lastStageId)) merged.lastStageId = 'chili_desert';
       const autoRecruited = autoRecruitUnlockedCompanions(merged);
-      if (autoRecruited.length > 0 && merged.equippedSkills[0] === 'sword_swing') {
-        const firstId = autoRecruited[0].id;
-        merged.equippedSkills = [firstId];
-        merged.selectedSkill = firstId;
+      for (const sk of autoRecruited) {
+        if (merged.equippedSkills.length < MAX_EQUIPPED_SKILLS && !merged.equippedSkills.includes(sk.id)) {
+          merged.equippedSkills.push(sk.id);
+        }
       }
+      merged.selectedSkill = merged.equippedSkills[0] || null;
       if (merged.activeRun && (!Array.isArray(merged.activeRun.grid) || !Array.isArray(merged.activeRun.monsters) || !validStageIds.has(merged.activeRun.stageId))) {
         merged.activeRun = null;
       }
@@ -854,6 +850,36 @@
       osc.stop(now + 0.1);
     }
 
+    playRecruitFanfare() {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      // 경쾌한 팡파르 아르페지오 + 화음 마무리 (C5-E5-G5-B5-C6 + 반짝 하모니)
+      const notes = [
+        { f: 523.25, t: 0.0, d: 0.18, type: 'triangle', v: 0.13 },
+        { f: 659.25, t: 0.075, d: 0.18, type: 'triangle', v: 0.13 },
+        { f: 783.99, t: 0.15, d: 0.2, type: 'triangle', v: 0.14 },
+        { f: 987.77, t: 0.225, d: 0.22, type: 'sine', v: 0.12 },
+        { f: 1046.5, t: 0.31, d: 0.45, type: 'triangle', v: 0.16 },
+        { f: 1318.51, t: 0.31, d: 0.42, type: 'sine', v: 0.11 },
+        { f: 1567.98, t: 0.36, d: 0.38, type: 'sine', v: 0.09 },
+      ];
+      for (const n of notes) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = n.type;
+        const st = now + n.t;
+        osc.frequency.setValueAtTime(n.f, st);
+        gain.gain.setValueAtTime(0.001, st);
+        gain.gain.linearRampToValueAtTime(n.v, st + 0.018);
+        gain.gain.exponentialRampToValueAtTime(0.001, st + n.d);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(st);
+        osc.stop(st + n.d + 0.02);
+      }
+    }
+
     playSplash() {
       const ctx = this.ensureContext();
       if (!ctx) return;
@@ -934,18 +960,6 @@
   ];
 
   const HERO_SKILLS = {
-    sword_swing: {
-      id: 'sword_swing',
-      name: '소드 스윙',
-      skillName: '소드 스윙',
-      icon: '⚔️',
-      color: '#f59e0b',
-      reqColor: -1, // 아무 블록
-      reqLabel: '아무 블록 70개',
-      chargeMax: 70,
-      cost: 0,
-      desc: '기본 기술 · 모든 방향으로 1칸 이내의 블록(총 8칸)을 강력한 검기로 베어 파괴합니다.',
-    },
     burning_crash: {
       id: 'burning_crash',
       name: '블레인',
@@ -1338,7 +1352,7 @@
 
   function autoRecruitUnlockedCompanions(data) {
     if (!data) return [];
-    if (!Array.isArray(data.unlockedSkills)) data.unlockedSkills = ['sword_swing'];
+    if (!Array.isArray(data.unlockedSkills)) data.unlockedSkills = [];
     const recruited = [];
     for (const sk of Object.values(HERO_SKILLS)) {
       if (sk.autoRecruit && isSkillUnlockedByWave(sk, data) && !data.unlockedSkills.includes(sk.id)) {
@@ -1383,7 +1397,7 @@
   }
 
   function getNewlyUnlockedSkillsFromSet(prevShopSet, data) {
-    const owned = new Set(Array.isArray(data?.unlockedSkills) ? data.unlockedSkills : ['sword_swing']);
+    const owned = new Set(Array.isArray(data?.unlockedSkills) ? data.unlockedSkills : []);
     return Object.values(HERO_SKILLS).filter(
       (sk) => !prevShopSet.has(sk.id) && isSkillUnlockedByWave(sk, data) && (sk.autoRecruit || !owned.has(sk.id))
     );
@@ -1404,8 +1418,8 @@
     if (shopList.length > 0) {
       parts.push(
         shopList.length === 1
-          ? `🛒 ${shopList[0].name} 동료가 영입 가능해졌습니다.`
-          : `🛒 ${shopList[0].name} 외 ${shopList.length - 1}명의 동료가 영입 가능해졌습니다.`
+          ? `🤝 ${shopList[0].name} 동료가 영입 가능해졌습니다.`
+          : `🤝 ${shopList[0].name} 외 ${shopList.length - 1}명의 동료가 영입 가능해졌습니다.`
       );
     }
     return parts.join(' ');
@@ -2215,9 +2229,9 @@
       this.rockfallPopCount = 0;
       this.dynamitePopCount = 0;
 
-      this.equippedSkills = Array.isArray(saveData.equippedSkills) && saveData.equippedSkills.length
-        ? saveData.equippedSkills.slice(0, MAX_EQUIPPED_SKILLS)
-        : [saveData.selectedSkill && HERO_SKILLS[saveData.selectedSkill] ? saveData.selectedSkill : 'sword_swing'];
+      this.equippedSkills = Array.isArray(saveData.equippedSkills)
+        ? [...new Set(saveData.equippedSkills.filter((id) => Boolean(HERO_SKILLS[id])))].slice(0, MAX_EQUIPPED_SKILLS)
+        : [];
       this.skillCharges = {};
       for (const sid of this.equippedSkills) this.skillCharges[sid] = 0;
 
@@ -2737,16 +2751,15 @@
     }
 
     getEquippedSkills() {
-      const valid = (Array.isArray(this.equippedSkills) ? this.equippedSkills : [])
+      return (Array.isArray(this.equippedSkills) ? this.equippedSkills : [])
         .filter((id) => Boolean(HERO_SKILLS[id]))
         .slice(0, MAX_EQUIPPED_SKILLS);
-      return valid.length > 0 ? valid : ['sword_swing'];
     }
 
     syncEquippedSkills(list) {
       const prevSet = new Set(this.activeColors || []);
       const next = [...new Set((Array.isArray(list) ? list : []).filter((id) => Boolean(HERO_SKILLS[id])))].slice(0, MAX_EQUIPPED_SKILLS);
-      this.equippedSkills = next.length > 0 ? next : ['sword_swing'];
+      this.equippedSkills = next;
       for (const sid of this.equippedSkills) {
         if (typeof this.skillCharges[sid] !== 'number') this.skillCharges[sid] = 0;
       }
@@ -2770,7 +2783,7 @@
           chosen.push(cid);
         }
       };
-      // 1순위: 현재 장착한 스킬 1종의 요구 속성 (최우선 포함)
+      // 1순위: 현재 동행 중인 동료들(최대 4명)의 요구 속성 최우선 포함
       for (const sid of this.getEquippedSkills()) {
         const sk = HERO_SKILLS[sid];
         if (sk && typeof sk.reqColor === 'number' && sk.reqColor >= 0) addColor(sk.reqColor);
@@ -3152,13 +3165,16 @@
           }
           const legacyRemoved = d.k === 'stone' || d.k === 'light_shard' || d.k === 'boulder';
           const restoredKind = legacyRemoved ? 'block' : (d.k || 'block');
-          const restoredColor = restoredKind === 'block' && !d.b && (typeof d.c !== 'number' || d.c < 0 || d.c >= BLOCKS.length)
+          const invalidSkillBooster = d.b === 'skill' && (!d.s || !HERO_SKILLS[d.s]);
+          const restoredBooster = invalidSkillBooster ? null : (d.b || null);
+          const restoredSkillId = invalidSkillBooster ? null : (d.s || null);
+          const restoredColor = restoredKind === 'block' && !restoredBooster && (typeof d.c !== 'number' || d.c < 0 || d.c >= BLOCKS.length)
             ? this.pickRandomActiveColor()
             : d.c;
           const extras = {
             kind: restoredKind,
-            booster: d.b || null,
-            skillId: d.s || null,
+            booster: restoredBooster,
+            skillId: restoredSkillId,
             lightPrison: d.p || 0,
             lightPrisonTemp: Boolean(d.pt),
             honey: d.y || 0,
@@ -4761,8 +4777,9 @@
     }
 
     async executeSkillAt(r, c, skillId, chainQueue) {
-      const sid = HERO_SKILLS[skillId] ? skillId : 'sword_swing';
-      // 원소 스킬: 스킬로 파괴된 블록은 '스킬 속성' 구체로 공격 (소드 스윙은 블록 본래 색)
+      if (!HERO_SKILLS[skillId]) return;
+      const sid = skillId;
+      // 원소 동료 스킬: 스킬로 파괴된 블록은 '동료 스킬 속성' 구체로 공격
       const prevOverride = this.skillElementOverride;
       const el = HERO_SKILLS[sid].element;
       this.skillElementOverride = typeof el === 'number' ? el : null;
@@ -4954,18 +4971,7 @@
         return targets;
       };
 
-      if (sid === 'sword_swing') {
-        this.sound.playSlash();
-        this.spawnPopup(c + 0.5, r + 0.5, '⚔️ 소드 스윙!!', '#fff28c', 1.28);
-        this.spawnShockwave(c + 0.5, r + 0.5, 2.0, '#ffe066');
-        for (let dr = -1; dr <= 1; dr++) {
-          for (let dc = -1; dc <= 1; dc++) {
-            if (dr === 0 && dc === 0) continue;
-            this.blastCell(r + dr, c + dc, chainQueue);
-          }
-        }
-        this.addScore(280);
-      } else if (sid === 'burning_crash') {
+      if (sid === 'burning_crash') {
         // 블레인 - 버닝 크래쉬: 십자 14칸 파괴 -> 불 속성 피해
         this.sound.playFireball();
         this.spawnPopup(c + 0.5, r + 0.5, '🔥 버닝 크래쉬!!', '#ff9aa2', 1.32);
@@ -5616,12 +5622,20 @@
             this.saveData.stageBestWaves[st.id] = TOTAL_LAND_WAVES;
           }
 
-          const autoRecruited = autoRecruitUnlockedCompanions(this.saveData);
-          if (autoRecruited.length > 0 && (!Array.isArray(this.saveData.equippedSkills) || this.saveData.equippedSkills[0] === 'sword_swing')) {
-            const firstId = autoRecruited[0].id;
-            this.saveData.equippedSkills = [firstId];
-            this.saveData.selectedSkill = firstId;
-            this.syncEquippedSkills([firstId]);
+          const autoRecruitedSkills = autoRecruitUnlockedCompanions(this.saveData);
+          if (!Array.isArray(this.saveData.equippedSkills)) this.saveData.equippedSkills = [];
+          const autoRecruitedEntries = [];
+          if (autoRecruitedSkills.length > 0) {
+            for (const sk of autoRecruitedSkills) {
+              let autoEquipped = false;
+              if (this.saveData.equippedSkills.length < MAX_EQUIPPED_SKILLS && !this.saveData.equippedSkills.includes(sk.id)) {
+                this.saveData.equippedSkills.push(sk.id);
+                autoEquipped = true;
+              }
+              autoRecruitedEntries.push({ skill: sk, autoEquipped });
+            }
+            this.saveData.selectedSkill = this.saveData.equippedSkills[0] || null;
+            this.syncEquippedSkills(this.saveData.equippedSkills);
           }
           const newlyOpenedStages = getUnlockedStages(this.saveData).filter((x) => !prevOpenStages.has(x.id));
           const newlyUnlockedSkills = getNewlyUnlockedSkillsFromSet(prevShopSet, this.saveData);
@@ -5651,7 +5665,7 @@
           await saveGameData(this.saveData);
           this.cb.onHudUpdate();
           await this.delay(280);
-          if (newlyUnlockedSkills.length > 0) this.sound.playSkillSpawn();
+          if (newlyUnlockedSkills.length > 0 && autoRecruitedEntries.length === 0) this.sound.playSkillSpawn();
           this.cb.onGameOver({
             reason: 'victory',
             stageId: st.id,
@@ -5664,6 +5678,7 @@
             firstClearBonus,
             newlyOpenedStages,
             newlyUnlockedSkills,
+            autoRecruited: autoRecruitedEntries,
             kills: this.kills,
             wave: STAGE_WAVE_COUNT,
             score: this.score,
@@ -6170,7 +6185,8 @@
     }
 
     drawSkillBlock(ctx, x, y, s, rad, skillId) {
-      const sk = HERO_SKILLS[skillId] || HERO_SKILLS.sword_swing;
+      const sk = HERO_SKILLS[skillId];
+      if (!sk) return;
       const cx = x + s / 2;
       const cy = y + s / 2;
 
@@ -8723,6 +8739,8 @@
       .mp-shop-act button.buy { background: linear-gradient(180deg, #ffd859, #f09c1a); color: #421c07; border-color: #fff3b0; }
       .mp-shop-act button.buy:disabled { opacity: 0.45; cursor: not-allowed; }
       .mp-shop-act button.eq { background: rgba(46, 204, 113, 0.25); border-color: #8ef55b; color: #b7ff9e; }
+      .mp-shop-act button.eq:hover { background: rgba(239, 68, 68, 0.28); border-color: #fca5a5; color: #fecaca; }
+      .mp-shop-act button.full { background: rgba(148, 163, 184, 0.14); border-color: rgba(148, 163, 184, 0.35); color: #94a3b8; cursor: not-allowed; font-size: 9.8px; }
       .mp-shop-act button.upg {
         background: linear-gradient(180deg, #38bdf8, #0284c7); color: #ffffff; border-color: #bae6fd;
         font-size: 9.8px; padding: 4px 7px;
@@ -8734,12 +8752,17 @@
       }
       .mp-shop-act button.locked { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.18); color: #94a3b8; cursor: not-allowed; font-size: 9.5px; }
       .mp-shop-unlock { font-size: 9px; font-weight: 800; color: #fca5a5; margin-top: 2px; }
-      .mp-skill-grid { flex: 1; display: grid; gap: 5px; grid-template-columns: 1fr; }
+      .mp-skill-grid { flex: 1; display: grid; gap: 4px; grid-template-columns: 1fr; }
       .mp-skill-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
       .mp-skill-mini {
         position: relative; height: 29px; border-radius: 10px; overflow: hidden;
         background: rgba(14, 22, 54, 0.72); border: 1.5px solid rgba(255, 224, 130, 0.45);
         cursor: pointer; padding: 0; color: #fffaf0; text-align: left;
+      }
+      .mp-skill-grid.cols-2 .mp-skill-mini { height: 24px; border-radius: 8px; }
+      .mp-skill-mini.mp-skill-empty {
+        border-style: dashed; border-color: rgba(255, 224, 130, 0.45);
+        background: rgba(14, 22, 54, 0.48); color: #fde68a;
       }
       .mp-skill-mini.has-block { border-color: #ffe066; box-shadow: 0 0 10px rgba(255, 224, 102, 0.55); }
       .mp-skill-mini-fill { position: absolute; inset: 0 auto 0 0; opacity: 0.72; transition: width 0.2s ease; }
@@ -8748,7 +8771,75 @@
         display: flex; align-items: center; justify-content: space-between; gap: 4px;
         font-size: 10.5px; font-weight: 900; text-shadow: 0 1px 2px rgba(0,0,0,0.75);
       }
+      .mp-skill-grid.cols-2 .mp-skill-mini-txt { font-size: 9.8px; padding: 0 6px; }
       .mp-skill-mini-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+      /* Companion Recruitment Celebration Modal (v0.25.0) */
+      #mp-recruit-modal { z-index: 75; }
+      .mp-recruit-card {
+        position: relative; overflow: hidden; max-width: 348px !important;
+        border: 2.5px solid #fde047 !important;
+        background: radial-gradient(circle at 50% 24%, rgba(255, 232, 128, 0.28), rgba(24, 34, 78, 0.96) 58%, rgba(12, 18, 44, 0.98) 100%) !important;
+        box-shadow: 0 0 38px rgba(253, 224, 71, 0.42), 0 18px 40px rgba(0, 0, 0, 0.65) !important;
+        animation: mpRecruitPop 0.34s cubic-bezier(0.22, 1.28, 0.36, 1) both;
+      }
+      @keyframes mpRecruitPop {
+        0% { transform: scale(0.76) translateY(18px); opacity: 0; }
+        100% { transform: scale(1) translateY(0); opacity: 1; }
+      }
+      @keyframes mpRecruitSpin {
+        0% { transform: translate(-50%, -50%) rotate(0deg); }
+        100% { transform: translate(-50%, -50%) rotate(360deg); }
+      }
+      @keyframes mpRecruitPulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.07); }
+      }
+      .mp-recruit-sunburst {
+        position: absolute; left: 50%; top: 98px; width: 280px; height: 280px; pointer-events: none;
+        background: repeating-conic-gradient(from 0deg, rgba(255, 238, 140, 0.16) 0deg 14deg, transparent 14deg 30deg);
+        border-radius: 50%; animation: mpRecruitSpin 18s linear infinite; z-index: 0;
+        mask-image: radial-gradient(circle, rgba(0,0,0,0.95) 0%, transparent 70%);
+        -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,0.95) 0%, transparent 70%);
+      }
+      .mp-recruit-body { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 7px; }
+      .mp-recruit-ribbon {
+        display: inline-flex; align-items: center; gap: 5px;
+        padding: 4px 12px; border-radius: 999px; font-size: 11px; font-weight: 900; letter-spacing: 0.4px;
+        background: linear-gradient(180deg, #fef08a, #f59e0b); color: #451a03;
+        box-shadow: 0 3px 12px rgba(245, 158, 11, 0.45);
+      }
+      .mp-recruit-medallion {
+        width: 78px; height: 78px; border-radius: 50%; margin: 4px 0 2px;
+        display: flex; align-items: center; justify-content: center; font-size: 38px;
+        border: 3px solid #fffbeb; position: relative;
+        box-shadow: 0 0 26px var(--mp-rec-glow, rgba(253, 224, 71, 0.72)), inset 0 2px 10px rgba(255,255,255,0.45);
+        animation: mpRecruitPulse 2.1s ease-in-out infinite;
+      }
+      .mp-recruit-el {
+        font-size: 10.5px; font-weight: 900; padding: 2px 9px; border-radius: 999px;
+        background: rgba(10, 16, 40, 0.72); border: 1px solid rgba(255, 255, 255, 0.25); color: #fff8dc;
+      }
+      .mp-recruit-name {
+        font-size: 22px; font-weight: 900; color: #fffef5; line-height: 1.15;
+        text-shadow: 0 2px 10px rgba(250, 204, 21, 0.48), 0 2px 4px rgba(0, 0, 0, 0.75);
+      }
+      .mp-recruit-skill {
+        font-size: 12.5px; font-weight: 900; color: #fef08a;
+        padding: 4px 12px; border-radius: 10px;
+        background: rgba(250, 204, 21, 0.16); border: 1px solid rgba(253, 224, 71, 0.55);
+      }
+      .mp-recruit-desc {
+        width: 100%; text-align: center; font-size: 11.5px; line-height: 1.45; color: #e2eeff;
+        padding: 8px 10px; border-radius: 11px;
+        background: rgba(11, 18, 46, 0.68); border: 1px solid rgba(255, 255, 255, 0.14);
+      }
+      .mp-recruit-status {
+        font-size: 11px; font-weight: 800; color: #a7f3d0;
+        padding: 5px 10px; border-radius: 9px; width: 100%; text-align: center;
+        background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(52, 211, 153, 0.45);
+      }
+      .mp-recruit-status.roster { color: #fde68a; background: rgba(245, 158, 11, 0.16); border-color: rgba(251, 191, 36, 0.45); }
       .mp-set-row {
         display: flex; align-items: center; justify-content: space-between; gap: 10px;
         padding: 10px 12px; border-radius: 12px; background: rgba(14, 22, 54, 0.56);
@@ -9078,7 +9169,7 @@
             <div class="mp-head-btns">
               <button class="mp-btn" id="mp-stage-quick-btn" title="스테이지 선택">🗺️</button>
               <button class="mp-btn" id="mp-home-btn" title="시작 화면으로">🏠</button>
-              <button class="mp-btn" id="mp-shop-btn" title="동료 영입 & 강화">🛒</button>
+              <button class="mp-btn" id="mp-shop-btn" title="동료 영입 & 강화">🤝</button>
               <button class="mp-btn" id="mp-codex-btn" title="몬스터 도감">📖</button>
               <button class="mp-btn mp-dbg-fab" id="mp-debug-btn" title="디버그 패널" style="display:none;">🛠️</button>
               <button class="mp-btn" id="mp-settings-btn" title="설정 (소리 · 초기화)">⚙️</button>
@@ -9179,8 +9270,8 @@
 
           <div class="mp-footer">
             <div class="mp-skill-row">
-              <div class="mp-skill-grid" id="mp-skill-grid" title="클릭해 상점에서 스킬 교체 · 강화"></div>
-              <div class="mp-color-strip" id="mp-color-strip" title="현재 4색 보드 구성 (장착 스킬 → 약점 → 기타)"></div>
+              <div class="mp-skill-grid" id="mp-skill-grid" title="클릭해 동료 영입 & 강화 · 동행 편성"></div>
+              <div class="mp-color-strip" id="mp-color-strip" title="현재 4색 보드 구성 (동행 동료 → 약점 → 기타)"></div>
               <button class="mp-btn" id="mp-restart-btn" title="다시 시작">↻</button>
             </div>
           </div>
@@ -9202,12 +9293,12 @@
             </div>
           </div>
 
-          <!-- Skill Shop & Equip Modal -->
+          <!-- Companion Recruit & Upgrade Modal -->
           <div class="mp-modal" id="mp-shop-modal">
             <div class="mp-card" style="max-width:396px;">
-              <h3>🛒 동료 영입 & 강화</h3>
-              <p style="margin-bottom:8px;">동료 1명 집중 장착 · 장착 동료 속성이 4색 보드에 최우선 배치됩니다! (초반 4명은 1스테이지 클리어 시 자동 영입 · 최대 +5강)</p>
-              <div class="mp-cur-strip" id="mp-shop-coins">🪙 보유 코인: 0 · 장착 중</div>
+              <h3>🤝 동료 영입 & 강화</h3>
+              <p style="margin-bottom:8px;">동료는 4명까지 동행 가능하며 영입한 동료는 코인을 이용하여 강화할 수 있습니다.</p>
+              <div class="mp-cur-strip" id="mp-shop-coins">🪙 보유 코인: 0 · 동행 0/4명</div>
               <div class="mp-shop-list" id="mp-shop-list"></div>
               <div class="mp-modal-actions">
                 <button class="mp-btn mp-btn-gold" id="mp-shop-close">닫기</button>
@@ -9261,12 +9352,30 @@
               <p id="mp-unlock-desc" style="font-size:12.5px;color:#fff6b3;font-weight:800;margin-bottom:4px;"></p>
               <div class="mp-unlock-chips" id="mp-unlock-chips"></div>
               <div class="mp-modal-actions">
-                <button class="mp-btn" id="mp-unlock-shop">🛒 동료 상점 바로가기</button>
+                <button class="mp-btn" id="mp-unlock-shop">🤝 동료 영입 & 강화</button>
                 <button class="mp-btn mp-btn-gold" id="mp-unlock-close">확인</button>
               </div>
             </div>
           </div>
 
+          <!-- Companion Recruitment Celebration Modal (v0.25.0) -->
+          <div class="mp-modal" id="mp-recruit-modal">
+            <div class="mp-card mp-recruit-card">
+              <div class="mp-recruit-sunburst"></div>
+              <div class="mp-recruit-body">
+                <div class="mp-recruit-ribbon" id="mp-recruit-ribbon">✨ NEW COMPANION · 동료 영입! ✨</div>
+                <div class="mp-recruit-medallion" id="mp-recruit-medallion">🔥</div>
+                <div class="mp-recruit-el" id="mp-recruit-el">🔥 불 속성 · 25개</div>
+                <div class="mp-recruit-name" id="mp-recruit-name">블레인</div>
+                <div class="mp-recruit-skill" id="mp-recruit-skill">⚡ 고유 스킬: 버닝 크래쉬</div>
+                <div class="mp-recruit-desc" id="mp-recruit-desc"></div>
+                <div class="mp-recruit-status" id="mp-recruit-status">🤝 자동으로 파티에 합류했습니다!</div>
+                <div class="mp-modal-actions" style="margin-top:6px;width:100%;">
+                  <button class="mp-btn mp-btn-gold" id="mp-recruit-close" style="flex:1;padding:9px 14px;font-size:13px;">🎉 함께 모험 떠나기!</button>
+                </div>
+              </div>
+            </div>
+          </div>
 
           <!-- Basic Game Tutorial Popup Modal -->
           <div class="mp-modal" id="mp-basic-tut-modal">
@@ -9279,9 +9388,9 @@
               <div class="mp-tut-box">
                 <div class="mp-tut-row"><strong>❤️ 3하트 체력 &amp; 교대 공격:</strong> 체력은 <b>피격 가능 횟수(3회)</b>로 하트 안에 표시되며 1회 피격마다 <b>1씩 감소</b>합니다! 몬스터들은 중앙 배너 순서대로 <b>5~6턴(후반 4~5턴)마다 교대 공격</b>(보스 단독전은 <b>3턴 고속 공격</b>)하며, 0턴 전 처치 시 <b>공격을 저지</b>할 수 있어요!</div>
                 <div class="mp-tut-row"><strong>💬 답장 알림 &amp; 부스터 이용권:</strong> 리수에서 AI 답장이 도착하면 상단 알림 배지가 반짝이며, <b>💣 폭탄 · 🚀 폭죽 · 🌈 무지개 이용권 중 랜덤 1장</b>이 지급됩니다! 스테이지 시작 전(또는 첫 터치 전) 원하는 이용권을 선택해 바로 배치하세요!</div>
-                <div class="mp-tut-row"><strong>🎨 동적 4색 보드 &amp; 1동료 집중:</strong> 상점에서 원하는 <b>동료 1명</b>을 장착하면 보드가 <b>장착 동료 속성 → 적 약점 → 기타</b> 순의 <b>4색</b>으로 자동 구성되어 폭탄·로켓이 훨씬 잘 터집니다!</div>
+                <div class="mp-tut-row"><strong>🤝 최대 4명 동행 &amp; 동적 4색 보드:</strong> <b>동료 영입 &amp; 강화</b>에서 <b>동료를 최대 4명까지 동행</b>할 수 있으며, 보드가 <b>동행 동료 속성 → 적 약점 → 기타</b> 순의 <b>4색</b>으로 자동 구성됩니다!</div>
                 <div class="mp-tut-row"><strong>🧩 연타 퍼즐 &amp; 특수 아이템:</strong> 같은 색 블록 <b>2개 이상</b>을 연타해 터트리세요! <b>5개(폭죽) · 7개(폭탄) · 9개(무지개)</b> 이상 묶으면 아이템이 생성되며 웨이브가 넘어가도 유지됩니다!</div>
-                <div class="mp-tut-row"><strong>⚡ 동료 블록 &amp; 코인 성장:</strong> 게이지가 가득 차면 보드 위에 <b>동료 블록</b>이 등장하며 <b>턴 소모 없이 발동</b>됩니다. 1~4랜드 1스테이지 클리어 시 초반 동료가 자동 영입되며, 이후 코인으로 새 동료 영입·강화를 할 수 있어요!</div>
+                <div class="mp-tut-row"><strong>⚡ 동료 스킬 블록 &amp; 코인 강화:</strong> 게이지가 가득 차면 보드 위에 <b>동료 스킬 블록</b>이 등장하며 <b>턴 소모 없이 고유 스킬을 외치며 발동</b>됩니다. 1~4랜드 1스테이지 클리어 시 초반 동료가 자동 영입되며, 이후 코인으로 새 동료 영입·강화를 할 수 있어요!</div>
               </div>
               <div class="mp-modal-actions" style="margin-top:10px;">
                 <button class="mp-btn mp-btn-gold" id="mp-basic-tut-close">확인 · 바로 플레이!</button>
@@ -9346,7 +9455,7 @@
               <div class="mp-unlock-chips" id="mp-clear-skill-chips" style="display:none;margin-top:8px;"></div>
               <div class="mp-ticket-picker" id="mp-clear-tickets" style="margin-top:8px;"></div>
               <div class="mp-modal-actions" style="margin-top:10px;flex-wrap:wrap;">
-                <button class="mp-btn" id="mp-clear-shop" style="display:none;">🛒 동료 상점으로</button>
+                <button class="mp-btn" id="mp-clear-shop" style="display:none;">🤝 동료 영입 & 강화</button>
                 <button class="mp-btn" id="mp-clear-confirm">🗺️ 스테이지 선택</button>
                 <button class="mp-btn mp-btn-gold" id="mp-clear-next" style="display:none;">▶ 다음 스테이지</button>
               </div>
@@ -9372,7 +9481,7 @@
           <div class="mp-modal" id="mp-debug-modal">
             <div class="mp-card" style="max-width:404px;max-height:88%;overflow-y:auto;">
               <h3 style="color:#6ee7b7;">🛠️ 디버그 컨트롤 패널</h3>
-              <p style="margin-bottom:8px;font-size:11px;color:#cbd5e1;">부스터·기믹·보스·전투·레벨·스킬·리수 답장까지 원클릭으로 테스트할 수 있습니다.</p>
+              <p style="margin-bottom:8px;font-size:11px;color:#cbd5e1;">부스터·기믹·보스·전투·동료·리수 답장까지 원클릭으로 테스트할 수 있습니다.</p>
 
               <div class="mp-dbg-sec">
                 <div class="mp-dbg-sec-title">💬 리수 채팅 · 부스터 이용권 테스트</div>
@@ -9402,7 +9511,7 @@
                 <div class="mp-dbg-row">
                   <button class="mp-btn mp-dbg-btn" id="mp-dbg-enemy-hp1">🎯 적 HP=1</button>
                   <button class="mp-btn mp-dbg-btn" id="mp-dbg-add-shield">🛡️ 실드 +3</button>
-                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-atk-buff">⚔️ 공+50%</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-atk-buff">🌟 피해+50%</button>
                   <button class="mp-btn mp-dbg-btn" id="mp-dbg-reset-board">🔄 보드 리셋</button>
                 </div>
                 <div class="mp-dbg-row">
@@ -9431,13 +9540,13 @@
               </div>
 
               <div class="mp-dbg-sec">
-                <div class="mp-dbg-sec-title">🪙 재화 · 스킬 · 도감</div>
+                <div class="mp-dbg-sec-title">🪙 재화 · 동료 · 도감</div>
                 <div class="mp-dbg-row">
                   <button class="mp-btn mp-dbg-btn" id="mp-dbg-add-coins">+5,000 코인</button>
-                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-max-skill">⬆️ 장착 스킬 MAX</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-max-skill">⬆️ 동행 동료 MAX</button>
                 </div>
                 <div class="mp-dbg-row">
-                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-unlock-skills">🛒 전체 스킬</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-unlock-skills">🤝 전체 동료 영입</button>
                   <button class="mp-btn mp-dbg-btn" id="mp-dbg-unlock-codex">📖 도감 개방</button>
                 </div>
               </div>
@@ -9447,7 +9556,8 @@
                 <div class="mp-dbg-row">
                   <button class="mp-btn mp-dbg-btn mp-btn-gold" id="mp-dbg-live-tut">🎓 라이브 튜토리얼</button>
                   <button class="mp-btn mp-dbg-btn" id="mp-dbg-pop-tut">📄 규칙 요약</button>
-                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-pop-unlock">스킬 해금</button>
+                  <button class="mp-btn mp-dbg-btn mp-btn-gold" id="mp-dbg-pop-recruit">🎉 동료 영입</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-pop-unlock">동료 해금</button>
                   <button class="mp-btn mp-dbg-btn" id="mp-dbg-pop-clear">완주(+400)</button>
                   <button class="mp-btn mp-dbg-btn" id="mp-dbg-pop-over">탐험 실패</button>
                 </div>
@@ -9479,7 +9589,7 @@
                 <button class="mp-start-btn" id="mp-start-new" style="display:none;">↻ 새로 시작</button>
                 <button class="mp-start-btn mp-dbg-fab" id="mp-start-debug" style="display:none;">🛠️ 디버그 패널</button>
                 <div class="mp-start-row" style="grid-template-columns:1fr 1fr;">
-                  <button class="mp-start-btn" id="mp-start-shop">🛒 상점</button>
+                  <button class="mp-start-btn" id="mp-start-shop">🤝 동료 영입&강화</button>
                   <button class="mp-start-btn" id="mp-start-codex">📖 도감</button>
                 </div>
                 <div class="mp-start-row" style="grid-template-columns:1fr 1fr;">
@@ -9707,6 +9817,11 @@
       closeDebugModal();
       showSpecialBossModal(bInfo, null);
     });
+    document.getElementById('mp-dbg-pop-recruit')?.addEventListener('click', () => {
+      closeDebugModal();
+      const sample = HERO_SKILLS.burning_crash || Object.values(HERO_SKILLS)[0];
+      if (sample) showCompanionRecruitModal([{ skill: sample, autoEquipped: true }]);
+    });
     document.getElementById('mp-dbg-pop-unlock')?.addEventListener('click', () => {
       closeDebugModal();
       const sample = [HERO_SKILLS.burning_crash, HERO_SKILLS.soul_ascension].filter(Boolean);
@@ -9922,16 +10037,22 @@
       if (game && game.status === 'playing') game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, '🪙 +5,000 코인!', '#ffe066', 1.2);
     });
     document.getElementById('mp-dbg-max-skill')?.addEventListener('click', async () => {
-      const sid = (game ? game.getEquippedSkills()[0] : saveData.equippedSkills?.[0]) || 'sword_swing';
-      const maxLv = getSkillMaxLevel(sid);
+      const eq = game ? game.getEquippedSkills() : (Array.isArray(saveData.equippedSkills) ? saveData.equippedSkills : []);
+      if (eq.length === 0) {
+        if (game && game.status === 'playing') game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, '🤝 동행 중인 동료가 없습니다!', '#fde68a', 1.15);
+        return;
+      }
       if (!saveData.skillLevels || typeof saveData.skillLevels !== 'object') saveData.skillLevels = {};
-      saveData.skillLevels[sid] = maxLv;
+      for (const sid of eq) {
+        const maxLv = getSkillMaxLevel(sid);
+        if (maxLv > 0) saveData.skillLevels[sid] = maxLv;
+      }
       sound.playSkillSpawn();
       await saveGameData(saveData);
       renderHud();
       if (game && game.status === 'playing') {
         game.trySpawnSkillBlocksFromCharge();
-        game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, `⬆️ ${HERO_SKILLS[sid]?.name || sid} +${maxLv} MAX!`, '#7dd3fc', 1.2);
+        game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, `⬆️ 동행 동료 ${eq.length}명 MAX 강화!`, '#7dd3fc', 1.2);
       }
     });
     document.getElementById('mp-dbg-sim-gen')?.addEventListener('click', () => {
@@ -9972,9 +10093,15 @@
     });
     document.getElementById('mp-dbg-unlock-skills')?.addEventListener('click', async () => {
       saveData.unlockedSkills = Object.keys(HERO_SKILLS);
+      if (!Array.isArray(saveData.equippedSkills) || saveData.equippedSkills.length === 0) {
+        saveData.equippedSkills = Object.keys(HERO_SKILLS).slice(0, MAX_EQUIPPED_SKILLS);
+        saveData.selectedSkill = saveData.equippedSkills[0] || null;
+        if (game) game.syncEquippedSkills(saveData.equippedSkills);
+      }
       await saveGameData(saveData);
       renderHud();
-      if (game && game.status === 'playing') game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, '🛒 전체 스킬 구매 완료!', '#93c5fd', 1.2);
+      if (scheduleFitFn) scheduleFitFn();
+      if (game && game.status === 'playing') game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, '🤝 전체 동료 20명 영입 완료!', '#93c5fd', 1.2);
     });
     document.getElementById('mp-dbg-unlock-codex')?.addEventListener('click', async () => {
       saveData.seenMonsters = [...NORMAL_MONSTERS.map((m) => m.key), ...BOSS_MONSTERS.map((m) => m.key)];
@@ -10053,6 +10180,9 @@
     document.getElementById('mp-unlock-shop').addEventListener('click', () => {
       document.getElementById('mp-unlock-modal').classList.remove('show');
       openShop();
+    });
+    document.getElementById('mp-recruit-close')?.addEventListener('click', () => {
+      advanceRecruitModalQueue();
     });
     const openBasicTutorial = () => {
       const m = document.getElementById('mp-basic-tut-modal');
@@ -10259,7 +10389,7 @@
     for (const id of [
       'mp-stage-modal', 'mp-clear-modal', 'mp-boss-warn-modal', 'mp-codex-modal',
       'mp-shop-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal',
-      'mp-gimmick-modal', 'mp-basic-tut-modal', 'mp-debug-modal',
+      'mp-gimmick-modal', 'mp-basic-tut-modal', 'mp-recruit-modal', 'mp-debug-modal',
     ]) {
       document.getElementById(id)?.classList.remove('show');
     }
@@ -10477,7 +10607,7 @@
     if (game && (game.status === 'playing' || game.status === 'animating')) {
       game.persistActiveRun();
     }
-    for (const id of ['mp-stage-modal', 'mp-clear-modal', 'mp-boss-warn-modal', 'mp-codex-modal', 'mp-shop-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal', 'mp-gimmick-modal', 'mp-basic-tut-modal']) {
+    for (const id of ['mp-stage-modal', 'mp-clear-modal', 'mp-boss-warn-modal', 'mp-codex-modal', 'mp-shop-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal', 'mp-recruit-modal', 'mp-gimmick-modal', 'mp-basic-tut-modal']) {
       const m = document.getElementById(id);
       if (m) m.classList.remove('show');
     }
@@ -11017,57 +11147,147 @@
     const gridEl = document.getElementById('mp-skill-grid');
     if (gridEl) {
       const eq = game.getEquippedSkills();
+      const prevRows = Number(gridEl.dataset.rows || 1);
+      const nextRows = eq.length >= 3 ? 2 : 1;
+      gridEl.dataset.rows = String(nextRows);
       gridEl.classList.toggle('cols-2', eq.length >= 2);
-      gridEl.innerHTML = eq.map((sid) => {
-        const sk = HERO_SKILLS[sid] || HERO_SKILLS.sword_swing;
-        const chargeMax = getEffectiveSkillChargeMax(sk, saveData);
-        const dispName = getSkillDisplayName(sk, saveData);
-        const fullTitle = sk.skillName && sk.skillName !== sk.name ? `${dispName} · ${sk.skillName}` : dispName;
-        const reqLabel = getEffectiveSkillReqLabel(sk, saveData);
-        const cur = game.skillCharges[sid] || 0;
-        const pct = Math.min(100, Math.round((cur / chargeMax) * 100));
-        const onBoard = game.countSkillBlocksOnBoard(sid);
-        const label = onBoard > 0
-          ? `${sk.icon} ${sk.skillName || dispName} 보드 대기 (${onBoard})`
-          : `${sk.icon} ${fullTitle}`;
-        const rightTxt = onBoard > 0 ? `⚡${onBoard}` : `${cur}/${chargeMax}`;
-        return `
-          <button class="mp-skill-mini ${onBoard > 0 ? 'has-block' : ''}" type="button" title="${fullTitle} (${reqLabel})">
-            <div class="mp-skill-mini-fill" style="width:${pct}%;background:${sk.color || '#f59e0b'};"></div>
+      if (eq.length === 0) {
+        const ownedCnt = Array.isArray(saveData.unlockedSkills) ? saveData.unlockedSkills.length : 0;
+        const emptyTxt = ownedCnt > 0
+          ? `🤝 동행 동료 0/${MAX_EQUIPPED_SKILLS}명 · 클릭해 동행 편성!`
+          : '🤝 동행 동료 없음 · 1스테이지 클리어 시 블레인 영입!';
+        gridEl.innerHTML = `
+          <button class="mp-skill-mini mp-skill-empty" type="button" title="클릭해 동료 영입 & 강화 열기">
             <div class="mp-skill-mini-txt">
-              <span class="mp-skill-mini-name">${label}</span>
-              <span>${rightTxt}</span>
+              <span class="mp-skill-mini-name">${emptyTxt}</span>
+              <span>🤝</span>
             </div>
           </button>`;
-      }).join('');
+      } else {
+        const isMulti = eq.length >= 2;
+        gridEl.innerHTML = eq.map((sid) => {
+          const sk = HERO_SKILLS[sid];
+          if (!sk) return '';
+          const chargeMax = getEffectiveSkillChargeMax(sk, saveData);
+          const dispName = getSkillDisplayName(sk, saveData);
+          const fullTitle = sk.skillName && sk.skillName !== sk.name ? `${dispName} · ${sk.skillName}` : dispName;
+          const reqLabel = getEffectiveSkillReqLabel(sk, saveData);
+          const cur = game.skillCharges[sid] || 0;
+          const pct = Math.min(100, Math.round((cur / chargeMax) * 100));
+          const onBoard = game.countSkillBlocksOnBoard(sid);
+          const label = onBoard > 0
+            ? (isMulti ? `${sk.icon} ${sk.skillName || dispName} 대기` : `${sk.icon} ${sk.skillName || dispName} 보드 대기 (${onBoard})`)
+            : (isMulti ? `${sk.icon} ${dispName}` : `${sk.icon} ${fullTitle}`);
+          const rightTxt = onBoard > 0 ? `⚡${onBoard}` : `${cur}/${chargeMax}`;
+          return `
+            <button class="mp-skill-mini ${onBoard > 0 ? 'has-block' : ''}" type="button" title="${fullTitle} (${reqLabel})">
+              <div class="mp-skill-mini-fill" style="width:${pct}%;background:${sk.color || '#f59e0b'};"></div>
+              <div class="mp-skill-mini-txt">
+                <span class="mp-skill-mini-name">${label}</span>
+                <span>${rightTxt}</span>
+              </div>
+            </button>`;
+        }).join('');
+      }
+      if (prevRows !== nextRows && scheduleFitFn) scheduleFitFn();
     }
 
     const colorStrip = document.getElementById('mp-color-strip');
     if (colorStrip) {
       const cols = Array.isArray(game.activeColors) && game.activeColors.length > 0 ? game.activeColors : [0, 1, 2, 3];
       colorStrip.textContent = cols.map((cid) => BLOCKS[cid]?.emoji || '').join('');
-      colorStrip.title = `현재 4색 보드: ${cols.map((cid) => BLOCKS[cid]?.name || '').join(' · ')} (장착 동료 우선 → 약점 우선 → 기타)`;
+      colorStrip.title = `현재 4색 보드: ${cols.map((cid) => BLOCKS[cid]?.name || '').join(' · ')} (동행 동료 우선 → 약점 우선 → 기타)`;
     }
 
     renderTurn0TicketBar();
     renderReplyBanner();
   }
 
+  const pendingRecruitQueue = [];
+
+  function renderRecruitModalItem(entry) {
+    const modal = document.getElementById('mp-recruit-modal');
+    const sk = entry?.skill;
+    if (!modal || !sk) return;
+    const ribbonEl = document.getElementById('mp-recruit-ribbon');
+    const medEl = document.getElementById('mp-recruit-medallion');
+    const elTag = document.getElementById('mp-recruit-el');
+    const nameEl = document.getElementById('mp-recruit-name');
+    const skillEl = document.getElementById('mp-recruit-skill');
+    const descEl = document.getElementById('mp-recruit-desc');
+    const statusEl = document.getElementById('mp-recruit-status');
+    const closeBtn = document.getElementById('mp-recruit-close');
+
+    const reqBlk = BLOCKS[sk.reqColor];
+    const eqLen = game ? game.getEquippedSkills().length : (Array.isArray(saveData?.equippedSkills) ? saveData.equippedSkills.length : 0);
+    if (ribbonEl) {
+      ribbonEl.textContent = sk.autoRecruit
+        ? '🎉 NEW COMPANION · 동료 합류! 🎉'
+        : '✨ NEW COMPANION · 동료 영입! ✨';
+    }
+    if (medEl) {
+      medEl.textContent = sk.icon;
+      medEl.style.background = `radial-gradient(circle at 32% 28%, #fffbeb 0%, ${sk.color || '#f59e0b'} 62%, #1e1b4b 100%)`;
+      medEl.style.setProperty('--mp-rec-glow', sk.color || '#fde047');
+    }
+    if (elTag) {
+      elTag.textContent = reqBlk ? `${reqBlk.emoji} ${reqBlk.name} 속성 · ${sk.reqLabel}` : sk.reqLabel;
+    }
+    if (nameEl) nameEl.textContent = sk.name;
+    if (skillEl) skillEl.textContent = `⚡ 고유 스킬: ${sk.skillName || sk.name}`;
+    if (descEl) descEl.textContent = sk.desc;
+    if (statusEl) {
+      statusEl.classList.toggle('roster', !entry.autoEquipped);
+      statusEl.textContent = entry.autoEquipped
+        ? `🤝 자동으로 파티에 합류했습니다! (현재 동행 ${eqLen}/${MAX_EQUIPPED_SKILLS}명)`
+        : `📋 영입 완료! 동행이 가득 차(${MAX_EQUIPPED_SKILLS}/${MAX_EQUIPPED_SKILLS}) 대기 중입니다. 언제든 교체 동행할 수 있어요.`;
+    }
+    if (closeBtn) {
+      closeBtn.textContent = pendingRecruitQueue.length > 0
+        ? `🎉 다음 동료 만나기 (${pendingRecruitQueue.length}명 대기) →`
+        : '🎉 함께 모험 떠나기!';
+    }
+    if (sound && typeof sound.playRecruitFanfare === 'function') sound.playRecruitFanfare();
+    modal.classList.add('show');
+  }
+
+  function showCompanionRecruitModal(entries) {
+    const list = (Array.isArray(entries) ? entries : [entries]).filter((e) => e && e.skill);
+    if (list.length === 0) return;
+    pendingRecruitQueue.push(...list);
+    const modal = document.getElementById('mp-recruit-modal');
+    if (modal && !modal.classList.contains('show')) {
+      const next = pendingRecruitQueue.shift();
+      renderRecruitModalItem(next);
+    }
+  }
+
+  function advanceRecruitModalQueue() {
+    const modal = document.getElementById('mp-recruit-modal');
+    if (pendingRecruitQueue.length > 0) {
+      const next = pendingRecruitQueue.shift();
+      renderRecruitModalItem(next);
+      return;
+    }
+    if (modal) modal.classList.remove('show');
+    if (scheduleFitFn) scheduleFitFn();
+    flushPendingGimmickTutorial();
+  }
+
   function renderShopModal() {
     const coins = saveData.coins || 0;
-    const eq = game ? game.getEquippedSkills() : (saveData.equippedSkills || ['sword_swing']);
-    const eqSkill = HERO_SKILLS[eq[0]] || HERO_SKILLS.sword_swing;
+    const eq = game ? game.getEquippedSkills() : (Array.isArray(saveData.equippedSkills) ? saveData.equippedSkills : []);
     const coinsEl = document.getElementById('mp-shop-coins');
     if (coinsEl) {
-      const eqLabel = eqSkill.skillName && eqSkill.skillName !== eqSkill.name
-        ? `${getSkillDisplayName(eqSkill, saveData)} · ${eqSkill.skillName}`
-        : getSkillDisplayName(eqSkill, saveData);
-      coinsEl.textContent = `🪙 ${coins.toLocaleString()} 코인 · 장착 중: ${eqSkill.icon} ${eqLabel}`;
+      const partyIcons = eq.map((id) => HERO_SKILLS[id]?.icon || '').filter(Boolean).join(' ');
+      coinsEl.textContent = eq.length > 0
+        ? `🪙 ${coins.toLocaleString()} 코인 · 동행 ${eq.length}/${MAX_EQUIPPED_SKILLS}명 (${partyIcons})`
+        : `🪙 ${coins.toLocaleString()} 코인 · 동행 0/${MAX_EQUIPPED_SKILLS}명`;
     }
 
     const listEl = document.getElementById('mp-shop-list');
     if (!listEl) return;
-    const unlocked = Array.isArray(saveData.unlockedSkills) ? saveData.unlockedSkills : ['sword_swing'];
+    const unlocked = Array.isArray(saveData.unlockedSkills) ? saveData.unlockedSkills : [];
 
     const allSkills = Object.values(HERO_SKILLS);
     const visibleSkills = allSkills.filter((sk) => unlocked.includes(sk.id) || isSkillUnlockedByWave(sk, saveData));
@@ -11087,11 +11307,15 @@
 
       let btnHtml = '';
       if (isEq) {
-        btnHtml = `<button class="eq" disabled title="현재 장착 중인 동료입니다">✅ 장착 중</button>`;
+        btnHtml = `<button class="eq" data-act="unequip" data-sid="${sk.id}" title="클릭하면 동행을 해제합니다">✅ 동행 중</button>`;
       } else if (isOwned) {
-        btnHtml = `<button data-act="equip" data-sid="${sk.id}" title="이 동료로 바로 교체 장착">🔄 교체 장착</button>`;
+        if (eq.length < MAX_EQUIPPED_SKILLS) {
+          btnHtml = `<button data-act="equip" data-sid="${sk.id}" title="이 동료와 동행하기">🤝 동행하기</button>`;
+        } else {
+          btnHtml = `<button class="full" disabled title="동행 중인 동료를 해제한 뒤 추가할 수 있습니다">동행 가득 (${MAX_EQUIPPED_SKILLS}/${MAX_EQUIPPED_SKILLS})</button>`;
+        }
       } else {
-        btnHtml = `<button class="buy" data-act="buy" data-sid="${sk.id}" ${canBuy ? '' : 'disabled'}>🪙 ${sk.cost.toLocaleString()}</button>`;
+        btnHtml = `<button class="buy" data-act="buy" data-sid="${sk.id}" ${canBuy ? '' : 'disabled'}>🤝 영입 🪙${sk.cost.toLocaleString()}</button>`;
       }
 
       if (isOwned && maxLv > 0) {
@@ -11110,7 +11334,7 @@
           ? `<div class="mp-shop-upg-info">⬆️ +${nextUpg.level} 강화: 필요 블록 ${effMax}개 → ${nextUpg.chargeMax}개</div>`
           : `<div class="mp-shop-upg-info max">✨ 최대 강화 달성 (+${maxLv} · ${sk.chargeMax}개 → ${effMax}개)</div>`)
         : '';
-      const reqTag = !isOwned && unlockTxt ? `<div class="mp-shop-unlock">🔓 해금 완료: ${unlockTxt}</div>` : '';
+      const reqTag = !isOwned && unlockTxt ? `<div class="mp-shop-unlock">🔓 영입 가능: ${unlockTxt}</div>` : '';
       return `
         <div class="mp-shop-item ${isEq ? 'equipped' : ''}">
           <div class="mp-shop-ico">${sk.icon}</div>
@@ -11124,10 +11348,13 @@
         </div>`;
     }).join('');
 
+    const emptyNotice = visibleSkills.length === 0
+      ? `<div style="text-align:center;padding:14px 10px;border-radius:12px;border:1.5px dashed rgba(253,224,71,0.45);background:rgba(253,224,71,0.08);font-size:11.5px;color:#fef08a;font-weight:800;margin-bottom:6px;">🔥 칠리 사막 1스테이지를 클리어하면 첫 동료 <b>블레인</b>이 자동 영입됩니다!</div>`
+      : '';
     const hiddenHint = hiddenCount > 0
       ? `<div style="text-align:center;padding:8px 10px;border-radius:10px;border:1px dashed rgba(255,255,255,0.18);background:rgba(0,0,0,0.2);font-size:10.5px;color:#a5bee6;font-weight:700;">🔒 스테이지 1단계를 클리어하면 새로운 동료가 합류·해금됩니다!</div>`
       : '';
-    listEl.innerHTML = cardsHtml + hiddenHint;
+    listEl.innerHTML = emptyNotice + cardsHtml + hiddenHint;
 
     listEl.querySelectorAll('button[data-sid]').forEach((btn) => {
       btn.addEventListener('click', async () => {
@@ -11139,15 +11366,23 @@
         if (act === 'buy') {
           if (!isSkillUnlockedByWave(sk, saveData) || (saveData.coins || 0) < sk.cost) return;
           saveData.coins -= sk.cost;
+          if (!Array.isArray(saveData.unlockedSkills)) saveData.unlockedSkills = [];
           if (!saveData.unlockedSkills.includes(sid)) saveData.unlockedSkills.push(sid);
-          saveData.equippedSkills = [sid];
-          saveData.selectedSkill = sid;
-          game.syncEquippedSkills([sid]);
-          sound.playSkillSpawn();
-          if (game.status === 'playing' || game.status === 'animating') saveData.activeRun = game.serializeRun();
+          const curEq = game ? [...game.getEquippedSkills()] : (Array.isArray(saveData.equippedSkills) ? [...saveData.equippedSkills] : []);
+          let autoEquipped = false;
+          if (curEq.length < MAX_EQUIPPED_SKILLS && !curEq.includes(sid)) {
+            curEq.push(sid);
+            autoEquipped = true;
+          }
+          saveData.equippedSkills = curEq;
+          saveData.selectedSkill = curEq[0] || null;
+          if (game) game.syncEquippedSkills(curEq);
+          if (game && (game.status === 'playing' || game.status === 'animating')) saveData.activeRun = game.serializeRun();
           await saveGameData(saveData);
           renderShopModal();
           renderHud();
+          if (scheduleFitFn) scheduleFitFn();
+          showCompanionRecruitModal([{ skill: sk, autoEquipped }]);
         } else if (act === 'upgrade') {
           if (!saveData.unlockedSkills.includes(sid)) return;
           const next = getNextSkillUpgrade(sid, saveData);
@@ -11167,15 +11402,30 @@
           renderHud();
         } else if (act === 'equip') {
           if (!saveData.unlockedSkills.includes(sid)) return;
-          const nextEq = [sid];
+          const curEq = game ? [...game.getEquippedSkills()] : (Array.isArray(saveData.equippedSkills) ? [...saveData.equippedSkills] : []);
+          if (curEq.includes(sid) || curEq.length >= MAX_EQUIPPED_SKILLS) return;
+          const nextEq = [...curEq, sid];
           saveData.equippedSkills = nextEq;
-          saveData.selectedSkill = sid;
-          game.syncEquippedSkills(nextEq);
+          saveData.selectedSkill = nextEq[0] || null;
+          if (game) game.syncEquippedSkills(nextEq);
           sound.playPop(2, 4, true);
-          if (game.status === 'playing' || game.status === 'animating') saveData.activeRun = game.serializeRun();
+          if (game && (game.status === 'playing' || game.status === 'animating')) saveData.activeRun = game.serializeRun();
           await saveGameData(saveData);
           renderShopModal();
           renderHud();
+          if (scheduleFitFn) scheduleFitFn();
+        } else if (act === 'unequip') {
+          const curEq = game ? [...game.getEquippedSkills()] : (Array.isArray(saveData.equippedSkills) ? [...saveData.equippedSkills] : []);
+          const nextEq = curEq.filter((id) => id !== sid);
+          saveData.equippedSkills = nextEq;
+          saveData.selectedSkill = nextEq[0] || null;
+          if (game) game.syncEquippedSkills(nextEq);
+          sound.playPop(1, 2, false);
+          if (game && (game.status === 'playing' || game.status === 'animating')) saveData.activeRun = game.serializeRun();
+          await saveGameData(saveData);
+          renderShopModal();
+          renderHud();
+          if (scheduleFitFn) scheduleFitFn();
         }
       });
     });
@@ -11269,7 +11519,7 @@
       unlockLines.push(`🗺️ 신규 스테이지 개방: ${info.newlyOpenedStages.map((x) => `${x.icon} ${x.name}`).join(', ')}`);
     }
     if (Array.isArray(info.newlyUnlockedSkills) && info.newlyUnlockedSkills.length > 0) {
-      unlockLines.push(`🛒 ${formatUnlockSummary(info.newlyUnlockedSkills)}`);
+      unlockLines.push(formatUnlockSummary(info.newlyUnlockedSkills));
     }
     if (unlockBox) {
       if (unlockLines.length > 0) {
@@ -11316,6 +11566,9 @@
     }
     renderTicketPicker('mp-clear-tickets');
     modal.classList.add('show');
+    if (Array.isArray(info.autoRecruited) && info.autoRecruited.length > 0) {
+      showCompanionRecruitModal(info.autoRecruited);
+    }
   }
 
   function showGameOverModal(info) {
@@ -11628,7 +11881,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.24.2 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.25.0 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
