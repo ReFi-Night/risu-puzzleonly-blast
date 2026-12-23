@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.26.0
+//@version 0.26.2
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.26.0
+//@display-name 퍼즐온리 블라스트 0.26.2
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.26.0)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.26.2)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -590,7 +590,10 @@
     try {
       const payload = JSON.stringify(data);
       if (RisuAPI && RisuAPI.pluginStorage) {
-        await RisuAPI.pluginStorage.setItem(STORAGE_KEY, payload);
+        await Promise.race([
+          RisuAPI.pluginStorage.setItem(STORAGE_KEY, payload),
+          new Promise((resolve) => setTimeout(resolve, 1500)),
+        ]);
       } else if (typeof localStorage !== 'undefined') {
         localStorage.setItem(STORAGE_KEY, payload);
       }
@@ -2734,14 +2737,23 @@
     bindInput() {
       const getPos = (clientX, clientY) => {
         const rect = this.canvas.getBoundingClientRect();
-        const c = Math.floor((clientX - rect.left - this.padPx) / this.cellPx);
-        const r = Math.floor((clientY - rect.top - this.padPx) / this.cellPx);
+        if (!rect || rect.width < 1 || rect.height < 1 || !this.cellPx) return null;
+        const scaleX = this.boardPx / rect.width;
+        const scaleY = this.boardPx / rect.height;
+        const bx = (clientX - rect.left) * scaleX;
+        const by = (clientY - rect.top) * scaleY;
+        const c = Math.floor((bx - this.padPx) / this.cellPx);
+        const r = Math.floor((by - this.padPx) / this.cellPx);
         if (r < 0 || r >= GRID_SIZE || c < 0 || c >= GRID_SIZE) return null;
         return { r, c };
       };
 
       this._onPointerDown = (e) => {
         e.preventDefault();
+        if (this.status === 'gameover') {
+          this.cb?.onDeadBoardTap?.();
+          return;
+        }
         const pos = getPos(e.clientX, e.clientY);
         if (pos) this.handleTap(pos.r, pos.c);
       };
@@ -2937,14 +2949,21 @@
     startLoop() {
       if (this.rafId) return;
       this.paused = false;
-      this.lastTime = performance.now();
+      this.lastTime = null;
       const tick = (now) => {
-        const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+        this.rafId = null;
+        if (this.paused) return;
+        const dt = this.lastTime == null ? 0.016 : Math.max(0, Math.min(0.05, (now - this.lastTime) / 1000));
         this.lastTime = now;
-        this.update(dt);
-        this.render();
-        if (this.fx) this.fx.updateAndRender(dt);
-        if (!this.paused) this.rafId = requestAnimationFrame(tick);
+        try {
+          this.update(dt);
+          this.render();
+          if (this.fx) this.fx.updateAndRender(dt);
+        } catch (err) {
+          console.error('[MonsterPuzzle] render loop error:', err);
+        } finally {
+          if (!this.paused) this.rafId = requestAnimationFrame(tick);
+        }
       };
       this.rafId = requestAnimationFrame(tick);
     }
@@ -2958,6 +2977,8 @@
     }
 
     startStage(stageId, recordPrevious = false, subStage = null) {
+      this._runGen = (this._runGen || 0) + 1;
+      this._animStartMs = 0;
       const targetStage = getStageById(stageId || this.currentStageId || this.saveData.lastStageId || 'chili_desert');
       const maxUnlockedSub = Math.min(LAND_SUBSTAGE_COUNT, getSubStageClearedCount(this.saveData, targetStage.id) + 1);
       const chosenSub = subStage != null
@@ -3212,6 +3233,8 @@
       this.beams = [];
       this.popups = [];
       this.shockwaves = [];
+      this._runGen = (this._runGen || 0) + 1;
+      this._animStartMs = 0;
       this.status = 'playing';
       this.markMonstersSeen(this.monsters);
       this.ensurePlayableBoard(true);
@@ -4567,20 +4590,30 @@
 
     async handleTap(r, c) {
       if (this.status === 'animating') {
-        // 1회 입력 버퍼링: 애니메이션 직후 바로 다음 탭 이어서 실행!
-        this.queuedTap = { r, c };
-        return;
+        if (this._animStartMs && (Date.now() - this._animStartMs) > 3500) {
+          // Safety watchdog: recover immediately if a prior turn animation ever stalled
+          console.warn('[MonsterPuzzle] Recovering stalled animating state');
+          this.status = 'playing';
+          this._animStartMs = 0;
+          this.queuedTap = null;
+        } else {
+          // 1회 입력 버퍼링: 애니메이션 직후 바로 다음 탭 이어서 실행!
+          this.queuedTap = { r, c };
+          return;
+        }
       }
       if (this.status !== 'playing') return;
       const cell = this.grid[r]?.[c];
       if (!cell) return;
+      const runGen = this._runGen || 0;
       try {
-        await this._executeTapInner(r, c, cell);
+        await this._executeTapInner(r, c, cell, runGen);
       } catch (err) {
         console.error('[MonsterPuzzle] handleTap error:', err);
         this.queuedTap = null;
-        if (this.status === 'animating') {
+        if ((this._runGen || 0) === runGen && this.status === 'animating') {
           this.status = 'playing';
+          this._animStartMs = 0;
           this.ensurePlayableBoard(true);
           this.computeClusterHints();
           this.cb?.onHudUpdate?.();
@@ -4588,7 +4621,7 @@
       }
     }
 
-    async _executeTapInner(r, c, cell) {
+    async _executeTapInner(r, c, cell, runGen = this._runGen || 0) {
 
       if (cell.kind !== 'block' || cell.lightPrison > 0) {
         cell.shake = 0.25;
@@ -4600,6 +4633,7 @@
       if (cell.booster === 'skill') {
         const sId = cell.skillId || this.getEquippedSkills()[0];
         this.status = 'animating';
+        this._animStartMs = Date.now();
         this.turnCount = (this.turnCount || 0) + 1;
         this.cb.onPlayerAction?.({ type: 'tap', kind: 'skill', turnCount: this.turnCount });
         this.grid[r][c] = null;
@@ -4610,20 +4644,24 @@
         this._pendingSkillEffects = [];
         const chainQueue = [];
         await this.executeSkillAt(r, c, sId, chainQueue);
+        if ((this._runGen || 0) !== runGen) return;
         await this.processChainQueue(chainQueue);
+        if ((this._runGen || 0) !== runGen) return;
         this.applyGravityAndRefill();
         this.trySpawnSkillBlocksFromCharge();
         this.ensurePlayableBoard(false);
         this.computeClusterHints();
         this.cb.onHudUpdate();
         await this.fireAttackOrbs(this.turnOrbHits);
+        if ((this._runGen || 0) !== runGen) return;
         this.flushPendingSkillEffects(false);
-        await this.finishTurn(false);
+        await this.finishTurn(false, runGen);
         return;
       }
 
       if (cell.booster) {
         this.status = 'animating';
+        this._animStartMs = Date.now();
         this.turnCount = (this.turnCount || 0) + 1;
         this.cb.onPlayerAction?.({ type: 'tap', kind: 'booster', turnCount: this.turnCount });
         this.combo++;
@@ -4634,14 +4672,16 @@
         this._turnBambooGrown = new Set();
         this._pendingSkillEffects = [];
         await this.activateBoosterAt(r, c);
+        if ((this._runGen || 0) !== runGen) return;
         this.applyGravityAndRefill();
         this.trySpawnSkillBlocksFromCharge();
         this.ensurePlayableBoard(false);
         this.computeClusterHints();
         this.cb.onHudUpdate();
         await this.fireAttackOrbs(this.turnOrbHits);
+        if ((this._runGen || 0) !== runGen) return;
         this.flushPendingSkillEffects(true);
-        await this.finishTurn(true);
+        await this.finishTurn(true, runGen);
         return;
       }
 
@@ -4653,6 +4693,7 @@
       }
 
       this.status = 'animating';
+      this._animStartMs = Date.now();
       this.turnCount = (this.turnCount || 0) + 1;
       this.cb.onPlayerAction?.({ type: 'tap', kind: 'block', count: group.length, turnCount: this.turnCount });
       this.combo++;
@@ -4755,6 +4796,7 @@
 
       if (chainQueue.length > 0) {
         await this.processChainQueue(chainQueue);
+        if ((this._runGen || 0) !== runGen) return;
       }
 
       if (group.length >= 9) {
@@ -4785,8 +4827,9 @@
       this.cb.onHudUpdate();
 
       await this.fireAttackOrbs(orbHits);
+      if ((this._runGen || 0) !== runGen) return;
       this.flushPendingSkillEffects(true);
-      await this.finishTurn(true);
+      await this.finishTurn(true, runGen);
     }
 
     async executeSkillAt(r, c, skillId, chainQueue) {
@@ -5596,7 +5639,8 @@
       this.checkDynamitePopSpawn();
     }
 
-    async finishTurn(advanceMonsterTurn) {
+    async finishTurn(advanceMonsterTurn, runGen = this._runGen || 0) {
+      if ((this._runGen || 0) !== runGen) return;
       const alive = this.getAliveMonsters();
 
       if (alive.length === 0) {
@@ -5642,6 +5686,7 @@
           const newlyUnlockedSkills = getNewlyUnlockedSkillsFromSet(prevShopSet, this.saveData);
 
           this.status = 'gameover';
+          this._animStartMs = 0;
           this.queuedTap = null;
           this.saveData.activeRun = null;
           this.sound.playUnlock();
@@ -5664,8 +5709,10 @@
             });
           }
           await saveGameData(this.saveData);
+          if ((this._runGen || 0) !== runGen) return;
           this.cb.onHudUpdate();
           await this.delay(280);
+          if ((this._runGen || 0) !== runGen) return;
           if (newlyUnlockedSkills.length > 0 && autoRecruitedEntries.length === 0) this.sound.playSkillSpawn();
           this.cb.onGameOver({
             reason: 'victory',
@@ -5697,13 +5744,16 @@
         const newlyUnlocked = getNewlyUnlockedSkillsFromSet(prevShopSet, this.saveData);
 
         await saveGameData(this.saveData);
+        if ((this._runGen || 0) !== runGen) return;
         this.cb.onHudUpdate();
         // 필드 중앙에 WAVE CLEAR 문구 표시 후 보드 유지 상태로 다음 웨이브 진입!
         this.spawnShockwave(GRID_SIZE / 2, GRID_SIZE / 2, 4.4, '#ffe066');
         this.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, '✨ WAVE CLEAR ✨', '#ffe066', 1.52);
         await this.delay(310);
+        if ((this._runGen || 0) !== runGen) return;
         this.spawnWave(false);
         this.status = 'playing';
+        this._animStartMs = 0;
         this.persistActiveRun();
         this.cb.onHudUpdate();
         this.updateHover(this.hoverCell);
@@ -5727,6 +5777,7 @@
             this._mirrorTurnsLeftOnMonsters();
             if (this.enemyAttackTurnsLeft <= 0) {
               await this.handleMonsterAttack(attacker);
+              if ((this._runGen || 0) !== runGen) return;
               this.rotateEnemyTurnQueueAfterAttack(attacker.id);
               this.cb.onHudUpdate();
             }
@@ -5741,6 +5792,7 @@
       const stillPlayable = this.ensurePlayableBoard(true);
       if (this.heroHp <= 0 || !stillPlayable) {
         this.status = 'gameover';
+        this._animStartMs = 0;
         this.queuedTap = null;
         this.saveData.activeRun = null;
         this.sound.playGameOver();
@@ -5755,6 +5807,7 @@
           });
         }
         await saveGameData(this.saveData);
+        if ((this._runGen || 0) !== runGen) return;
         this.cb.onHudUpdate();
         this.cb.onGameOver({
           reason: this.heroHp <= 0 ? 'hp' : 'stuck',
@@ -5771,6 +5824,7 @@
 
       this.computeClusterHints();
       this.status = 'playing';
+      this._animStartMs = 0;
       this.persistActiveRun();
       this.cb.onHudUpdate();
       this.updateHover(this.hoverCell);
@@ -5778,7 +5832,7 @@
         const nextTap = this.queuedTap;
         this.queuedTap = null;
         setTimeout(() => {
-          if (this.status === 'playing') this.handleTap(nextTap.r, nextTap.c);
+          if ((this._runGen || 0) === runGen && this.status === 'playing') this.handleTap(nextTap.r, nextTap.c);
         }, 0);
       }
     }
@@ -6032,8 +6086,8 @@
           const bob = Math.sin(this.time * 8.5) * 5;
 
           for (let ri = 0; ri < 2; ri++) {
-            const prog = (this.time * 1.35 + ri * 0.5) % 1;
-            const rad = this.cellPx * (0.24 + prog * 0.58);
+            const prog = (((this.time * 1.35 + ri * 0.5) % 1) + 1) % 1;
+            const rad = Math.max(1, this.cellPx * (0.24 + prog * 0.58));
             ctx.beginPath();
             ctx.arc(ax, ay, rad, 0, Math.PI * 2);
             ctx.strokeStyle = `rgba(255, 248, 175, ${(1 - prog) * 0.9})`;
@@ -8812,67 +8866,184 @@
         background: rgba(255, 215, 70, 0.2); border: 1px solid rgba(255, 224, 102, 0.6);
         border-radius: 999px; padding: 1px 7px; color: #ffe78a; font-weight: 900; font-size: 10.5px;
       }
+      #mp-shop-modal .mp-card { padding: 12px 14px 12px; }
+      #mp-shop-modal h3 { margin-bottom: 4px; }
+      #mp-shop-modal .mp-cur-strip { margin-bottom: 6px; padding: 4px 8px; }
       .mp-shop-list {
-        max-height: 310px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
-        margin-bottom: 10px; text-align: left;
+        margin-bottom: 7px; text-align: center;
       }
-      .mp-shop-item {
-        display: flex; align-items: center; gap: 9px; padding: 8px 9px;
-        border-radius: 13px; background: rgba(14, 22, 54, 0.56);
-        border: 1.5px solid rgba(255, 255, 255, 0.14);
+      .mp-shop-carousel {
+        display: flex; flex-direction: column; align-items: stretch; gap: 5px;
+        padding: 8px 10px 9px; border-radius: 16px;
+        background: linear-gradient(180deg, rgba(16, 26, 62, 0.86) 0%, rgba(10, 16, 40, 0.92) 100%);
+        border: 1.8px solid rgba(255, 224, 130, 0.34);
+        box-shadow: inset 0 1px 14px rgba(255, 255, 255, 0.08), 0 8px 20px rgba(0, 0, 0, 0.35);
       }
-      .mp-shop-item.equipped { border-color: #ffe066; background: rgba(255, 224, 102, 0.16); }
-      .mp-shop-ico {
-        width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0; position: relative;
-        background: rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center; font-size: 20px;
+      .mp-shop-carousel.equipped {
+        border-color: #ffe066;
+        box-shadow: inset 0 0 20px rgba(255, 224, 102, 0.14), 0 0 18px rgba(255, 224, 102, 0.22);
       }
-      .mp-shop-ico.has-sd {
-        width: 54px; height: 54px; border-radius: 14px; padding: 2px;
+      .mp-shop-nav {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      }
+      .mp-shop-nav-btn {
+        width: 32px; height: 26px; border-radius: 9px; flex-shrink: 0;
         border: 1.5px solid rgba(255, 224, 130, 0.55);
-        box-shadow: inset 0 1px 8px rgba(255, 255, 255, 0.16), 0 4px 10px rgba(0, 0, 0, 0.35);
+        background: rgba(255, 255, 255, 0.12); color: #fff8dc;
+        font-size: 14px; font-weight: 900; cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+        transition: background 0.14s ease, transform 0.1s ease;
       }
-      .mp-shop-sd-img {
-        width: 100%; height: 100%; object-fit: contain; display: block;
-        filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+      .mp-shop-nav-btn:hover:not(:disabled) { background: rgba(255, 224, 102, 0.28); }
+      .mp-shop-nav-btn:active:not(:disabled) { transform: scale(0.92); }
+      .mp-shop-nav-btn:disabled { opacity: 0.32; cursor: not-allowed; }
+      .mp-shop-nav-mid {
+        flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px;
       }
-      .mp-shop-sd-badge {
-        position: absolute; right: -4px; bottom: -4px;
-        width: 18px; height: 18px; border-radius: 50%;
-        display: flex; align-items: center; justify-content: center; font-size: 10.5px;
-        background: rgba(15, 23, 52, 0.94); border: 1.5px solid rgba(255, 224, 130, 0.75);
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
+      .mp-shop-nav-line {
+        width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px;
+        font-size: 10.5px; font-weight: 900; color: #fde68a;
       }
-      .mp-shop-body { flex: 1; min-width: 0; }
-      .mp-shop-name { font-size: 12px; font-weight: 900; color: #fffaf0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-      .mp-shop-skname { font-size: 10.5px; font-weight: 800; color: #fde68a; }
-      .mp-shop-lv { font-size: 9.5px; font-weight: 900; color: #421c07; background: linear-gradient(180deg, #ffe066, #f59e0b); padding: 1px 5px; border-radius: 6px; }
-      .mp-shop-req { font-size: 9.5px; font-weight: 800; color: #ffe78a; background: rgba(0,0,0,0.34); padding: 1px 5px; border-radius: 6px; }
-      .mp-shop-req.boosted { color: #a7f3d0; background: rgba(16, 185, 129, 0.24); border: 1px solid rgba(52, 211, 153, 0.45); }
-      .mp-shop-desc { font-size: 10px; color: #cfe2ff; margin-top: 2px; line-height: 1.3; }
-      .mp-shop-upg-info { font-size: 9.5px; font-weight: 800; color: #7dd3fc; margin-top: 3px; }
+      .mp-shop-nav-line::before,
+      .mp-shop-nav-line::after {
+        content: ''; flex: 1; height: 1.5px;
+        background: linear-gradient(90deg, transparent, rgba(253, 224, 71, 0.55), transparent);
+      }
+      .mp-shop-dots {
+        display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; max-width: 100%;
+      }
+      .mp-shop-dot {
+        width: 6.5px; height: 6.5px; border-radius: 999px; border: none; padding: 0; cursor: pointer;
+        background: rgba(203, 213, 225, 0.34); transition: width 0.16s ease, background 0.16s ease;
+      }
+      .mp-shop-dot.active { width: 16px; background: #fde047; box-shadow: 0 0 8px rgba(253, 224, 71, 0.7); }
+      .mp-shop-dot.eq:not(.active) { background: #8ef55b; }
+
+      .mp-shop-stage {
+        position: relative; height: 158px; width: 100%;
+        display: flex; align-items: center; justify-content: center;
+        overflow: hidden; border-radius: 14px;
+        touch-action: pan-y; user-select: none; cursor: grab;
+        background: radial-gradient(ellipse 72% 48% at 50% 82%, var(--mp-shop-glow, rgba(253, 224, 71, 0.26)), transparent 74%),
+                    radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.08), rgba(8, 12, 30, 0.35) 75%);
+      }
+      .mp-shop-stage:active { cursor: grabbing; }
+      .mp-shop-peek {
+        position: absolute; top: 50%; width: 96px; height: 110px;
+        transform: translateY(-50%) scale(0.84);
+        display: flex; align-items: center; justify-content: center;
+        opacity: 0.46; filter: brightness(0.74) saturate(0.85);
+        background: transparent; border: none; padding: 0; cursor: pointer;
+        transition: opacity 0.16s ease, transform 0.16s ease, filter 0.16s ease;
+        z-index: 1;
+      }
+      .mp-shop-peek.left { left: -16px; }
+      .mp-shop-peek.right { right: -16px; }
+      .mp-shop-peek:hover { opacity: 0.82; filter: brightness(0.95); transform: translateY(-50%) scale(0.92); }
+      .mp-shop-peek-img {
+        width: 100%; height: 100%; object-fit: contain; pointer-events: none;
+        filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55));
+      }
+      .mp-shop-peek-orb {
+        width: 60px; height: 60px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center; font-size: 28px;
+        border: 2px solid rgba(255, 255, 255, 0.45);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      }
+      .mp-shop-hero {
+        position: relative; z-index: 2;
+        width: 152px; height: 152px;
+        display: flex; align-items: center; justify-content: center;
+        animation: mpShopSlideIn 0.22s ease-out;
+      }
+      @keyframes mpShopSlideIn {
+        from { opacity: 0.35; transform: scale(0.90); }
+        to { opacity: 1; transform: scale(1); }
+      }
+      .mp-shop-hero-img {
+        width: 148px; height: 148px; object-fit: contain; display: block; pointer-events: none;
+        filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.68));
+        animation: mpRecruitSdFloat 2.4s ease-in-out infinite;
+      }
+      .mp-shop-hero-orb {
+        width: 104px; height: 104px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center; font-size: 48px;
+        border: 3px solid rgba(255, 251, 235, 0.88);
+        box-shadow: 0 0 28px var(--mp-shop-glow, rgba(253, 224, 71, 0.65)), inset 0 2px 10px rgba(255, 255, 255, 0.4);
+        animation: mpRecruitPulse 2.2s ease-in-out infinite;
+      }
+      .mp-shop-hero-badge {
+        position: absolute; top: 6px; right: 6px; z-index: 3;
+        padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 900;
+        background: rgba(46, 204, 113, 0.28); border: 1.5px solid #8ef55b; color: #d9f99d;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      }
+      .mp-shop-hero-el {
+        position: absolute; bottom: 6px; left: 8px; z-index: 3;
+        padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 900;
+        background: rgba(10, 16, 40, 0.78); border: 1px solid rgba(255, 255, 255, 0.25); color: #fff8dc;
+      }
+      .mp-shop-name-wrap {
+        display: flex; flex-direction: column; align-items: center; gap: 4px;
+        padding: 2px 4px 2px;
+      }
+      .mp-shop-name {
+        font-size: 19px; font-weight: 900; color: #fffef5; line-height: 1.15;
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+      }
+      .mp-shop-submeta {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px;
+      }
+      .mp-shop-skname {
+        font-size: 11px; font-weight: 900; color: #fef08a;
+        padding: 2px 8px; border-radius: 999px;
+        background: rgba(250, 204, 21, 0.16); border: 1px solid rgba(253, 224, 71, 0.48);
+      }
+      .mp-shop-lv { font-size: 10.5px; font-weight: 900; color: #421c07; background: linear-gradient(180deg, #ffe066, #f59e0b); padding: 2px 7px; border-radius: 999px; }
+      .mp-shop-req { font-size: 10.5px; font-weight: 800; color: #ffe78a; background: rgba(0,0,0,0.38); padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); }
+      .mp-shop-req.boosted { color: #a7f3d0; background: rgba(16, 185, 129, 0.24); border: 1px solid rgba(52, 211, 153, 0.5); }
+
+      .mp-shop-divider {
+        height: 1.5px; width: 100%; margin: 2px 0 3px;
+        background: linear-gradient(90deg, transparent 0%, rgba(255, 224, 130, 0.52) 18%, rgba(255, 224, 130, 0.52) 82%, transparent 100%);
+      }
+      .mp-shop-desc-box {
+        padding: 7px 10px; border-radius: 11px;
+        background: rgba(6, 11, 28, 0.52); border: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex; flex-direction: column; gap: 4px; align-items: center;
+      }
+      .mp-shop-desc { font-size: 11.5px; color: #e2eeff; line-height: 1.42; font-weight: 700; }
+      .mp-shop-upg-info { font-size: 10.5px; font-weight: 800; color: #7dd3fc; }
       .mp-shop-upg-info.max { color: #fde047; }
-      .mp-shop-act { flex-shrink: 0; display: flex; flex-direction: column; gap: 4px; align-items: stretch; min-width: 84px; }
+      .mp-shop-unlock { font-size: 10px; font-weight: 800; color: #fca5a5; }
+      .mp-shop-act {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+        gap: 7px; margin-top: 3px;
+      }
       .mp-shop-act button {
-        border-radius: 9px; padding: 5px 8px; font-size: 10.5px; font-weight: 900; cursor: pointer;
-        border: 1.5px solid rgba(255,224,130,0.5); background: rgba(255,255,255,0.12); color: #fffaf0;
+        border-radius: 10px; padding: 8px 10px; font-size: 12px; font-weight: 900; cursor: pointer;
+        border: 1.5px solid rgba(255,224,130,0.55); background: rgba(255,255,255,0.12); color: #fffaf0;
         white-space: nowrap; text-align: center;
       }
       .mp-shop-act button.buy { background: linear-gradient(180deg, #ffd859, #f09c1a); color: #421c07; border-color: #fff3b0; }
       .mp-shop-act button.buy:disabled { opacity: 0.45; cursor: not-allowed; }
       .mp-shop-act button.eq { background: rgba(46, 204, 113, 0.25); border-color: #8ef55b; color: #b7ff9e; }
       .mp-shop-act button.eq:hover { background: rgba(239, 68, 68, 0.28); border-color: #fca5a5; color: #fecaca; }
-      .mp-shop-act button.full { background: rgba(148, 163, 184, 0.14); border-color: rgba(148, 163, 184, 0.35); color: #94a3b8; cursor: not-allowed; font-size: 9.8px; }
       .mp-shop-act button.upg {
         background: linear-gradient(180deg, #38bdf8, #0284c7); color: #ffffff; border-color: #bae6fd;
-        font-size: 9.8px; padding: 4px 7px;
+        font-size: 11.5px; padding: 8px 9px;
       }
       .mp-shop-act button.upg:disabled { opacity: 0.42; cursor: not-allowed; }
       .mp-shop-act button.upg-max {
         background: rgba(253, 224, 71, 0.14); border-color: rgba(253, 224, 71, 0.55); color: #fde047;
-        font-size: 9.5px; padding: 4px 7px; cursor: default;
+        font-size: 11px; padding: 8px 9px; cursor: default;
       }
-      .mp-shop-act button.locked { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.18); color: #94a3b8; cursor: not-allowed; font-size: 9.5px; }
-      .mp-shop-unlock { font-size: 9px; font-weight: 800; color: #fca5a5; margin-top: 2px; }
+      .mp-shop-hidden-hint {
+        margin-top: 7px; text-align: center; padding: 6px 8px; border-radius: 9px;
+        border: 1px dashed rgba(255,255,255,0.18); background: rgba(0,0,0,0.2);
+        font-size: 10px; color: #a5bee6; font-weight: 700;
+      }
       .mp-skill-grid { flex: 1; display: grid; gap: 4px; grid-template-columns: 1fr; }
       .mp-skill-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
       .mp-skill-mini {
@@ -9858,6 +10029,11 @@
         onGimmickDiscover: queueGimmickTutorial,
         onSpecialBossWave: showSpecialBossModal,
         onPlayerAction: handleTutorialPlayerAction,
+        onDeadBoardTap: () => {
+          if (game && game.status === 'gameover') {
+            openStageSelectModalSafe();
+          }
+        },
       },
       saveData,
       sound
@@ -10397,15 +10573,33 @@
       showStartScreen();
     });
 
-    const openShop = () => {
+    let returnModalAfterShop = null;
+    let returnModalAfterStage = null;
+    const openShop = (returnModalId = null) => {
+      returnModalAfterShop = returnModalId;
+      const curEq = game ? game.getEquippedSkills() : (Array.isArray(saveData?.equippedSkills) ? saveData.equippedSkills : []);
+      if (curEq[0]) shopCarouselSelectedId = curEq[0];
       renderShopModal();
       document.getElementById('mp-shop-modal').classList.add('show');
     };
-    document.getElementById('mp-shop-btn').addEventListener('click', openShop);
-    document.getElementById('mp-skill-grid').addEventListener('click', openShop);
+    const openStageSelectModalSafe = (returnModalId = null) => {
+      returnModalAfterStage = returnModalId;
+      expandedLandId = undefined;
+      renderStageSelectModal();
+      document.getElementById('mp-stage-modal').classList.add('show');
+    };
+    document.getElementById('mp-shop-btn').addEventListener('click', () => openShop(null));
+    document.getElementById('mp-skill-grid').addEventListener('click', () => openShop(null));
     document.getElementById('mp-restart-btn').addEventListener('click', () => game.startExpedition(true));
     document.getElementById('mp-shop-close').addEventListener('click', () => {
       document.getElementById('mp-shop-modal').classList.remove('show');
+      const retId = returnModalAfterShop;
+      returnModalAfterShop = null;
+      if (retId && game && game.status === 'gameover') {
+        document.getElementById(retId)?.classList.add('show');
+      } else if (game && game.status === 'gameover') {
+        openStageSelectModalSafe(null);
+      }
       if (scheduleFitFn) scheduleFitFn();
       flushPendingGimmickTutorial();
     });
@@ -10415,7 +10609,7 @@
     });
     document.getElementById('mp-unlock-shop').addEventListener('click', () => {
       document.getElementById('mp-unlock-modal').classList.remove('show');
-      openShop();
+      openShop(null);
     });
     document.getElementById('mp-recruit-equip')?.addEventListener('click', async () => {
       await handleRecruitModalChoice(true);
@@ -10465,29 +10659,34 @@
       game.startExpedition();
       if (scheduleFitFn) scheduleFitFn();
     });
-    const openStageSelect = () => {
-      expandedLandId = undefined;
-      renderStageSelectModal();
-      document.getElementById('mp-stage-modal').classList.add('show');
+    const openStageSelect = (returnModalId = null) => {
+      openStageSelectModalSafe(returnModalId);
     };
-    document.getElementById('mp-stage-quick-btn')?.addEventListener('click', openStageSelect);
+    document.getElementById('mp-stage-quick-btn')?.addEventListener('click', () => openStageSelect(null));
     document.getElementById('mp-stage-close').addEventListener('click', () => {
       document.getElementById('mp-stage-modal').classList.remove('show');
+      const retId = returnModalAfterStage;
+      returnModalAfterStage = null;
+      if (retId && game && game.status === 'gameover') {
+        document.getElementById(retId)?.classList.add('show');
+      } else if (game && game.status === 'gameover') {
+        showStartScreen();
+      }
     });
     document.getElementById('mp-over-stages').addEventListener('click', () => {
       document.getElementById('mp-over-modal').classList.remove('show');
-      openStageSelect();
+      openStageSelect('mp-over-modal');
     });
     const returnToStageSelectFromClear = () => {
       const cm = document.getElementById('mp-clear-modal');
       if (cm) cm.classList.remove('show');
-      openStageSelect();
+      openStageSelect('mp-clear-modal');
     };
     const openShopFromClear = (e) => {
       if (e) e.stopPropagation();
       const cm = document.getElementById('mp-clear-modal');
       if (cm) cm.classList.remove('show');
-      openShop();
+      openShop('mp-clear-modal');
     };
     document.getElementById('mp-clear-next')?.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -10535,13 +10734,25 @@
     document.getElementById('mp-start-new').addEventListener('click', () => {
       openStageSelect();
     });
-    document.getElementById('mp-start-shop').addEventListener('click', openShop);
+    document.getElementById('mp-start-shop').addEventListener('click', () => openShop(null));
     document.getElementById('mp-start-codex').addEventListener('click', openCodex);
     document.getElementById('mp-start-quit').addEventListener('click', () => closeGame());
 
 
     onKeyDownFn = (e) => {
-      if (e.key === 'Escape' && isOpen) closeGame();
+      if (e.key === 'Escape' && isOpen) {
+        closeGame();
+        return;
+      }
+      if (isOpen && document.getElementById('mp-shop-modal')?.classList.contains('show')) {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          stepShopCarousel(-1);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          stepShopCarousel(1);
+        }
+      }
     };
     window.addEventListener('keydown', onKeyDownFn);
 
@@ -11619,6 +11830,18 @@
     flushPendingGimmickTutorial();
   }
 
+  let shopCarouselSelectedId = null;
+  let shopVisibleIdsCache = [];
+
+  function stepShopCarousel(delta) {
+    if (!Array.isArray(shopVisibleIdsCache) || shopVisibleIdsCache.length <= 1) return;
+    const curIdx = Math.max(0, shopVisibleIdsCache.indexOf(shopCarouselSelectedId));
+    const nextIdx = (curIdx + delta + shopVisibleIdsCache.length) % shopVisibleIdsCache.length;
+    shopCarouselSelectedId = shopVisibleIdsCache[nextIdx];
+    if (sound && typeof sound.playPop === 'function') sound.playPop(1, 2, false);
+    renderShopModal();
+  }
+
   function renderShopModal() {
     const coins = saveData.coins || 0;
     const eq = game ? game.getEquippedSkills() : (Array.isArray(saveData.equippedSkills) ? saveData.equippedSkills : []);
@@ -11642,89 +11865,198 @@
     const allSkills = Object.values(HERO_SKILLS);
     const visibleSkills = allSkills.filter((sk) => unlocked.includes(sk.id) || isSkillUnlockedByWave(sk, saveData));
     const hiddenCount = allSkills.length - visibleSkills.length;
+    shopVisibleIdsCache = visibleSkills.map((s) => s.id);
 
-    const cardsHtml = visibleSkills.map((sk) => {
-      const isOwned = unlocked.includes(sk.id);
-      const isEq = eq.includes(sk.id);
-      const waveMet = isSkillUnlockedByWave(sk, saveData);
-      const unlockTxt = getSkillUnlockLabel(sk);
-      const canBuy = waveMet && coins >= sk.cost;
-      const lv = isOwned ? getSkillLevel(sk, saveData) : 0;
-      const maxLv = getSkillMaxLevel(sk);
-      const effMax = getEffectiveSkillChargeMax(sk, saveData);
-      const effReqLabel = isOwned ? getEffectiveSkillReqLabel(sk, saveData) : sk.reqLabel;
-      const nextUpg = isOwned ? getNextSkillUpgrade(sk, saveData) : null;
+    if (visibleSkills.length === 0) {
+      shopCarouselSelectedId = null;
+      listEl.innerHTML = `
+        <div style="text-align:center;padding:18px 12px;border-radius:14px;border:1.5px dashed rgba(253,224,71,0.45);background:rgba(253,224,71,0.08);font-size:12px;color:#fef08a;font-weight:800;line-height:1.5;">
+          🔥 칠리 사막 1스테이지를 클리어하면<br/>첫 동료 <b>블레인</b>이 자동 영입됩니다!
+        </div>
+        ${hiddenCount > 0 ? `<div class="mp-shop-hidden-hint">🔒 스테이지 1단계를 클리어하면 새로운 동료가 합류·해금됩니다!</div>` : ''}`;
+      return;
+    }
 
-      let btnHtml = '';
-      if (isEq) {
-        btnHtml = `<button class="eq" data-act="unequip" data-sid="${sk.id}" title="클릭하면 동행을 해제합니다">✅ 동행 중</button>`;
-      } else if (isOwned) {
-        btnHtml = eq.length > 0
-          ? `<button data-act="equip" data-sid="${sk.id}" title="이 동료로 교체 동행하기">🔄 동행 교체</button>`
-          : `<button data-act="equip" data-sid="${sk.id}" title="이 동료와 동행하기">🤝 동행하기</button>`;
+    let activeIdx = visibleSkills.findIndex((s) => s.id === shopCarouselSelectedId);
+    if (activeIdx < 0) {
+      activeIdx = eqSkill ? visibleSkills.findIndex((s) => s.id === eqSkill.id) : 0;
+      if (activeIdx < 0) activeIdx = 0;
+    }
+    const sk = visibleSkills[activeIdx];
+    shopCarouselSelectedId = sk.id;
+
+    const total = visibleSkills.length;
+    const canSlide = total > 1;
+    const prevSk = canSlide ? visibleSkills[(activeIdx - 1 + total) % total] : null;
+    const nextSk = canSlide ? visibleSkills[(activeIdx + 1) % total] : null;
+
+    const isOwned = unlocked.includes(sk.id);
+    const isEq = eq.includes(sk.id);
+    const waveMet = isSkillUnlockedByWave(sk, saveData);
+    const unlockTxt = getSkillUnlockLabel(sk);
+    const canBuy = waveMet && coins >= sk.cost;
+    const lv = isOwned ? getSkillLevel(sk, saveData) : 0;
+    const maxLv = getSkillMaxLevel(sk);
+    const effMax = getEffectiveSkillChargeMax(sk, saveData);
+    const effReqLabel = isOwned ? getEffectiveSkillReqLabel(sk, saveData) : sk.reqLabel;
+    const nextUpg = isOwned ? getNextSkillUpgrade(sk, saveData) : null;
+
+    let btnHtml = '';
+    if (isEq) {
+      btnHtml = `<button class="eq" data-act="unequip" data-sid="${sk.id}" title="클릭하면 동행을 해제합니다">✅ 동행 중</button>`;
+    } else if (isOwned) {
+      btnHtml = eq.length > 0
+        ? `<button data-act="equip" data-sid="${sk.id}" title="이 동료로 교체 동행하기">🔄 동행 교체</button>`
+        : `<button data-act="equip" data-sid="${sk.id}" title="이 동료와 동행하기">🤝 동행하기</button>`;
+    } else {
+      btnHtml = `<button class="buy" data-act="buy" data-sid="${sk.id}" ${canBuy ? '' : 'disabled'}>🤝 영입 🪙${sk.cost.toLocaleString()}</button>`;
+    }
+
+    if (isOwned && maxLv > 0) {
+      if (nextUpg) {
+        const canUpg = coins >= nextUpg.cost;
+        btnHtml += `<button class="upg" data-act="upgrade" data-sid="${sk.id}" ${canUpg ? '' : 'disabled'}>⬆️ +${nextUpg.level} 강화 🪙${nextUpg.cost.toLocaleString()}</button>`;
       } else {
-        btnHtml = `<button class="buy" data-act="buy" data-sid="${sk.id}" ${canBuy ? '' : 'disabled'}>🤝 영입 🪙${sk.cost.toLocaleString()}</button>`;
+        btnHtml += `<button class="upg-max" disabled>✨ MAX</button>`;
       }
+    }
 
-      if (isOwned && maxLv > 0) {
-        if (nextUpg) {
-          const canUpg = coins >= nextUpg.cost;
-          btnHtml += `<button class="upg" data-act="upgrade" data-sid="${sk.id}" ${canUpg ? '' : 'disabled'}>⬆️ +${nextUpg.level} 🪙${nextUpg.cost.toLocaleString()}</button>`;
-        } else {
-          btnHtml += `<button class="upg-max" disabled>✨ MAX</button>`;
-        }
-      }
+    const renderPeekInner = (peer) => {
+      const pImg = getCompanionPortrait(peer);
+      if (pImg) return `<img class="mp-shop-peek-img" src="${pImg}" alt="${peer.name}" />`;
+      return `<div class="mp-shop-peek-orb" style="background:radial-gradient(circle at 35% 30%, #fffbeb 0%, ${peer.color || '#f59e0b'} 65%, #1e1b4b 100%);">${peer.icon}</div>`;
+    };
 
-      const lvBadge = lv > 0 ? `<span class="mp-shop-lv">+${lv}</span>` : '';
-      const skNameHtml = sk.skillName && sk.skillName !== sk.name ? `<span class="mp-shop-skname">· ${sk.skillName}</span>` : '';
-      const upgInfoHtml = isOwned && maxLv > 0
-        ? (nextUpg
-          ? `<div class="mp-shop-upg-info">⬆️ +${nextUpg.level} 강화: 필요 블록 ${effMax}개 → ${nextUpg.chargeMax}개</div>`
-          : `<div class="mp-shop-upg-info max">✨ 최대 강화 달성 (+${maxLv} · ${sk.chargeMax}개 → ${effMax}개)</div>`)
-        : '';
-      const reqTag = !isOwned && unlockTxt ? `<div class="mp-shop-unlock">🔓 영입 가능: ${unlockTxt}</div>` : '';
-      const portrait = getCompanionPortrait(sk);
-      const icoHtml = portrait
-        ? `<div class="mp-shop-ico has-sd" style="background:radial-gradient(circle at 50% 48%, rgba(255,251,235,0.28), ${sk.color || '#f59e0b'}55 62%, rgba(14,22,54,0.88) 100%);border-color:${sk.color || '#ffe066'}aa;"><img class="mp-shop-sd-img" src="${portrait}" alt="${sk.name}" /><span class="mp-shop-sd-badge">${sk.icon}</span></div>`
-        : `<div class="mp-shop-ico">${sk.icon}</div>`;
-      return `
-        <div class="mp-shop-item ${isEq ? 'equipped' : ''}">
-          ${icoHtml}
-          <div class="mp-shop-body">
-            <div class="mp-shop-name">${sk.name} ${lvBadge}${skNameHtml}<span class="mp-shop-req ${lv > 0 ? 'boosted' : ''}">${effReqLabel}</span></div>
-            <div class="mp-shop-desc">${sk.desc}</div>
-            ${upgInfoHtml}
-            ${reqTag}
-          </div>
-          <div class="mp-shop-act">${btnHtml}</div>
-        </div>`;
+    const portrait = getCompanionPortrait(sk);
+    const heroInner = portrait
+      ? `<img class="mp-shop-hero-img" src="${portrait}" alt="${sk.name}" />`
+      : `<div class="mp-shop-hero-orb" style="background:radial-gradient(circle at 35% 30%, #fffbeb 0%, ${sk.color || '#f59e0b'} 65%, #1e1b4b 100%);">${sk.icon}</div>`;
+
+    const reqBlk = BLOCKS[sk.reqColor];
+    const elBadgeTxt = reqBlk ? `${reqBlk.emoji} ${reqBlk.name}` : sk.icon;
+    const lvBadge = lv > 0 ? `<span class="mp-shop-lv">+${lv}</span>` : '';
+    const skNameHtml = sk.skillName && sk.skillName !== sk.name ? `<span class="mp-shop-skname">⚡ ${sk.skillName}</span>` : '';
+    const upgInfoHtml = isOwned && maxLv > 0
+      ? (nextUpg
+        ? `<div class="mp-shop-upg-info">⬆️ +${nextUpg.level} 강화 시 필요 블록 ${effMax}개 → ${nextUpg.chargeMax}개</div>`
+        : `<div class="mp-shop-upg-info max">✨ 최대 강화 달성 (+${maxLv} · ${sk.chargeMax}개 → ${effMax}개)</div>`)
+      : '';
+    const reqTag = !isOwned && unlockTxt ? `<div class="mp-shop-unlock">🔓 영입 조건: ${unlockTxt}</div>` : '';
+
+    const dotsHtml = visibleSkills.map((item, idx) => {
+      const cls = ['mp-shop-dot', idx === activeIdx ? 'active' : '', eq.includes(item.id) ? 'eq' : ''].filter(Boolean).join(' ');
+      return `<button type="button" class="${cls}" data-slide-id="${item.id}" title="${item.name}"></button>`;
     }).join('');
 
-    const emptyNotice = visibleSkills.length === 0
-      ? `<div style="text-align:center;padding:14px 10px;border-radius:12px;border:1.5px dashed rgba(253,224,71,0.45);background:rgba(253,224,71,0.08);font-size:11.5px;color:#fef08a;font-weight:800;margin-bottom:6px;">🔥 칠리 사막 1스테이지를 클리어하면 첫 동료 <b>블레인</b>이 자동 영입됩니다!</div>`
-      : '';
-    const hiddenHint = hiddenCount > 0
-      ? `<div style="text-align:center;padding:8px 10px;border-radius:10px;border:1px dashed rgba(255,255,255,0.18);background:rgba(0,0,0,0.2);font-size:10.5px;color:#a5bee6;font-weight:700;">🔒 스테이지 1단계를 클리어하면 새로운 동료가 합류·해금됩니다!</div>`
-      : '';
-    listEl.innerHTML = emptyNotice + cardsHtml + hiddenHint;
+    listEl.innerHTML = `
+      <div class="mp-shop-carousel ${isEq ? 'equipped' : ''}" style="--mp-shop-glow:${sk.color || '#fde047'}66;">
+        <div class="mp-shop-nav">
+          <button type="button" class="mp-shop-nav-btn" id="mp-shop-prev" ${canSlide ? '' : 'disabled'} title="이전 동료 (←)">‹</button>
+          <div class="mp-shop-nav-mid">
+            <div class="mp-shop-nav-line">${activeIdx + 1} / ${total}${canSlide ? ' · 좌우 슬라이드' : ''}</div>
+            ${canSlide ? `<div class="mp-shop-dots">${dotsHtml}</div>` : ''}
+          </div>
+          <button type="button" class="mp-shop-nav-btn" id="mp-shop-next" ${canSlide ? '' : 'disabled'} title="다음 동료 (→)">›</button>
+        </div>
+
+        <div class="mp-shop-stage" id="mp-shop-stage">
+          ${prevSk ? `<button type="button" class="mp-shop-peek left" data-slide-dir="-1" title="${prevSk.name} 보기">${renderPeekInner(prevSk)}</button>` : ''}
+          <div class="mp-shop-hero">
+            ${heroInner}
+          </div>
+          ${nextSk ? `<button type="button" class="mp-shop-peek right" data-slide-dir="1" title="${nextSk.name} 보기">${renderPeekInner(nextSk)}</button>` : ''}
+          <span class="mp-shop-hero-el">${elBadgeTxt}</span>
+          ${isEq ? '<span class="mp-shop-hero-badge">✅ 동행 중</span>' : ''}
+        </div>
+
+        <div class="mp-shop-name-wrap">
+          <div class="mp-shop-name">${sk.name} ${lvBadge}</div>
+          <div class="mp-shop-submeta">
+            ${skNameHtml}
+            <span class="mp-shop-req ${lv > 0 ? 'boosted' : ''}">${effReqLabel}</span>
+          </div>
+        </div>
+
+        <div class="mp-shop-divider"></div>
+
+        <div class="mp-shop-desc-box">
+          <div class="mp-shop-desc">${sk.desc}</div>
+          ${upgInfoHtml}
+          ${reqTag}
+        </div>
+
+        <div class="mp-shop-act">${btnHtml}</div>
+      </div>
+      ${hiddenCount > 0 ? `<div class="mp-shop-hidden-hint">🔒 스테이지 1단계를 클리어하면 신규 동료 ${hiddenCount}명이 추가로 합류·해금됩니다!</div>` : ''}
+    `;
+
+    document.getElementById('mp-shop-prev')?.addEventListener('click', () => stepShopCarousel(-1));
+    document.getElementById('mp-shop-next')?.addEventListener('click', () => stepShopCarousel(1));
+    listEl.querySelectorAll('button[data-slide-dir]').forEach((btn) => {
+      btn.addEventListener('click', () => stepShopCarousel(Number(btn.dataset.slideDir) || 0));
+    });
+    listEl.querySelectorAll('button[data-slide-id]').forEach((dot) => {
+      dot.addEventListener('click', () => {
+        const targetId = dot.dataset.slideId;
+        if (targetId && targetId !== shopCarouselSelectedId) {
+          shopCarouselSelectedId = targetId;
+          if (sound && typeof sound.playPop === 'function') sound.playPop(1, 2, false);
+          renderShopModal();
+        }
+      });
+    });
+
+    const stageEl = document.getElementById('mp-shop-stage');
+    if (stageEl && canSlide) {
+      let dragStartX = null;
+      let dragStartY = null;
+      stageEl.addEventListener('pointerdown', (e) => {
+        if (e.target && e.target.closest && e.target.closest('button[data-slide-dir]')) return;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+      });
+      const endDrag = (e) => {
+        if (dragStartX == null) return;
+        const dx = e.clientX - dragStartX;
+        const dy = e.clientY - dragStartY;
+        dragStartX = null;
+        dragStartY = null;
+        if (Math.abs(dx) >= 34 && Math.abs(dx) > Math.abs(dy) * 1.1) {
+          stepShopCarousel(dx < 0 ? 1 : -1);
+        }
+      };
+      stageEl.addEventListener('pointerup', endDrag);
+      stageEl.addEventListener('pointercancel', () => { dragStartX = null; dragStartY = null; });
+      let wheelLock = 0;
+      stageEl.addEventListener('wheel', (e) => {
+        const now = Date.now();
+        if (now - wheelLock < 220) return;
+        const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (Math.abs(delta) >= 18) {
+          e.preventDefault();
+          wheelLock = now;
+          stepShopCarousel(delta > 0 ? 1 : -1);
+        }
+      }, { passive: false });
+    }
 
     listEl.querySelectorAll('button[data-sid]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const sid = btn.dataset.sid;
         const act = btn.dataset.act;
-        const sk = HERO_SKILLS[sid];
-        if (!sk) return;
+        const targetSk = HERO_SKILLS[sid];
+        if (!targetSk) return;
 
         if (act === 'buy') {
-          if (!isSkillUnlockedByWave(sk, saveData) || (saveData.coins || 0) < sk.cost) return;
-          saveData.coins -= sk.cost;
+          if (!isSkillUnlockedByWave(targetSk, saveData) || (saveData.coins || 0) < targetSk.cost) return;
+          saveData.coins -= targetSk.cost;
           if (!Array.isArray(saveData.unlockedSkills)) saveData.unlockedSkills = [];
           if (!saveData.unlockedSkills.includes(sid)) saveData.unlockedSkills.push(sid);
           if (game && (game.status === 'playing' || game.status === 'animating')) saveData.activeRun = game.serializeRun();
           await saveGameData(saveData);
           renderShopModal();
           renderHud();
-          showCompanionRecruitModal([{ skill: sk }]);
+          showCompanionRecruitModal([{ skill: targetSk }]);
         } else if (act === 'upgrade') {
           if (!saveData.unlockedSkills.includes(sid)) return;
           const next = getNextSkillUpgrade(sid, saveData);
@@ -12215,7 +12547,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.26.0 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.26.2 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
