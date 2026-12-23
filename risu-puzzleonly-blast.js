@@ -1,19 +1,19 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.25.0
+//@version 0.25.1
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.25.0
+//@display-name 퍼즐온리 블라스트 0.25.1
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.25.0)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.25.1)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
  * - 중앙 적 공격 카운트다운(교대 공격 · 보스 단독 3턴 고속 공격 & 선처치 공격 저지) + 스테이지 진행 비례 난이도 상승
  * - 웨이브 구성: 일반 스테이지(1→1→2마리) · 보스 스테이지(2→3→보스 단독 1마리)
- * - 동료 20인 체계 & 최대 4명 동행(동료 영입 & 강화 · 소드 스윙 제거 · 동료 영입 전용 축하 팝업 + 팡파르)
+ * - 동료 20인 체계 & 1명 집중 동행(동료 영입 & 강화 · 소드 스윙 제거 · 영입 전용 축하 팝업에서 동행하기/대기시키기 즉시 선택)
  * - RisuAI 채팅 답장 완료 시 🎟️ 부스터 이용권(💣 폭탄 · 🚀 폭죽 · 🌈 무지개) 중 랜덤 1장 지급, 스테이지 시작 전 자유 선택 사용!
  * - 동적 4색 보드(동행 동료 속성 최우선 → 적 약점 우선 → 기타 랜덤) + 연타 가능한 쾌속 구체/입력 버퍼링!
  * - 15개 랜드 × 5스테이지 × 3웨이브(총 75스테이지, 5-3 보스 단독전) · 총 56종 몬스터(일반 43 · 보스 13)!
@@ -38,7 +38,7 @@
   const MAX_WAVE = 3;
   const BOARD_COLOR_COUNT = 4;
   const MAX_OBSTACLE_ON_BOARD = 16;
-  const MAX_EQUIPPED_SKILLS = 4;
+  const MAX_EQUIPPED_SKILLS = 1;
   const BOOSTER_TICKET_TYPES = [
     { id: 'bomb', name: '폭탄 이용권', shortName: '폭탄', icon: '💣', booster: 'bomb', desc: '시작 시 보드에 💣 폭탄 1개 배치' },
     { id: 'rocket', name: '폭죽 이용권', shortName: '폭죽', icon: '🚀', booster: 'rocket', desc: '시작 시 보드에 🚀 폭죽(로켓) 1개 배치' },
@@ -2783,7 +2783,7 @@
           chosen.push(cid);
         }
       };
-      // 1순위: 현재 동행 중인 동료들(최대 4명)의 요구 속성 최우선 포함
+      // 1순위: 현재 동행 중인 동료(1명)의 요구 속성 최우선 포함
       for (const sid of this.getEquippedSkills()) {
         const sk = HERO_SKILLS[sid];
         if (sk && typeof sk.reqColor === 'number' && sk.reqColor >= 0) addColor(sk.reqColor);
@@ -5624,19 +5624,7 @@
 
           const autoRecruitedSkills = autoRecruitUnlockedCompanions(this.saveData);
           if (!Array.isArray(this.saveData.equippedSkills)) this.saveData.equippedSkills = [];
-          const autoRecruitedEntries = [];
-          if (autoRecruitedSkills.length > 0) {
-            for (const sk of autoRecruitedSkills) {
-              let autoEquipped = false;
-              if (this.saveData.equippedSkills.length < MAX_EQUIPPED_SKILLS && !this.saveData.equippedSkills.includes(sk.id)) {
-                this.saveData.equippedSkills.push(sk.id);
-                autoEquipped = true;
-              }
-              autoRecruitedEntries.push({ skill: sk, autoEquipped });
-            }
-            this.saveData.selectedSkill = this.saveData.equippedSkills[0] || null;
-            this.syncEquippedSkills(this.saveData.equippedSkills);
-          }
+          const autoRecruitedEntries = autoRecruitedSkills.map((sk) => ({ skill: sk }));
           const newlyOpenedStages = getUnlockedStages(this.saveData).filter((x) => !prevOpenStages.has(x.id));
           const newlyUnlockedSkills = getNewlyUnlockedSkillsFromSet(prevShopSet, this.saveData);
 
@@ -5970,36 +5958,144 @@
 
       if (this.tutorialHighlight && Array.isArray(this.tutorialHighlight.cells) && this.tutorialHighlight.cells.length > 0) {
         const pulse = 0.55 + 0.45 * Math.sin(this.time * 7.2);
+        const cells = this.tutorialHighlight.cells;
         ctx.save();
-        for (const p of this.tutorialHighlight.cells) {
-          const hx = this.padPx + p.c * this.cellPx + 2.5;
-          const hy = this.padPx + p.r * this.cellPx + 2.5;
-          const hs = this.cellPx - 5;
+
+        // 1) Dark spotlight dimming veil over the entire board with crisp rounded cutouts for target cells
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, this.boardPx, this.boardPx);
+        for (const p of cells) {
+          const cx = this.padPx + p.c * this.cellPx + 1.5;
+          const cy = this.padPx + p.r * this.cellPx + 1.5;
+          const cs = this.cellPx - 3;
+          const r = 10;
+          ctx.moveTo(cx + r, cy);
+          ctx.lineTo(cx + cs - r, cy);
+          ctx.quadraticCurveTo(cx + cs, cy, cx + cs, cy + r);
+          ctx.lineTo(cx + cs, cy + cs - r);
+          ctx.quadraticCurveTo(cx + cs, cy + cs, cx + cs - r, cy + cs);
+          ctx.lineTo(cx + r, cy + cs);
+          ctx.quadraticCurveTo(cx, cy + cs, cx, cy + cs - r);
+          ctx.lineTo(cx, cy + r);
+          ctx.quadraticCurveTo(cx, cy, cx + r, cy);
+          ctx.closePath();
+        }
+        ctx.fillStyle = 'rgba(4, 8, 24, 0.72)';
+        ctx.fill('evenodd');
+        ctx.restore();
+
+        // 2) Vivid golden spotlight ring around each highlighted cell
+        let minR = GRID_SIZE, maxR = -1, minC = GRID_SIZE, maxC = -1;
+        for (const p of cells) {
+          if (p.r < minR) minR = p.r;
+          if (p.r > maxR) maxR = p.r;
+          if (p.c < minC) minC = p.c;
+          if (p.c > maxC) maxC = p.c;
+          const hx = this.padPx + p.c * this.cellPx + 2;
+          const hy = this.padPx + p.r * this.cellPx + 2;
+          const hs = this.cellPx - 4;
           this.roundRect(ctx, hx, hy, hs, hs, 10);
-          ctx.fillStyle = `rgba(254, 240, 138, ${0.14 + pulse * 0.14})`;
+          ctx.fillStyle = `rgba(254, 240, 138, ${0.14 + pulse * 0.16})`;
           ctx.fill();
-          ctx.lineWidth = 2.6 + pulse * 1.1;
-          ctx.strokeStyle = `rgba(255, 232, 92, ${0.72 + pulse * 0.28})`;
+          ctx.lineWidth = 3 + pulse * 1.4;
+          ctx.strokeStyle = `rgba(255, 232, 92, ${0.84 + pulse * 0.16})`;
           ctx.shadowColor = '#fde047';
-          ctx.shadowBlur = 10;
+          ctx.shadowBlur = 14 + pulse * 8;
+          ctx.stroke();
+          // Inner crisp white highlight
+          this.roundRect(ctx, hx + 2, hy + 2, hs - 4, hs - 4, 8);
+          ctx.shadowBlur = 0;
+          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = `rgba(255, 255, 255, ${0.55 + pulse * 0.35})`;
           ctx.stroke();
         }
-        const anc = this.tutorialHighlight.anchor || this.tutorialHighlight.cells[0];
+
+        // 3) Dual expanding tap ripples + bouncing finger + high-contrast "여기 터치하세요!" speech bubble
+        const anc = this.tutorialHighlight.anchor || cells[0];
         if (anc) {
           const ax = this.padPx + (anc.c + 0.5) * this.cellPx;
           const ay = this.padPx + (anc.r + 0.5) * this.cellPx;
-          const bob = Math.sin(this.time * 8.5) * 4.5;
-          ctx.shadowBlur = 8;
-          ctx.shadowColor = 'rgba(0,0,0,0.65)';
-          ctx.beginPath();
-          ctx.arc(ax, ay, this.cellPx * (0.34 + pulse * 0.12), 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(255, 255, 255, ${0.55 + pulse * 0.35})`;
-          ctx.lineWidth = 2.2;
-          ctx.stroke();
-          ctx.font = `${Math.round(this.cellPx * 0.56)}px sans-serif`;
+          const bob = Math.sin(this.time * 8.5) * 5;
+
+          for (let ri = 0; ri < 2; ri++) {
+            const prog = (this.time * 1.35 + ri * 0.5) % 1;
+            const rad = this.cellPx * (0.24 + prog * 0.58);
+            ctx.beginPath();
+            ctx.arc(ax, ay, rad, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(255, 248, 175, ${(1 - prog) * 0.9})`;
+            ctx.lineWidth = 3 * (1 - prog) + 1;
+            ctx.shadowColor = '#fde047';
+            ctx.shadowBlur = 8;
+            ctx.stroke();
+          }
+
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = 'rgba(0,0,0,0.85)';
+          ctx.font = `${Math.round(this.cellPx * 0.68)}px sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText('👆', ax + 3, ay + this.cellPx * 0.28 + bob);
+          ctx.fillText('👆', ax + 4, ay + this.cellPx * 0.34 + bob);
+
+          // Speech bubble callout above (or below if top rows) the highlighted cluster
+          const placeBelow = minR <= 1;
+          const labelText = this.tutorialHighlight.isWeak
+            ? (placeBelow ? '👆 여기 터치하세요! (약점×2)' : '👇 여기 터치하세요! (약점×2)')
+            : (placeBelow ? '👆 여기 터치하세요!' : '👇 여기 터치하세요!');
+          const fontSize = Math.max(11, Math.min(13, Math.round(this.cellPx * 0.31)));
+          ctx.font = `900 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+          const textW = ctx.measureText(labelText).width;
+          const bw = Math.min(this.boardPx - 14, textW + 22);
+          const bh = fontSize + 14;
+          const clusterCx = this.padPx + ((minC + maxC + 1) * 0.5) * this.cellPx;
+          const bx = Math.max(7, Math.min(this.boardPx - bw - 7, clusterCx - bw / 2));
+          const floatY = Math.sin(this.time * 6.5) * 3.5;
+          const rawBy = placeBelow
+            ? this.padPx + (maxR + 1) * this.cellPx + 10 + floatY
+            : this.padPx + minR * this.cellPx - bh - 10 - floatY;
+          const by = Math.max(6, Math.min(this.boardPx - bh - 6, rawBy));
+          const tipX = Math.max(bx + 14, Math.min(bx + bw - 14, clusterCx));
+
+          ctx.save();
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+          ctx.shadowBlur = 12;
+          ctx.shadowOffsetY = 4;
+          const grad = ctx.createLinearGradient(0, by, 0, by + bh);
+          grad.addColorStop(0, '#fff7ae');
+          grad.addColorStop(0.55, '#facc15');
+          grad.addColorStop(1, '#f59e0b');
+          this.roundRect(ctx, bx, by, bw, bh, bh / 2);
+          ctx.fillStyle = grad;
+          ctx.fill();
+
+          // Pointer triangle
+          ctx.beginPath();
+          if (placeBelow) {
+            ctx.moveTo(tipX - 7, by + 1);
+            ctx.lineTo(tipX + 7, by + 1);
+            ctx.lineTo(tipX, by - 7);
+          } else {
+            ctx.moveTo(tipX - 7, by + bh - 1);
+            ctx.lineTo(tipX + 7, by + bh - 1);
+            ctx.lineTo(tipX, by + bh + 7);
+          }
+          ctx.closePath();
+          ctx.fillStyle = placeBelow ? '#fff7ae' : '#f59e0b';
+          ctx.fill();
+
+          // Crisp white outline
+          ctx.shadowBlur = 0;
+          ctx.shadowOffsetY = 0;
+          this.roundRect(ctx, bx, by, bw, bh, bh / 2);
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#ffffff';
+          ctx.stroke();
+
+          ctx.fillStyle = '#2d1103';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(labelText, bx + bw / 2, by + bh / 2 + 0.5, bw - 12);
+          ctx.restore();
         }
         ctx.restore();
       }
@@ -7922,7 +8018,7 @@
         position: relative;
       }
       #mp-fx-canvas {
-        position: absolute; inset: 0; z-index: 15;
+        position: absolute; inset: 0; z-index: 21;
         pointer-events: none;
       }
       .mp-header {
@@ -8551,7 +8647,7 @@
         border-color: #fde047;
         box-shadow: 0 0 34px rgba(253, 224, 71, 0.48), 0 18px 40px rgba(0,0,0,0.65);
       }
-      #mp-clear-modal { z-index: 36; cursor: pointer; }
+      #mp-clear-modal { z-index: 36; }
       .mp-boss-gimmick-chip {
         display: inline-flex; align-items: center; gap: 1px;
         padding: 1px 4px; border-radius: 6px;
@@ -8578,7 +8674,6 @@
         border-color: #fde047 !important;
         background: linear-gradient(180deg, #4b2d10 0%, #2c1808 100%) !important;
         box-shadow: 0 0 42px rgba(253, 224, 71, 0.55), 0 18px 42px rgba(0,0,0,0.68) !important;
-        cursor: pointer;
       }
       .mp-clear-trophy {
         font-size: 42px; line-height: 1; margin-bottom: 6px;
@@ -8599,9 +8694,6 @@
         margin-top: 8px; padding: 7px 9px; border-radius: 10px;
         background: rgba(16, 185, 129, 0.16); border: 1.5px solid rgba(52, 211, 153, 0.5);
         font-size: 11px; color: #d1fae5; font-weight: 800; line-height: 1.5;
-      }
-      .mp-clear-tap-hint {
-        margin-top: 9px; font-size: 10.5px; color: #fde68a; font-weight: 800; opacity: 0.9;
       }
       .mp-start {
         position: absolute; inset: 0; z-index: 22;
@@ -9107,13 +9199,78 @@
         font-size: 11px; letter-spacing: 0.5px;
       }
 
-      /* Interactive 3-step live onboarding coach bar */
+      /* Interactive 3-step live onboarding coach bar & spotlight dimming */
+      .mp-coach-dim {
+        position: absolute; inset: 0; z-index: 17;
+        background: radial-gradient(circle at 50% 45%, rgba(4, 8, 22, 0.60) 0%, rgba(3, 6, 18, 0.80) 100%);
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.24s ease;
+      }
+      .mp-coach-dim.show { opacity: 1; }
+      .mp-coach-pins {
+        position: absolute; inset: 0; z-index: 20;
+        pointer-events: none; overflow: visible;
+      }
+      .mp-coach-pin {
+        position: absolute;
+        transform: translate(-50%, 0);
+        display: inline-flex; align-items: center; gap: 4px;
+        padding: 5px 11px; border-radius: 999px;
+        background: linear-gradient(180deg, #fff7ae 0%, #facc15 55%, #f59e0b 100%);
+        border: 2px solid #ffffff;
+        color: #2d1103; font-size: 11px; font-weight: 900; line-height: 1.15;
+        white-space: nowrap;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), 0 0 20px rgba(253, 224, 71, 0.85);
+        animation: mpCoachPinBob 0.95s ease-in-out infinite;
+      }
+      .mp-coach-pin.look {
+        background: linear-gradient(180deg, #e0f2fe 0%, #38bdf8 55%, #0284c7 100%);
+        color: #062138;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), 0 0 20px rgba(56, 189, 248, 0.85);
+      }
+      .mp-coach-pin.arrow-up::before,
+      .mp-coach-pin.arrow-down::after {
+        content: '';
+        position: absolute; left: var(--mp-tip-x, 50%);
+        transform: translateX(-50%);
+        width: 0; height: 0;
+        border-left: 7px solid transparent;
+        border-right: 7px solid transparent;
+      }
+      .mp-coach-pin.arrow-up::before {
+        top: -8px;
+        border-bottom: 8px solid #fff7ae;
+      }
+      .mp-coach-pin.look.arrow-up::before {
+        border-bottom-color: #e0f2fe;
+      }
+      .mp-coach-pin.arrow-down::after {
+        bottom: -8px;
+        border-top: 8px solid #f59e0b;
+      }
+      .mp-coach-pin.look.arrow-down::after {
+        border-top-color: #0284c7;
+      }
+      @keyframes mpCoachPinBob {
+        0%, 100% { transform: translate(-50%, 0); }
+        50% { transform: translate(-50%, -5px); }
+      }
+      @keyframes mpCoachSpotPulse {
+        0%, 100% {
+          box-shadow: 0 0 0 3px #fde047, 0 0 20px 3px rgba(253, 224, 71, 0.72);
+        }
+        50% {
+          box-shadow: 0 0 0 4.5px #fffbeb, 0 0 32px 7px rgba(250, 204, 21, 0.96);
+        }
+      }
       .mp-coach-bar {
         display: none; flex-direction: column; gap: 5px;
-        margin: 0 10px 5px; padding: 7px 9px; border-radius: 13px;
-        background: linear-gradient(135deg, rgba(30, 58, 138, 0.96), rgba(49, 46, 129, 0.96));
-        border: 1.8px solid #fde047;
-        box-shadow: 0 4px 16px rgba(253, 224, 71, 0.26);
+        position: relative; z-index: 19;
+        margin: 0 10px 5px; padding: 8px 10px; border-radius: 14px;
+        background: linear-gradient(135deg, rgba(24, 48, 122, 0.98), rgba(45, 38, 118, 0.98));
+        border: 2.2px solid #fde047;
+        box-shadow: 0 8px 26px rgba(0, 0, 0, 0.62), 0 0 22px rgba(253, 224, 71, 0.36);
         animation: mpCoachIn 0.22s ease-out;
       }
       .mp-coach-bar.show { display: flex; }
@@ -9125,11 +9282,12 @@
         display: flex; align-items: flex-start; gap: 6px;
       }
       .mp-coach-step {
-        flex-shrink: 0; font-size: 9.5px; font-weight: 900; padding: 2px 6px; border-radius: 999px;
+        flex-shrink: 0; font-size: 9.5px; font-weight: 900; padding: 2px 7px; border-radius: 999px;
         background: linear-gradient(180deg, #ffe066, #f59e0b); color: #3b1905; margin-top: 1px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.3);
       }
       .mp-coach-msg {
-        flex: 1; min-width: 0; font-size: 10.8px; font-weight: 800; line-height: 1.38; color: #fffef5;
+        flex: 1; min-width: 0; font-size: 10.8px; font-weight: 800; line-height: 1.4; color: #fffef5;
       }
       .mp-coach-msg b { color: #fef08a; }
       .mp-coach-actions {
@@ -9144,8 +9302,17 @@
         font-size: 9.8px !important; cursor: pointer;
       }
       .mp-coach-focus {
-        box-shadow: 0 0 0 2.5px #fde047, 0 0 16px rgba(253, 224, 71, 0.55) !important;
+        position: relative !important;
+        z-index: 18 !important;
         border-color: #fde047 !important;
+        animation: mpCoachSpotPulse 1.25s ease-in-out infinite !important;
+      }
+      #mp-char-pill.mp-coach-focus {
+        display: inline-block; max-width: 100%;
+        padding: 3px 8px; border-radius: 999px;
+        background: linear-gradient(135deg, #1e3a8a, #312e81);
+        border: 2px solid #fde047 !important;
+        color: #fffef5 !important; font-weight: 900;
       }
     `;
     document.head.appendChild(style);
@@ -9160,6 +9327,8 @@
       <div class="mp-backdrop" id="mp-backdrop">
         <div class="mp-shell" id="mp-shell">
           <canvas id="mp-fx-canvas"></canvas>
+          <div class="mp-coach-dim" id="mp-coach-dim"></div>
+          <div class="mp-coach-pins" id="mp-coach-pins"></div>
 
           <div class="mp-header">
             <div style="min-width:0;">
@@ -9297,8 +9466,8 @@
           <div class="mp-modal" id="mp-shop-modal">
             <div class="mp-card" style="max-width:396px;">
               <h3>🤝 동료 영입 & 강화</h3>
-              <p style="margin-bottom:8px;">동료는 4명까지 동행 가능하며 영입한 동료는 코인을 이용하여 강화할 수 있습니다.</p>
-              <div class="mp-cur-strip" id="mp-shop-coins">🪙 보유 코인: 0 · 동행 0/4명</div>
+              <p style="margin-bottom:8px;">동료는 1명까지 동행 가능하며 영입한 동료는 코인을 이용하여 강화할 수 있습니다.</p>
+              <div class="mp-cur-strip" id="mp-shop-coins">🪙 보유 코인: 0 · 동행 중인 동료 없음</div>
               <div class="mp-shop-list" id="mp-shop-list"></div>
               <div class="mp-modal-actions">
                 <button class="mp-btn mp-btn-gold" id="mp-shop-close">닫기</button>
@@ -9358,7 +9527,7 @@
             </div>
           </div>
 
-          <!-- Companion Recruitment Celebration Modal (v0.25.0) -->
+          <!-- Companion Recruitment Celebration Modal (v0.25.1) -->
           <div class="mp-modal" id="mp-recruit-modal">
             <div class="mp-card mp-recruit-card">
               <div class="mp-recruit-sunburst"></div>
@@ -9369,9 +9538,10 @@
                 <div class="mp-recruit-name" id="mp-recruit-name">블레인</div>
                 <div class="mp-recruit-skill" id="mp-recruit-skill">⚡ 고유 스킬: 버닝 크래쉬</div>
                 <div class="mp-recruit-desc" id="mp-recruit-desc"></div>
-                <div class="mp-recruit-status" id="mp-recruit-status">🤝 자동으로 파티에 합류했습니다!</div>
-                <div class="mp-modal-actions" style="margin-top:6px;width:100%;">
-                  <button class="mp-btn mp-btn-gold" id="mp-recruit-close" style="flex:1;padding:9px 14px;font-size:13px;">🎉 함께 모험 떠나기!</button>
+                <div class="mp-recruit-status" id="mp-recruit-status">🤝 새로운 동료가 합류했습니다! 바로 동행할까요?</div>
+                <div class="mp-modal-actions" style="margin-top:6px;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                  <button class="mp-btn mp-btn-gold" id="mp-recruit-equip" style="padding:9px 10px;font-size:12.5px;">🤝 동행하기</button>
+                  <button class="mp-btn" id="mp-recruit-wait" style="padding:9px 10px;font-size:12.5px;">📋 대기시키기</button>
                 </div>
               </div>
             </div>
@@ -9388,7 +9558,7 @@
               <div class="mp-tut-box">
                 <div class="mp-tut-row"><strong>❤️ 3하트 체력 &amp; 교대 공격:</strong> 체력은 <b>피격 가능 횟수(3회)</b>로 하트 안에 표시되며 1회 피격마다 <b>1씩 감소</b>합니다! 몬스터들은 중앙 배너 순서대로 <b>5~6턴(후반 4~5턴)마다 교대 공격</b>(보스 단독전은 <b>3턴 고속 공격</b>)하며, 0턴 전 처치 시 <b>공격을 저지</b>할 수 있어요!</div>
                 <div class="mp-tut-row"><strong>💬 답장 알림 &amp; 부스터 이용권:</strong> 리수에서 AI 답장이 도착하면 상단 알림 배지가 반짝이며, <b>💣 폭탄 · 🚀 폭죽 · 🌈 무지개 이용권 중 랜덤 1장</b>이 지급됩니다! 스테이지 시작 전(또는 첫 터치 전) 원하는 이용권을 선택해 바로 배치하세요!</div>
-                <div class="mp-tut-row"><strong>🤝 최대 4명 동행 &amp; 동적 4색 보드:</strong> <b>동료 영입 &amp; 강화</b>에서 <b>동료를 최대 4명까지 동행</b>할 수 있으며, 보드가 <b>동행 동료 속성 → 적 약점 → 기타</b> 순의 <b>4색</b>으로 자동 구성됩니다!</div>
+                <div class="mp-tut-row"><strong>🤝 동료 1명 동행 &amp; 동적 4색 보드:</strong> <b>동료 영입 &amp; 강화</b>에서 원하는 <b>동료 1명</b>과 동행할 수 있으며, 보드가 <b>동행 동료 속성 → 적 약점 → 기타</b> 순의 <b>4색</b>으로 자동 구성됩니다!</div>
                 <div class="mp-tut-row"><strong>🧩 연타 퍼즐 &amp; 특수 아이템:</strong> 같은 색 블록 <b>2개 이상</b>을 연타해 터트리세요! <b>5개(폭죽) · 7개(폭탄) · 9개(무지개)</b> 이상 묶으면 아이템이 생성되며 웨이브가 넘어가도 유지됩니다!</div>
                 <div class="mp-tut-row"><strong>⚡ 동료 스킬 블록 &amp; 코인 강화:</strong> 게이지가 가득 차면 보드 위에 <b>동료 스킬 블록</b>이 등장하며 <b>턴 소모 없이 고유 스킬을 외치며 발동</b>됩니다. 1~4랜드 1스테이지 클리어 시 초반 동료가 자동 영입되며, 이후 코인으로 새 동료 영입·강화를 할 수 있어요!</div>
               </div>
@@ -9459,7 +9629,6 @@
                 <button class="mp-btn" id="mp-clear-confirm">🗺️ 스테이지 선택</button>
                 <button class="mp-btn mp-btn-gold" id="mp-clear-next" style="display:none;">▶ 다음 스테이지</button>
               </div>
-              <div class="mp-clear-tap-hint" id="mp-clear-tap-hint">팝업을 누르면 스테이지 선택 화면으로 돌아갑니다</div>
             </div>
           </div>
 
@@ -9659,6 +9828,7 @@
       const size = Math.max(minSide, Math.min(maxW, maxH));
       game.resize(size);
       if (fxEngine) fxEngine.resize();
+      if (coachStep > 0) positionCoachPins();
     };
     scheduleFitFn = () => {
       if (!fitBoardFn) return;
@@ -9820,7 +9990,7 @@
     document.getElementById('mp-dbg-pop-recruit')?.addEventListener('click', () => {
       closeDebugModal();
       const sample = HERO_SKILLS.burning_crash || Object.values(HERO_SKILLS)[0];
-      if (sample) showCompanionRecruitModal([{ skill: sample, autoEquipped: true }]);
+      if (sample) showCompanionRecruitModal([{ skill: sample, isPreview: true }]);
     });
     document.getElementById('mp-dbg-pop-unlock')?.addEventListener('click', () => {
       closeDebugModal();
@@ -10181,8 +10351,11 @@
       document.getElementById('mp-unlock-modal').classList.remove('show');
       openShop();
     });
-    document.getElementById('mp-recruit-close')?.addEventListener('click', () => {
-      advanceRecruitModalQueue();
+    document.getElementById('mp-recruit-equip')?.addEventListener('click', async () => {
+      await handleRecruitModalChoice(true);
+    });
+    document.getElementById('mp-recruit-wait')?.addEventListener('click', async () => {
+      await handleRecruitModalChoice(false);
     });
     const openBasicTutorial = () => {
       const m = document.getElementById('mp-basic-tut-modal');
@@ -10270,7 +10443,6 @@
       pendingNextClearTarget = null;
       returnToStageSelectFromClear();
     });
-    document.getElementById('mp-clear-modal').addEventListener('click', returnToStageSelectFromClear);
     document.getElementById('mp-boss-warn-close').addEventListener('click', () => {
       document.getElementById('mp-boss-warn-modal').classList.remove('show');
     });
@@ -10326,11 +10498,62 @@
     renderReplyBanner();
   }
 
+  let activeCoachPinSpecs = [];
+
   function clearCoachFocus() {
-    for (const id of ['mp-meadow', 'mp-battle-strip', 'mp-skill-grid', 'mp-color-strip', 'mp-char-pill', 'mp-reply-banner', 'mp-turn0-bar']) {
+    for (const id of ['mp-meadow', 'mp-battle-strip', 'mp-board-stage', 'mp-skill-grid', 'mp-color-strip', 'mp-char-pill', 'mp-reply-banner', 'mp-turn0-bar']) {
       document.getElementById(id)?.classList.remove('mp-coach-focus');
     }
+    document.getElementById('mp-coach-dim')?.classList.remove('show');
+    const pinsEl = document.getElementById('mp-coach-pins');
+    if (pinsEl) pinsEl.innerHTML = '';
+    activeCoachPinSpecs = [];
     if (game) game.tutorialHighlight = null;
+  }
+
+  function positionCoachPins() {
+    const shell = document.getElementById('mp-shell');
+    const pinsEl = document.getElementById('mp-coach-pins');
+    if (!shell || !pinsEl) return;
+    if (coachStep <= 0 || activeCoachPinSpecs.length === 0) {
+      pinsEl.innerHTML = '';
+      return;
+    }
+    const sr = shell.getBoundingClientRect();
+    if (!sr || sr.width < 10 || sr.height < 10) return;
+
+    pinsEl.innerHTML = '';
+    for (const spec of activeCoachPinSpecs) {
+      const target = document.getElementById(spec.targetId);
+      if (!target) continue;
+      const tr = target.getBoundingClientRect();
+      if (!tr || tr.width < 2 || tr.height < 2) continue;
+
+      const pin = document.createElement('div');
+      pin.className = `mp-coach-pin ${spec.variant === 'look' ? 'look' : ''} ${spec.place === 'below' ? 'arrow-up' : 'arrow-down'}`;
+      pin.textContent = spec.text;
+      pinsEl.appendChild(pin);
+
+      const pr = pin.getBoundingClientRect();
+      const pinW = pr.width || 168;
+      const pinH = pr.height || 26;
+      const relCenterX = (tr.left + tr.width * (spec.anchorX ?? 0.5)) - sr.left;
+      const halfW = pinW / 2;
+      const clampedX = Math.max(halfW + 8, Math.min(sr.width - halfW - 8, relCenterX));
+      const tipPct = Math.max(14, Math.min(86, ((relCenterX - (clampedX - halfW)) / Math.max(1, pinW)) * 100));
+
+      let topPx;
+      if (spec.place === 'below') {
+        topPx = (tr.bottom - sr.top) + (spec.offsetY ?? 10);
+      } else {
+        topPx = (tr.top - sr.top) - pinH - (spec.offsetY ?? 10);
+      }
+      topPx = Math.max(6, Math.min(sr.height - pinH - 6, topPx));
+
+      pin.style.left = `${Math.round(clampedX)}px`;
+      pin.style.top = `${Math.round(topPx)}px`;
+      pin.style.setProperty('--mp-tip-x', `${tipPct.toFixed(1)}%`);
+    }
   }
 
   function renderCoachBar() {
@@ -10338,6 +10561,7 @@
     const stepEl = document.getElementById('mp-coach-step');
     const msgEl = document.getElementById('mp-coach-msg');
     const nextBtn = document.getElementById('mp-coach-next');
+    const dimEl = document.getElementById('mp-coach-dim');
     if (!bar) return;
     const wasShown = bar.classList.contains('show');
     clearCoachFocus();
@@ -10349,25 +10573,32 @@
     }
 
     bar.classList.add('show');
+    if (dimEl) dimEl.classList.add('show');
+
     if (coachStep === 1) {
-      if (stepEl) stepEl.textContent = '1/3';
+      if (stepEl) stepEl.textContent = '1/3 · 터치!';
       if (msgEl) {
-        msgEl.innerHTML = '반짝이는 <b>같은 색 블록 2개↑</b>을 톡! 눌러 공격해보세요. (약점 색은 <b>×2 피해</b> · 연타 가능!)';
+        msgEl.innerHTML = '밝게 빛나는 <b>같은 색 블록 2개↑</b>을 톡! 눌러 공격해보세요. (약점 색은 <b>×2 피해</b> · 연타 가능!)';
       }
       if (nextBtn) nextBtn.textContent = '다음 →';
+      document.getElementById('mp-board-stage')?.classList.add('mp-coach-focus');
       if (game && (game.status === 'playing' || game.status === 'animating')) {
         game.tutorialHighlight = game.findBestTutorialCluster();
       }
     } else if (coachStep === 2) {
-      if (stepEl) stepEl.textContent = '2/3';
+      if (stepEl) stepEl.textContent = '2/3 · 주목!';
       if (msgEl) {
         msgEl.innerHTML = '중앙 배너가 <b>0턴</b>이 되면 표시된 적이 공격해 <b>❤️가 1 감소</b>해요! 그 전에 몬스터(또는 배너)를 눌러 <b>집중 처치하면 공격 저지!</b>';
       }
       if (nextBtn) nextBtn.textContent = '다음 →';
       document.getElementById('mp-battle-strip')?.classList.add('mp-coach-focus');
       document.getElementById('mp-meadow')?.classList.add('mp-coach-focus');
+      activeCoachPinSpecs = [
+        { targetId: 'mp-meadow', text: '👇 여기 보세요! 몬스터 터치 시 집중 타격', place: 'above', offsetY: 6, anchorX: 0.5, variant: 'look' },
+        { targetId: 'mp-battle-strip', text: '👇 ❤️3하트 & 적 공격 카운트다운!', place: 'above', offsetY: 8, anchorX: 0.56, variant: 'touch' },
+      ];
     } else {
-      if (stepEl) stepEl.textContent = '3/3';
+      if (stepEl) stepEl.textContent = '3/3 · 꿀팁!';
       const welcomeTag = coachWelcomeTicket
         ? `<br/>🎁 <b>체험 선물 지급!</b> ${coachWelcomeTicket.icon} <b>${coachWelcomeTicket.shortName} 이용권 +1</b> (시작 전·첫 터치 전 자유 배치)`
         : ' (스테이지 시작 전·첫 터치 전 자유 배치)';
@@ -10376,13 +10607,30 @@
       }
       if (nextBtn) nextBtn.textContent = '완료 · 시작!';
       document.getElementById('mp-char-pill')?.classList.add('mp-coach-focus');
+      activeCoachPinSpecs = [
+        { targetId: 'mp-char-pill', text: '👆 여기 보세요! AI 답장 알림 표시', place: 'below', offsetY: 10, anchorX: 0.42, variant: 'look' },
+      ];
       const replyBanner = document.getElementById('mp-reply-banner');
-      if (replyBanner && replyBanner.classList.contains('show')) replyBanner.classList.add('mp-coach-focus');
+      if (replyBanner && replyBanner.classList.contains('show')) {
+        replyBanner.classList.add('mp-coach-focus');
+      }
       const turn0Bar = document.getElementById('mp-turn0-bar');
-      if (turn0Bar && turn0Bar.classList.contains('show')) turn0Bar.classList.add('mp-coach-focus');
+      if (turn0Bar && turn0Bar.classList.contains('show')) {
+        turn0Bar.classList.add('mp-coach-focus');
+        activeCoachPinSpecs.push({
+          targetId: 'mp-turn0-bar',
+          text: '👆 여기 터치! 체험 이용권 바로 배치',
+          place: 'below',
+          offsetY: 10,
+          anchorX: 0.55,
+          variant: 'touch',
+        });
+      }
     }
 
     if (!wasShown && scheduleFitFn) scheduleFitFn();
+    positionCoachPins();
+    requestAnimationFrame(() => { if (coachStep > 0) positionCoachPins(); });
   }
 
   function startInteractiveTutorial() {
@@ -11204,11 +11452,13 @@
   }
 
   const pendingRecruitQueue = [];
+  let activeRecruitEntry = null;
 
   function renderRecruitModalItem(entry) {
     const modal = document.getElementById('mp-recruit-modal');
     const sk = entry?.skill;
     if (!modal || !sk) return;
+    activeRecruitEntry = entry;
     const ribbonEl = document.getElementById('mp-recruit-ribbon');
     const medEl = document.getElementById('mp-recruit-medallion');
     const elTag = document.getElementById('mp-recruit-el');
@@ -11216,10 +11466,10 @@
     const skillEl = document.getElementById('mp-recruit-skill');
     const descEl = document.getElementById('mp-recruit-desc');
     const statusEl = document.getElementById('mp-recruit-status');
-    const closeBtn = document.getElementById('mp-recruit-close');
 
     const reqBlk = BLOCKS[sk.reqColor];
-    const eqLen = game ? game.getEquippedSkills().length : (Array.isArray(saveData?.equippedSkills) ? saveData.equippedSkills.length : 0);
+    const curEqIds = game ? game.getEquippedSkills() : (Array.isArray(saveData?.equippedSkills) ? saveData.equippedSkills : []);
+    const curCompanion = curEqIds[0] ? HERO_SKILLS[curEqIds[0]] : null;
     if (ribbonEl) {
       ribbonEl.textContent = sk.autoRecruit
         ? '🎉 NEW COMPANION · 동료 합류! 🎉'
@@ -11237,15 +11487,12 @@
     if (skillEl) skillEl.textContent = `⚡ 고유 스킬: ${sk.skillName || sk.name}`;
     if (descEl) descEl.textContent = sk.desc;
     if (statusEl) {
-      statusEl.classList.toggle('roster', !entry.autoEquipped);
-      statusEl.textContent = entry.autoEquipped
-        ? `🤝 자동으로 파티에 합류했습니다! (현재 동행 ${eqLen}/${MAX_EQUIPPED_SKILLS}명)`
-        : `📋 영입 완료! 동행이 가득 차(${MAX_EQUIPPED_SKILLS}/${MAX_EQUIPPED_SKILLS}) 대기 중입니다. 언제든 교체 동행할 수 있어요.`;
-    }
-    if (closeBtn) {
-      closeBtn.textContent = pendingRecruitQueue.length > 0
-        ? `🎉 다음 동료 만나기 (${pendingRecruitQueue.length}명 대기) →`
-        : '🎉 함께 모험 떠나기!';
+      statusEl.classList.remove('roster');
+      if (curCompanion && curCompanion.id !== sk.id) {
+        statusEl.textContent = `🤝 바로 동행할까요? (현재 동행: ${curCompanion.icon} ${curCompanion.name})`;
+      } else {
+        statusEl.textContent = '🤝 새로운 동료가 합류했습니다! 바로 동행할까요?';
+      }
     }
     if (sound && typeof sound.playRecruitFanfare === 'function') sound.playRecruitFanfare();
     modal.classList.add('show');
@@ -11262,6 +11509,25 @@
     }
   }
 
+  async function handleRecruitModalChoice(shouldEquip) {
+    const entry = activeRecruitEntry;
+    const sk = entry?.skill;
+    if (shouldEquip && sk && !entry.isPreview && Array.isArray(saveData?.unlockedSkills) && saveData.unlockedSkills.includes(sk.id)) {
+      const nextEq = [sk.id];
+      saveData.equippedSkills = nextEq;
+      saveData.selectedSkill = sk.id;
+      if (game) game.syncEquippedSkills(nextEq);
+      if (game && (game.status === 'playing' || game.status === 'animating')) saveData.activeRun = game.serializeRun();
+      await saveGameData(saveData);
+      if (sound && typeof sound.playPop === 'function') sound.playPop(2, 4, true);
+      if (document.getElementById('mp-shop-modal')?.classList.contains('show')) renderShopModal();
+      renderHud();
+    } else if (!shouldEquip && sound && typeof sound.playPop === 'function') {
+      sound.playPop(1, 2, false);
+    }
+    advanceRecruitModalQueue();
+  }
+
   function advanceRecruitModalQueue() {
     const modal = document.getElementById('mp-recruit-modal');
     if (pendingRecruitQueue.length > 0) {
@@ -11269,6 +11535,7 @@
       renderRecruitModalItem(next);
       return;
     }
+    activeRecruitEntry = null;
     if (modal) modal.classList.remove('show');
     if (scheduleFitFn) scheduleFitFn();
     flushPendingGimmickTutorial();
@@ -11277,12 +11544,17 @@
   function renderShopModal() {
     const coins = saveData.coins || 0;
     const eq = game ? game.getEquippedSkills() : (Array.isArray(saveData.equippedSkills) ? saveData.equippedSkills : []);
+    const eqSkill = eq[0] ? HERO_SKILLS[eq[0]] : null;
     const coinsEl = document.getElementById('mp-shop-coins');
     if (coinsEl) {
-      const partyIcons = eq.map((id) => HERO_SKILLS[id]?.icon || '').filter(Boolean).join(' ');
-      coinsEl.textContent = eq.length > 0
-        ? `🪙 ${coins.toLocaleString()} 코인 · 동행 ${eq.length}/${MAX_EQUIPPED_SKILLS}명 (${partyIcons})`
-        : `🪙 ${coins.toLocaleString()} 코인 · 동행 0/${MAX_EQUIPPED_SKILLS}명`;
+      if (eqSkill) {
+        const eqLabel = eqSkill.skillName && eqSkill.skillName !== eqSkill.name
+          ? `${getSkillDisplayName(eqSkill, saveData)} · ${eqSkill.skillName}`
+          : getSkillDisplayName(eqSkill, saveData);
+        coinsEl.textContent = `🪙 ${coins.toLocaleString()} 코인 · 동행 중: ${eqSkill.icon} ${eqLabel}`;
+      } else {
+        coinsEl.textContent = `🪙 ${coins.toLocaleString()} 코인 · 동행 중인 동료 없음`;
+      }
     }
 
     const listEl = document.getElementById('mp-shop-list');
@@ -11309,11 +11581,9 @@
       if (isEq) {
         btnHtml = `<button class="eq" data-act="unequip" data-sid="${sk.id}" title="클릭하면 동행을 해제합니다">✅ 동행 중</button>`;
       } else if (isOwned) {
-        if (eq.length < MAX_EQUIPPED_SKILLS) {
-          btnHtml = `<button data-act="equip" data-sid="${sk.id}" title="이 동료와 동행하기">🤝 동행하기</button>`;
-        } else {
-          btnHtml = `<button class="full" disabled title="동행 중인 동료를 해제한 뒤 추가할 수 있습니다">동행 가득 (${MAX_EQUIPPED_SKILLS}/${MAX_EQUIPPED_SKILLS})</button>`;
-        }
+        btnHtml = eq.length > 0
+          ? `<button data-act="equip" data-sid="${sk.id}" title="이 동료로 교체 동행하기">🔄 동행 교체</button>`
+          : `<button data-act="equip" data-sid="${sk.id}" title="이 동료와 동행하기">🤝 동행하기</button>`;
       } else {
         btnHtml = `<button class="buy" data-act="buy" data-sid="${sk.id}" ${canBuy ? '' : 'disabled'}>🤝 영입 🪙${sk.cost.toLocaleString()}</button>`;
       }
@@ -11368,21 +11638,11 @@
           saveData.coins -= sk.cost;
           if (!Array.isArray(saveData.unlockedSkills)) saveData.unlockedSkills = [];
           if (!saveData.unlockedSkills.includes(sid)) saveData.unlockedSkills.push(sid);
-          const curEq = game ? [...game.getEquippedSkills()] : (Array.isArray(saveData.equippedSkills) ? [...saveData.equippedSkills] : []);
-          let autoEquipped = false;
-          if (curEq.length < MAX_EQUIPPED_SKILLS && !curEq.includes(sid)) {
-            curEq.push(sid);
-            autoEquipped = true;
-          }
-          saveData.equippedSkills = curEq;
-          saveData.selectedSkill = curEq[0] || null;
-          if (game) game.syncEquippedSkills(curEq);
           if (game && (game.status === 'playing' || game.status === 'animating')) saveData.activeRun = game.serializeRun();
           await saveGameData(saveData);
           renderShopModal();
           renderHud();
-          if (scheduleFitFn) scheduleFitFn();
-          showCompanionRecruitModal([{ skill: sk, autoEquipped }]);
+          showCompanionRecruitModal([{ skill: sk }]);
         } else if (act === 'upgrade') {
           if (!saveData.unlockedSkills.includes(sid)) return;
           const next = getNextSkillUpgrade(sid, saveData);
@@ -11402,11 +11662,9 @@
           renderHud();
         } else if (act === 'equip') {
           if (!saveData.unlockedSkills.includes(sid)) return;
-          const curEq = game ? [...game.getEquippedSkills()] : (Array.isArray(saveData.equippedSkills) ? [...saveData.equippedSkills] : []);
-          if (curEq.includes(sid) || curEq.length >= MAX_EQUIPPED_SKILLS) return;
-          const nextEq = [...curEq, sid];
+          const nextEq = [sid];
           saveData.equippedSkills = nextEq;
-          saveData.selectedSkill = nextEq[0] || null;
+          saveData.selectedSkill = sid;
           if (game) game.syncEquippedSkills(nextEq);
           sound.playPop(2, 4, true);
           if (game && (game.status === 'playing' || game.status === 'animating')) saveData.activeRun = game.serializeRun();
@@ -11558,12 +11816,6 @@
     }
     const shopBtn = document.getElementById('mp-clear-shop');
     if (shopBtn) shopBtn.style.display = hasNewSkills ? '' : 'none';
-    const hintEl = document.getElementById('mp-clear-tap-hint');
-    if (hintEl) {
-      hintEl.textContent = (hasNextSub || hasNewSkills)
-        ? '버튼을 눌러 이동하거나 바깥을 눌러 목록으로 돌아갑니다'
-        : '팝업을 누르면 스테이지 선택 화면으로 돌아갑니다';
-    }
     renderTicketPicker('mp-clear-tickets');
     modal.classList.add('show');
     if (Array.isArray(info.autoRecruited) && info.autoRecruited.length > 0) {
@@ -11881,7 +12133,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.25.0 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.25.1 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
