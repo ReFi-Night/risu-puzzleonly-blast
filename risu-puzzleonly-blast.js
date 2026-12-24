@@ -1,19 +1,19 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.29.0
+//@version 0.29.1
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.29.0
+//@display-name 퍼즐온리 블라스트 0.29.1
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.29.0)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.29.1)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
- * - 중앙 적 공격 카운트다운(교대 공격 · 보스 단독 5턴 주기 & 선처치 공격 저지) + 스테이지·동행 인원 비례 난이도 상승
+ * - 중앙 적 공격 카운트다운(교대 공격 · 보스 단독 5턴 주기 & 선처치 공격 저지) + 스테이지 진행 비례 난이도 상승
  * - 웨이브 구성: 일반 스테이지(1→1→2마리) · 보스 스테이지(2→3→보스 단독 1마리)
- * - 동료 20인 체계 & 구간별 동행 확장(칠리~민트 1명 · 후르츠~시나몬 2명 · 소다~증기 3명 · 고스트~ 4명 · 영입 축하 팝업 즉시 편성)
+ * - 동료 20인 체계 & 진행도 연동 동행 슬롯 해금(영입 축하 팝업 및 동행 확장 축하 팝업 지원)
  * - RisuAI 채팅 답장 완료 시 🎟️ 부스터 이용권(💣 폭탄 · 🚀 폭죽 · 🌈 무지개) 중 랜덤 1장 지급, 스테이지 시작 전 자유 선택 사용!
  * - 동적 4색 보드(동행 동료 속성 최우선 → 적 약점 우선 → 기타 랜덤) + 연타 가능한 쾌속 구체/입력 버퍼링!
  * - 15개 랜드 × 3~5스테이지 × 3웨이브 · 총 56종 몬스터(일반 43 · 보스 13)!
@@ -431,12 +431,8 @@
     return STAGES.find((st) => st.id === stageId) || STAGES[0];
   }
 
-  // v0.29.0: 구간별 동료 최대 동행 인원
-  // - 칠리 사막 ~ 민트 해변(0~3): 1명
-  // - 후르츠 아일랜드 ~ 시나몬 광산(4~8): 2명
-  // - 소다 해협 ~ 증기의 숲(9~12): 3명
-  // - 고스트 포레스트 ~ 버번 협곡(13~14): 4명
-  function getStageCompanionLimit(stageOrId) {
+  // 내부 난이도(HP) 보정용 스테이지 구간 티어 (동료 슬롯 해금 시점에 맞춘 점진적 HP 보정)
+  function getStageDifficultySlotTier(stageOrId) {
     const id = typeof stageOrId === 'string' ? stageOrId : stageOrId?.id;
     const landIdx = STAGES.findIndex((st) => st.id === id);
     if (landIdx < 0 || landIdx <= 3) return 1;
@@ -451,6 +447,25 @@
     if (!Array.isArray(st.reqStages) || st.reqStages.length === 0) return true;
     const cleared = new Set(Array.isArray(data?.clearedStages) ? data.clearedStages : []);
     return st.reqStages.every((reqId) => cleared.has(reqId));
+  }
+
+  // v0.29.1: 진행도 연동 영구 동행 인원 해금
+  // - 기본: 1명
+  // - 후르츠 아일랜드 해금 시: 2명 영구 해금
+  // - 소다 해협 해금 시: 3명 영구 해금
+  // - 고스트 포레스트 해금 시: 4명 영구 해금
+  function getUnlockedCompanionSlots(data) {
+    if (isStageUnlocked('ghost_forest', data)) return 4;
+    if (isStageUnlocked('soda_strait', data)) return 3;
+    if (isStageUnlocked('fruit_island', data)) return 2;
+    return 1;
+  }
+
+  function getCompanionSlotUnlockStage(slotCount) {
+    if (slotCount >= 4) return getStageById('ghost_forest');
+    if (slotCount === 3) return getStageById('soda_strait');
+    if (slotCount === 2) return getStageById('fruit_island');
+    return null;
   }
 
   function getUnlockedStages(data) {
@@ -518,6 +533,7 @@
       seenGimmicks: [],
       basicTutorialSeen: false,
       welcomeTicketGranted: false,
+      seenCompanionSlotMax: 1,
       activeRun: null,
     };
   }
@@ -610,7 +626,9 @@
       if (!validStageIds.has(merged.lastStageId)) merged.lastStageId = 'chili_desert';
       merged.lastSubStage = Math.max(1, Math.min(getLandSubStageCount(merged.lastStageId), Math.floor(Number(merged.lastSubStage) || 1)));
       const autoRecruited = autoRecruitUnlockedCompanions(merged);
-      const initSlotCap = getStageCompanionLimit(merged.lastStageId);
+      const initSlotCap = getUnlockedCompanionSlots(merged);
+      merged.seenCompanionSlotMax = Math.max(1, Math.min(MAX_EQUIPPED_SKILLS, Math.floor(Number(merged.seenCompanionSlotMax) || 1)));
+      merged.equippedSkills = merged.equippedSkills.slice(0, initSlotCap);
       for (const sk of autoRecruited) {
         if (merged.equippedSkills.length < initSlotCap && !merged.equippedSkills.includes(sk.id)) {
           merged.equippedSkills.push(sk.id);
@@ -1701,7 +1719,7 @@
     const landSubCount = getLandSubStageCount(stage);
     const sub = Math.max(1, Math.min(landSubCount, Math.floor(Number(subStage) || 1)));
     const wIdx = Math.max(0, Math.min(STAGE_WAVE_COUNT - 1, Math.floor(Number(waveInStage) || 1) - 1));
-    const slotLimit = getStageCompanionLimit(stage);
+    const slotLimit = getStageDifficultySlotTier(stage);
     const slotHpMult = STAGE_DIFF_CFG.companionSlotHpMult[slotLimit] || 1.0;
     const landFactor = (1 + landIdx * STAGE_DIFF_CFG.landHpStep + Math.max(0, landIdx - 3) * STAGE_DIFF_CFG.lateLandHpAccel) * slotHpMult;
     const subFactor = 1 + (sub - 1) * STAGE_DIFF_CFG.subHpStep;
@@ -2917,7 +2935,7 @@
     }
 
     getMaxCompanionSlots() {
-      return getStageCompanionLimit(this.currentStage || this.currentStageId || this.saveData?.lastStageId);
+      return getUnlockedCompanionSlots(this.saveData);
     }
 
     getEquippedSkills() {
@@ -5854,6 +5872,7 @@
         if (!Array.isArray(this.saveData.clearedStages)) this.saveData.clearedStages = [];
         const prevShopSet = getUnlockedShopSkillSet(this.saveData);
         const prevOpenStages = new Set(getUnlockedStages(this.saveData).map((x) => x.id));
+        const prevCompanionSlots = getUnlockedCompanionSlots(this.saveData);
 
         if (clearedGw > (this.saveData.stageBestWaves[st.id] || 0)) {
           this.saveData.stageBestWaves[st.id] = clearedGw;
@@ -5885,6 +5904,18 @@
           const autoRecruitedEntries = autoRecruitedSkills.map((sk) => ({ skill: sk }));
           const newlyOpenedStages = getUnlockedStages(this.saveData).filter((x) => !prevOpenStages.has(x.id));
           const newlyUnlockedSkills = getNewlyUnlockedSkillsFromSet(prevShopSet, this.saveData);
+          const nextCompanionSlots = getUnlockedCompanionSlots(this.saveData);
+          const prevSeenSlots = Math.max(1, Math.floor(Number(this.saveData.seenCompanionSlotMax) || 1));
+          let companionSlotUnlock = null;
+          if (nextCompanionSlots > prevCompanionSlots || nextCompanionSlots > prevSeenSlots) {
+            const fromSlots = Math.min(prevCompanionSlots, prevSeenSlots, nextCompanionSlots - 1);
+            companionSlotUnlock = {
+              from: Math.max(1, fromSlots),
+              to: nextCompanionSlots,
+              stage: getCompanionSlotUnlockStage(nextCompanionSlots) || newlyOpenedStages[0] || null,
+            };
+            this.saveData.seenCompanionSlotMax = nextCompanionSlots;
+          }
 
           this.status = 'gameover';
           this._animStartMs = 0;
@@ -5928,6 +5959,7 @@
             newlyOpenedStages,
             newlyUnlockedSkills,
             autoRecruited: autoRecruitedEntries,
+            companionSlotUnlock,
             kills: this.kills,
             wave: STAGE_WAVE_COUNT,
             score: this.score,
@@ -8264,6 +8296,7 @@
     'mp-clear-modal',
     'mp-over-modal',
     'mp-recruit-modal',
+    'mp-slot-unlock-modal',
     'mp-unlock-modal',
     'mp-gimmick-modal',
     'mp-boss-warn-modal',
@@ -9362,6 +9395,33 @@
 
       /* Companion Recruitment Celebration Modal (v0.25.0 / SD portraits v0.26.0) */
       #mp-recruit-modal { z-index: 75; }
+      #mp-slot-unlock-modal { z-index: 80; }
+      .mp-slot-unlock-stage {
+        display: inline-flex; align-items: center; gap: 6px;
+        margin: 8px 0 4px; padding: 6px 14px; border-radius: 999px;
+        background: rgba(253, 224, 71, 0.16); border: 1.5px solid rgba(253, 224, 71, 0.55);
+        color: #fef08a; font-size: 12px; font-weight: 900;
+      }
+      .mp-slot-unlock-row {
+        display: flex; align-items: center; justify-content: center; gap: 10px;
+        margin: 10px 0 12px;
+      }
+      .mp-slot-unlock-num {
+        display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+        min-width: 72px; padding: 8px 12px; border-radius: 14px;
+        background: rgba(15, 23, 54, 0.72); border: 1.5px solid rgba(255, 255, 255, 0.22);
+        color: #cbd5e1; font-size: 16px; font-weight: 900;
+      }
+      .mp-slot-unlock-num.after {
+        background: linear-gradient(180deg, rgba(253, 224, 71, 0.34), rgba(245, 158, 11, 0.24));
+        border-color: #fde047; color: #fffbeb; font-size: 20px;
+        box-shadow: 0 0 18px rgba(253, 224, 71, 0.45);
+        animation: mpRecruitPulse 1.8s ease-in-out infinite;
+      }
+      .mp-slot-unlock-arrow {
+        font-size: 20px; font-weight: 900; color: #fde047;
+        text-shadow: 0 0 10px rgba(253, 224, 71, 0.65);
+      }
       .mp-recruit-card {
         position: relative; overflow: hidden; max-width: 348px !important;
         border: 2.5px solid #fde047 !important;
@@ -9996,9 +10056,9 @@
           <div class="mp-modal" id="mp-shop-modal">
             <div class="mp-card" style="max-width:396px;">
               <h3>🤝 동료 영입 & 강화</h3>
-              <p id="mp-shop-desc" style="margin-bottom:6px;font-size:11px;line-height:1.4;">칠리~민트 1명 · 후르츠~시나몬 2명 · 소다~증기 3명 · 고스트~ 4명 동행 가능! 영입한 동료는 코인으로 강화할 수 있습니다.</p>
+              <p id="mp-shop-desc" style="margin-bottom:8px;">동료는 1명까지 동행 가능하며 영입한 동료는 코인을 이용하여 강화할 수 있습니다.</p>
               <div class="mp-cur-strip" id="mp-shop-coins">🪙 보유 코인: 0 · 동행 중인 동료 없음</div>
-              <div class="mp-shop-party-bar" id="mp-shop-party-bar"></div>
+              <div class="mp-shop-party-bar" id="mp-shop-party-bar" style="display:none;"></div>
               <div class="mp-shop-list" id="mp-shop-list"></div>
               <div class="mp-modal-actions">
                 <button class="mp-btn mp-btn-gold" id="mp-shop-close">닫기</button>
@@ -10078,6 +10138,28 @@
             </div>
           </div>
 
+          <!-- Companion Slot Expansion Celebration Modal (v0.29.1) -->
+          <div class="mp-modal" id="mp-slot-unlock-modal">
+            <div class="mp-card mp-recruit-card">
+              <div class="mp-recruit-sunburst"></div>
+              <div class="mp-recruit-body">
+                <div class="mp-recruit-ribbon">🎉 COMPANION SLOT EXPANDED! 🎉</div>
+                <div class="mp-slot-unlock-stage" id="mp-slot-unlock-stage">🍇 후르츠 아일랜드 해금!</div>
+                <div class="mp-slot-unlock-row">
+                  <div class="mp-slot-unlock-num" id="mp-slot-unlock-from">🤝 1명</div>
+                  <div class="mp-slot-unlock-arrow">➜</div>
+                  <div class="mp-slot-unlock-num after" id="mp-slot-unlock-to">🤝 2명</div>
+                </div>
+                <div class="mp-recruit-name" id="mp-slot-unlock-title" style="font-size:19px;">동료 동행 인원 확장!</div>
+                <div class="mp-recruit-desc" id="mp-slot-unlock-desc">이제부터 최대 2명의 동료와 함께 동행할 수 있습니다!</div>
+                <div class="mp-modal-actions" style="margin-top:8px;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                  <button class="mp-btn mp-btn-gold" id="mp-slot-unlock-shop" style="padding:9px 10px;font-size:12.5px;">🤝 지금 편성하기</button>
+                  <button class="mp-btn" id="mp-slot-unlock-close" style="padding:9px 10px;font-size:12.5px;">확인</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- Basic Game Tutorial Popup Modal -->
           <div class="mp-modal" id="mp-basic-tut-modal">
             <div class="mp-card" style="max-width:372px;max-height:86%;overflow-y:auto;">
@@ -10089,7 +10171,7 @@
               <div class="mp-tut-box">
                 <div class="mp-tut-row"><strong>❤️ 3하트 체력 &amp; 교대 공격:</strong> 체력은 <b>피격 가능 횟수(3회)</b>로 하트 안에 표시되며 1회 피격마다 <b>1씩 감소</b>합니다! 몬스터들은 중앙 배너 순서대로 <b>5~6턴(후반 4~5턴)마다 교대 공격</b>(보스 단독전은 <b>5턴 주기 · 최대 15턴</b>)하며, 0턴 전 처치 시 <b>공격을 저지</b>할 수 있어요!</div>
                 <div class="mp-tut-row"><strong>💬 답장 알림 &amp; 부스터 이용권:</strong> 리수에서 AI 답장이 도착하면 상단 알림 배지가 반짝이며, <b>💣 폭탄 · 🚀 폭죽 · 🌈 무지개 이용권 중 랜덤 1장</b>이 지급됩니다! 스테이지 시작 전(또는 첫 터치 전) 원하는 이용권을 선택해 바로 배치하세요!</div>
-                <div class="mp-tut-row"><strong>🤝 구간별 동료 동행(1~4명) &amp; 동적 4색 보드:</strong> <b>칠리~민트 1명 · 후르츠~시나몬 2명 · 소다~증기 3명 · 고스트~ 4명</b>까지 동행할 수 있으며, 보드가 <b>동행 동료 속성 → 적 약점 → 기타</b> 순의 <b>4색</b>으로 자동 구성됩니다!</div>
+                <div class="mp-tut-row"><strong>🤝 동료 동행 &amp; 동적 4색 보드:</strong> <b>동료 영입 &amp; 강화</b>에서 원하는 동료와 동행할 수 있으며, 보드가 <b>동행 동료 속성 → 적 약점 → 기타</b> 순의 <b>4색</b>으로 자동 구성됩니다!</div>
                 <div class="mp-tut-row"><strong>🧩 연타 퍼즐 &amp; 특수 아이템:</strong> 같은 색 블록 <b>2개 이상</b>을 연타해 터트리세요! <b>5개(폭죽) · 7개(폭탄) · 9개(무지개)</b> 이상 묶으면 아이템이 생성되며 웨이브가 넘어가도 유지됩니다!</div>
                 <div class="mp-tut-row"><strong>👑 보스 약점 &amp; 기믹 마크:</strong> 보스는 <b>약점 속성 피해를 1배로 받고 그 외 피해는 1/3</b>만 받습니다! 기믹 특효 보스(🧨·⛲·🍯·🎋)는 <b>기믹 공격 1배 · 약점 일반 공격 1/3(비약점 면역)</b>이 적용되며, 보스의 <b>공격 턴 옆 마크</b>가 약점·기믹의 힌트입니다. 초반 4개 랜드는 <b>3스테이지(3S 보스)</b>, 이후 랜드는 <b>5스테이지(5S 보스)</b>로 구성돼요!</div>
                 <div class="mp-tut-row"><strong>⚡ 동료 스킬 블록 &amp; 코인 강화:</strong> 게이지가 가득 차면 보드 위에 <b>동료 스킬 블록</b>이 등장하며 <b>턴 소모 없이 고유 스킬을 외치며 발동</b>됩니다. 1~4랜드 1스테이지 클리어 시 초반 동료가 자동 영입되며, 이후 코인으로 새 동료 영입·강화를 할 수 있어요!</div>
@@ -10259,6 +10341,7 @@
                   <button class="mp-btn mp-dbg-btn mp-btn-gold" id="mp-dbg-boss-guide">👑 보스 가이드</button>
                   <button class="mp-btn mp-dbg-btn" id="mp-dbg-pop-tut">📄 규칙 요약</button>
                   <button class="mp-btn mp-dbg-btn mp-btn-gold" id="mp-dbg-pop-recruit">🎉 동료 영입</button>
+                  <button class="mp-btn mp-dbg-btn mp-btn-gold" id="mp-dbg-pop-slot">🤝 동행 확장</button>
                   <button class="mp-btn mp-dbg-btn" id="mp-dbg-pop-unlock">동료 해금</button>
                   <button class="mp-btn mp-dbg-btn" id="mp-dbg-pop-clear">완주(+400)</button>
                   <button class="mp-btn mp-dbg-btn" id="mp-dbg-pop-over">탐험 실패</button>
@@ -10561,6 +10644,14 @@
       dbgRecruitPreviewIdx += 1;
       const sample = HERO_SKILLS[sampleId] || Object.values(HERO_SKILLS)[0];
       if (sample) showCompanionRecruitModal([{ skill: sample, isPreview: true }]);
+    });
+    let dbgSlotPreviewIdx = 0;
+    document.getElementById('mp-dbg-pop-slot')?.addEventListener('click', () => {
+      closeDebugModal();
+      const tiers = [2, 3, 4];
+      const to = tiers[dbgSlotPreviewIdx % tiers.length];
+      dbgSlotPreviewIdx += 1;
+      showCompanionSlotUnlockModal({ from: to - 1, to, stage: getCompanionSlotUnlockStage(to), isPreview: true });
     });
     document.getElementById('mp-dbg-pop-unlock')?.addEventListener('click', () => {
       closeDebugModal();
@@ -10967,6 +11058,18 @@
     });
     document.getElementById('mp-recruit-wait')?.addEventListener('click', async () => {
       await handleRecruitModalChoice(false);
+    });
+    document.getElementById('mp-slot-unlock-shop')?.addEventListener('click', () => {
+      document.getElementById('mp-slot-unlock-modal')?.classList.remove('show');
+      const clearOpen = document.getElementById('mp-clear-modal')?.classList.contains('show');
+      if (clearOpen) document.getElementById('mp-clear-modal')?.classList.remove('show');
+      openShop(clearOpen ? 'mp-clear-modal' : null);
+    });
+    document.getElementById('mp-slot-unlock-close')?.addEventListener('click', () => {
+      document.getElementById('mp-slot-unlock-modal')?.classList.remove('show');
+      if (sound && typeof sound.playPop === 'function') sound.playPop(1, 2, false);
+      if (scheduleFitFn) scheduleFitFn();
+      flushPendingGimmickTutorial();
     });
     const openBasicTutorial = () => {
       const m = document.getElementById('mp-basic-tut-modal');
@@ -11453,7 +11556,7 @@
     for (const id of [
       'mp-stage-modal', 'mp-clear-modal', 'mp-boss-warn-modal', 'mp-codex-modal',
       'mp-shop-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal',
-      'mp-gimmick-modal', 'mp-basic-tut-modal', 'mp-recruit-modal', 'mp-debug-modal',
+      'mp-gimmick-modal', 'mp-basic-tut-modal', 'mp-recruit-modal', 'mp-slot-unlock-modal', 'mp-debug-modal',
     ]) {
       document.getElementById(id)?.classList.remove('show');
     }
@@ -11686,7 +11789,7 @@
       bossCoachState = null;
       renderCoachBar();
     }
-    for (const id of ['mp-stage-modal', 'mp-clear-modal', 'mp-boss-warn-modal', 'mp-codex-modal', 'mp-shop-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal', 'mp-recruit-modal', 'mp-gimmick-modal', 'mp-basic-tut-modal']) {
+    for (const id of ['mp-stage-modal', 'mp-clear-modal', 'mp-boss-warn-modal', 'mp-codex-modal', 'mp-shop-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal', 'mp-recruit-modal', 'mp-slot-unlock-modal', 'mp-gimmick-modal', 'mp-basic-tut-modal']) {
       const m = document.getElementById(id);
       if (m) m.classList.remove('show');
     }
@@ -11757,7 +11860,6 @@
           : subCleared > 0
             ? `<span class="mp-stage-pill">${subCleared}/${subCount} 클리어</span>`
             : '<span class="mp-stage-pill">NEW</span>';
-      const slotLim = getStageCompanionLimit(st);
       const gmLine = gm ? `${gm.icon} 기믹: ${gm.name}` : '기믹 없음 (입문)';
       const subBtnsHtml = isExpanded ? `
         <div class="mp-substage-row" style="--mp-sub-cols:${subCount};">
@@ -11777,7 +11879,7 @@
           <div class="mp-stage-thumb">${thumbSrc ? `<img src="${thumbSrc}" alt="${bossBase.name}" draggable="false" />` : `<div style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:#e0f2fe;background:rgba(15,23,42,0.45);border-radius:8px;line-height:1.1;"><span>${st.icon}</span><span style="font-size:8px;margin-top:2px;">${bossBase.name}</span></div>`}</div>
           <div class="mp-stage-info">
             <div class="mp-stage-name">${st.icon} ${st.name} ${statusBadge}</div>
-            <div class="mp-stage-sub">${gmLine} · 🤝 동행 ${slotLim}명 · 보스: ${bossBase.name} (${subCount}S)</div>
+            <div class="mp-stage-sub">${gmLine} · 보스: ${bossBase.name} (${subCount}S)</div>
           </div>
           <div class="mp-stage-go">${isExpanded ? '닫기 ▲' : '선택 ▼'}</div>
         </button>${subBtnsHtml}`;
@@ -11831,10 +11933,11 @@
     if (pendingGimmickTutorials.length === 0) return;
     if (coachStep > 0) return;
     const unlockOpen = document.getElementById('mp-unlock-modal')?.classList.contains('show');
+    const slotUnlockOpen = document.getElementById('mp-slot-unlock-modal')?.classList.contains('show');
     const shopOpen = document.getElementById('mp-shop-modal')?.classList.contains('show');
     const gimOpen = document.getElementById('mp-gimmick-modal')?.classList.contains('show');
     const basicOpen = document.getElementById('mp-basic-tut-modal')?.classList.contains('show');
-    if (unlockOpen || shopOpen || gimOpen || basicOpen) return;
+    if (unlockOpen || slotUnlockOpen || shopOpen || gimOpen || basicOpen) return;
     const next = pendingGimmickTutorials.shift();
     if (next) showGimmickTutorialModal(next);
   }
@@ -12346,7 +12449,7 @@
   }
 
   function getCurrentCompanionLimit() {
-    return getStageCompanionLimit(game ? game.currentStage : saveData?.lastStageId);
+    return getUnlockedCompanionSlots(saveData);
   }
 
   function getActivePartyIds() {
@@ -12362,14 +12465,9 @@
     const cap = getCurrentCompanionLimit();
     const curActive = getActivePartyIds();
     if (curActive.includes(sid)) return false;
-    const nextActive = curActive.length < cap
+    const nextEq = curActive.length < cap
       ? [...curActive, sid]
       : [...curActive.slice(0, Math.max(0, cap - 1)), sid];
-    const savedAll = Array.isArray(saveData.equippedSkills) ? saveData.equippedSkills : [];
-    const overflow = nextActive.length >= cap
-      ? savedAll.slice(cap).filter((id) => Boolean(HERO_SKILLS[id]) && !nextActive.includes(id))
-      : [];
-    const nextEq = [...nextActive, ...overflow].slice(0, MAX_EQUIPPED_SKILLS);
     saveData.equippedSkills = nextEq;
     saveData.selectedSkill = nextEq[0] || null;
     if (game) game.syncEquippedSkills(nextEq);
@@ -12386,6 +12484,34 @@
     if (game) game.syncEquippedSkills(nextActive);
     if (game && (game.status === 'playing' || game.status === 'animating')) saveData.activeRun = game.serializeRun();
     await saveGameData(saveData);
+  }
+
+  function showCompanionSlotUnlockModal(info) {
+    const modal = document.getElementById('mp-slot-unlock-modal');
+    if (!modal || !info || !info.to || info.to <= 1) return;
+    const fromSlots = Math.max(1, Math.floor(Number(info.from) || (info.to - 1)));
+    const toSlots = Math.max(2, Math.min(MAX_EQUIPPED_SKILLS, Math.floor(Number(info.to) || 2)));
+    const st = info.stage || getCompanionSlotUnlockStage(toSlots);
+    const stageEl = document.getElementById('mp-slot-unlock-stage');
+    const fromEl = document.getElementById('mp-slot-unlock-from');
+    const toEl = document.getElementById('mp-slot-unlock-to');
+    const titleEl = document.getElementById('mp-slot-unlock-title');
+    const descEl = document.getElementById('mp-slot-unlock-desc');
+    if (stageEl) {
+      stageEl.textContent = st ? `${st.icon} ${st.name} 해금 달성!` : '🎉 새로운 경지 돌파!';
+    }
+    if (fromEl) fromEl.textContent = `🤝 ${fromSlots}명`;
+    if (toEl) toEl.textContent = `🤝 ${toSlots}명`;
+    if (titleEl) titleEl.textContent = `동료 ${toSlots}명 동행 해금!`;
+    if (descEl) {
+      descEl.textContent = `이제부터 모든 스테이지에서 최대 ${toSlots}명의 동료와 함께 싸울 수 있습니다!`;
+    }
+    if (!info.isPreview && saveData && (saveData.seenCompanionSlotMax || 1) < toSlots) {
+      saveData.seenCompanionSlotMax = toSlots;
+      saveGameData(saveData);
+    }
+    if (sound && typeof sound.playRecruitFanfare === 'function') sound.playRecruitFanfare();
+    modal.classList.add('show');
   }
 
   const pendingRecruitQueue = [];
@@ -12436,9 +12562,9 @@
     if (statusEl) {
       statusEl.classList.remove('roster');
       if (curEqIds.length < cap) {
-        statusEl.textContent = curEqIds.length > 0
+        statusEl.textContent = cap > 1 && curEqIds.length > 0
           ? `🤝 빈 동행 슬롯(${curEqIds.length}/${cap}명)에 바로 합류할까요?`
-          : `🤝 새로운 동료가 합류했습니다! 바로 동행할까요? (최대 ${cap}명)`;
+          : '🤝 새로운 동료가 합류했습니다! 바로 동행할까요?';
       } else if (lastCompanion && lastCompanion.id !== sk.id) {
         statusEl.textContent = cap === 1
           ? `🤝 바로 동행할까요? (현재 동행: ${lastCompanion.icon} ${lastCompanion.name})`
@@ -12506,19 +12632,27 @@
 
   function renderShopModal() {
     const coins = saveData.coins || 0;
-    const curStage = game ? game.currentStage : getStageById(saveData.lastStageId);
-    const maxSlots = getStageCompanionLimit(curStage);
+    const maxSlots = getCurrentCompanionLimit();
     const eq = getActivePartyIds();
     const eqSkill = eq[0] ? HERO_SKILLS[eq[0]] : null;
 
     const descEl = document.getElementById('mp-shop-desc');
     if (descEl) {
-      descEl.innerHTML = `<b>${curStage.icon} ${curStage.name}</b> 최대 <b>${maxSlots}명</b> 동행 가능 · 영입한 동료는 코인으로 강화할 수 있습니다.<br/><span style="font-size:10px;opacity:0.86;">칠리~민트 1명 · 후르츠~시나몬 2명 · 소다~증기 3명 · 고스트~ 4명</span>`;
+      descEl.textContent = `동료는 ${maxSlots}명까지 동행 가능하며 영입한 동료는 코인을 이용하여 강화할 수 있습니다.`;
     }
 
     const coinsEl = document.getElementById('mp-shop-coins');
     if (coinsEl) {
-      coinsEl.textContent = `🪙 ${coins.toLocaleString()} 코인 · 동행 중 ${eq.length}/${maxSlots}명`;
+      if (maxSlots > 1) {
+        coinsEl.textContent = `🪙 ${coins.toLocaleString()} 코인 · 동행 중 ${eq.length}/${maxSlots}명`;
+      } else if (eqSkill) {
+        const eqLabel = eqSkill.skillName && eqSkill.skillName !== eqSkill.name
+          ? `${getSkillDisplayName(eqSkill, saveData)} · ${eqSkill.skillName}`
+          : getSkillDisplayName(eqSkill, saveData);
+        coinsEl.textContent = `🪙 ${coins.toLocaleString()} 코인 · 동행 중: ${eqSkill.icon} ${eqLabel}`;
+      } else {
+        coinsEl.textContent = `🪙 ${coins.toLocaleString()} 코인 · 동행 중인 동료 없음`;
+      }
     }
 
     const listEl = document.getElementById('mp-shop-list');
@@ -12533,10 +12667,12 @@
     const renderPartyBar = () => {
       const partyBarEl = document.getElementById('mp-shop-party-bar');
       if (!partyBarEl) return;
-      if (visibleSkills.length === 0) {
+      if (maxSlots <= 1 || visibleSkills.length === 0) {
+        partyBarEl.style.display = 'none';
         partyBarEl.innerHTML = '';
         return;
       }
+      partyBarEl.style.display = 'flex';
       const chips = [];
       for (let i = 0; i < maxSlots; i++) {
         const sid = eq[i];
@@ -12941,6 +13077,9 @@
     if (Array.isArray(info.autoRecruited) && info.autoRecruited.length > 0) {
       showCompanionRecruitModal(info.autoRecruited);
     }
+    if (info.companionSlotUnlock) {
+      showCompanionSlotUnlockModal(info.companionSlotUnlock);
+    }
   }
 
   function showGameOverModal(info) {
@@ -13141,6 +13280,16 @@
     flushPendingTicketNotices();
     if (!saveData.basicTutorialSeen && coachStep === 0) {
       startInteractiveTutorial();
+    } else {
+      const unlockedSlots = getUnlockedCompanionSlots(saveData);
+      const seenSlots = Math.max(1, Math.floor(Number(saveData.seenCompanionSlotMax) || 1));
+      if (unlockedSlots > seenSlots) {
+        showCompanionSlotUnlockModal({
+          from: seenSlots,
+          to: unlockedSlots,
+          stage: getCompanionSlotUnlockStage(unlockedSlots),
+        });
+      }
     }
 
     if (RisuAPI && typeof RisuAPI.showContainer === 'function') {
@@ -13257,7 +13406,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.29.0 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.29.1 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
