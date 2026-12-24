@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.27.2
+//@version 0.27.3
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.27.2
+//@display-name 퍼즐온리 블라스트 0.27.3
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.27.2)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.27.3)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -4333,10 +4333,25 @@
       }
     }
 
+    isCellBlockedByTutorial(r, c) {
+      if (!this.tutorialHighlight || !Array.isArray(this.tutorialHighlight.cells) || this.tutorialHighlight.cells.length === 0) {
+        return false;
+      }
+      return !this.tutorialHighlight.cells.some((p) => p.r === r && p.c === c);
+    }
+
     updateHover(pos) {
       this.hoverCell = pos;
       this.hoverGroup.clear();
-      if (!pos || this.status !== 'playing') return;
+      if (!pos || this.status !== 'playing') {
+        if (this.canvas) this.canvas.style.cursor = 'pointer';
+        return;
+      }
+      if (this.cb?.isBoardDimmed?.() || this.isCellBlockedByTutorial(pos.r, pos.c)) {
+        if (this.canvas) this.canvas.style.cursor = 'default';
+        return;
+      }
+      if (this.canvas) this.canvas.style.cursor = 'pointer';
       const cell = this.grid[pos.r]?.[pos.c];
       if (!cell) return;
       if (cell.booster === 'skill') {
@@ -4696,6 +4711,14 @@
     // -----------------------------------------------------------------------
 
     async handleTap(r, c) {
+      if (this.cb?.isBoardDimmed?.()) {
+        this.queuedTap = null;
+        return;
+      }
+      if (this.isCellBlockedByTutorial(r, c)) {
+        this.queuedTap = null;
+        return;
+      }
       if (this.status === 'animating') {
         if (this._animStartMs && (Date.now() - this._animStartMs) > 3500) {
           // Safety watchdog: recover immediately if a prior turn animation ever stalled
@@ -8166,6 +8189,21 @@
   let coachWelcomeTicket = null;
   let bossCoachState = null; // { kind: 'weakness' | 'gimmick', monster, spBoss }
   let activeSpecialBossCtx = null; // { bossInfo, monster } while #mp-boss-warn-modal is open
+  const MODAL_INPUT_GUARD_MS = 700; // 팝업 직후 연타 실수 넘김 방지 보호 시간(ms)
+  const GUARDED_MODAL_IDS = new Set([
+    'mp-clear-modal',
+    'mp-over-modal',
+    'mp-recruit-modal',
+    'mp-unlock-modal',
+    'mp-gimmick-modal',
+    'mp-boss-warn-modal',
+    'mp-basic-tut-modal',
+  ]);
+  const modalGuardUntil = new Map();
+  const modalGuardTimers = new Map();
+  let modalGuardObserver = null;
+  let coachGuardUntil = 0;
+  let coachGuardTimer = null;
 
   function injectStyles() {
     if (document.getElementById('mp-styles')) return;
@@ -9586,7 +9624,15 @@
         opacity: 0;
         transition: opacity 0.24s ease;
       }
-      .mp-coach-dim.show { opacity: 1; }
+      .mp-coach-dim.show { opacity: 1; pointer-events: auto; }
+      .mp-modal.mp-modal-guarding .mp-modal-actions .mp-btn,
+      .mp-modal.mp-modal-guarding .mp-ticket-btn,
+      .mp-coach-bar.mp-coach-guarding .mp-coach-actions .mp-btn {
+        pointer-events: none !important;
+        opacity: 0.52;
+        filter: grayscale(0.25);
+        transition: opacity 0.25s ease, filter 0.25s ease;
+      }
       .mp-coach-pins {
         position: absolute; inset: 0; z-index: 20;
         pointer-events: none; overflow: visible;
@@ -10186,6 +10232,10 @@
           }
         },
         onPlayerAction: handleTutorialPlayerAction,
+        isBoardDimmed: () => {
+          if (coachStep >= 2 || Boolean(bossCoachState)) return true;
+          return Boolean(document.querySelector('.mp-modal.show'));
+        },
         onDeadBoardTap: () => {
           if (game && game.status === 'gameover') {
             openStageSelectModalSafe();
@@ -10195,6 +10245,7 @@
       saveData,
       sound
     );
+    installModalInputGuards();
 
     // 모바일 대응: 컨테이너가 숨겨져 있거나 애니메이션 중이면 clientWidth가 0/극소값이 되어
     // 보드가 매우 작아지던 버그 수정 → 뷰포트 기반 폴백 + 최소 크기 보장 + 지연 재계산
@@ -10819,6 +10870,7 @@
       if (m) m.classList.add('show');
     };
     document.getElementById('mp-coach-next')?.addEventListener('click', () => {
+      if (Date.now() < coachGuardUntil) return;
       if (bossCoachState) {
         dismissBossSpotlightCoach();
         return;
@@ -10826,6 +10878,7 @@
       advanceInteractiveTutorial();
     });
     document.getElementById('mp-coach-skip')?.addEventListener('click', () => {
+      if (Date.now() < coachGuardUntil) return;
       if (bossCoachState) {
         dismissBossSpotlightCoach();
         return;
@@ -10983,6 +11036,91 @@
       hideStartScreen();
     }
     renderReplyBanner();
+  }
+
+  function armModalInputGuard(modalEl, ms = MODAL_INPUT_GUARD_MS) {
+    if (!modalEl || !modalEl.id) return;
+    const id = modalEl.id;
+    modalGuardUntil.set(id, Date.now() + ms);
+    if (!modalEl.classList.contains('mp-modal-guarding')) {
+      modalEl.classList.add('mp-modal-guarding');
+    }
+    if (game) game.queuedTap = null;
+    const prevTimer = modalGuardTimers.get(id);
+    if (prevTimer) clearTimeout(prevTimer);
+    modalGuardTimers.set(
+      id,
+      setTimeout(() => {
+        modalGuardTimers.delete(id);
+        if (modalEl.classList.contains('mp-modal-guarding')) {
+          modalEl.classList.remove('mp-modal-guarding');
+        }
+      }, ms)
+    );
+  }
+
+  function installModalInputGuards() {
+    if (modalGuardObserver) {
+      try { modalGuardObserver.disconnect(); } catch (_) {}
+      modalGuardObserver = null;
+    }
+    const prevShown = new Map();
+    const guardedEls = [];
+    for (const id of GUARDED_MODAL_IDS) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      prevShown.set(id, el.classList.contains('show'));
+      guardedEls.push(el);
+      if (!el.dataset.mpGuardBound) {
+        el.dataset.mpGuardBound = '1';
+        const blockIfGuarded = (e) => {
+          const until = modalGuardUntil.get(id) || 0;
+          if (Date.now() < until) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            e.stopPropagation();
+          }
+        };
+        el.addEventListener('click', blockIfGuarded, true);
+        el.addEventListener('pointerdown', blockIfGuarded, true);
+        el.addEventListener('touchstart', blockIfGuarded, { capture: true, passive: false });
+      }
+    }
+    if (typeof MutationObserver !== 'undefined' && guardedEls.length > 0) {
+      modalGuardObserver = new MutationObserver((mutations) => {
+        for (const mut of mutations) {
+          const el = mut.target;
+          if (!el || !el.id || !GUARDED_MODAL_IDS.has(el.id)) continue;
+          const isNowShown = el.classList.contains('show');
+          const wasShown = Boolean(prevShown.get(el.id));
+          if (isNowShown === wasShown) continue;
+          prevShown.set(el.id, isNowShown);
+          if (isNowShown) {
+            armModalInputGuard(el, MODAL_INPUT_GUARD_MS);
+          } else {
+            if (el.classList.contains('mp-modal-guarding')) {
+              el.classList.remove('mp-modal-guarding');
+            }
+            modalGuardUntil.delete(el.id);
+          }
+        }
+      });
+      for (const el of guardedEls) {
+        modalGuardObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
+      }
+    }
+  }
+
+  function armCoachBarGuard(ms = MODAL_INPUT_GUARD_MS) {
+    coachGuardUntil = Date.now() + ms;
+    if (game) game.queuedTap = null;
+    const bar = document.getElementById('mp-coach-bar');
+    if (bar) bar.classList.add('mp-coach-guarding');
+    if (coachGuardTimer) clearTimeout(coachGuardTimer);
+    coachGuardTimer = setTimeout(() => {
+      coachGuardTimer = null;
+      document.getElementById('mp-coach-bar')?.classList.remove('mp-coach-guarding');
+    }, ms);
   }
 
   let activeCoachPinSpecs = [];
@@ -11193,6 +11331,7 @@
     bossCoachState = { kind: kind === 'gimmick' ? 'gimmick' : 'weakness', monster, spBoss };
     renderHud();
     renderCoachBar();
+    armCoachBarGuard(MODAL_INPUT_GUARD_MS);
     if (scheduleFitFn) scheduleFitFn();
   }
 
@@ -11231,6 +11370,7 @@
     if (coachStep === 1) {
       coachStep = 2;
       renderCoachBar();
+      armCoachBarGuard(450);
     } else if (coachStep === 2) {
       coachStep = 3;
       if (saveData && !saveData.welcomeTicketGranted) {
@@ -11246,6 +11386,7 @@
         }
       }
       renderCoachBar();
+      armCoachBarGuard(450);
     } else if (coachStep >= 3) {
       finishInteractiveTutorial();
     }
@@ -11265,13 +11406,15 @@
   function handleTutorialPlayerAction(action) {
     if (!action) return;
     if (bossCoachState && (action.type === 'tap' || action.type === 'target')) {
+      if (Date.now() < coachGuardUntil) return;
       dismissBossSpotlightCoach();
       return;
     }
     if (coachStep <= 0) return;
     if (coachStep === 1 && action.type === 'tap') {
       advanceInteractiveTutorial();
-    } else if (coachStep === 2 && (action.type === 'tap' || action.type === 'target')) {
+    } else if (coachStep === 2 && action.type === 'target') {
+      if (Date.now() < coachGuardUntil) return;
       advanceInteractiveTutorial();
     }
   }
@@ -12892,6 +13035,10 @@
             if (window.visualViewport) window.visualViewport.removeEventListener('resize', scheduleFitFn);
           }
           if (resizeObs) { try { resizeObs.disconnect(); } catch (_) {} resizeObs = null; }
+          if (modalGuardObserver) { try { modalGuardObserver.disconnect(); } catch (_) {} modalGuardObserver = null; }
+          for (const t of modalGuardTimers.values()) clearTimeout(t);
+          modalGuardTimers.clear();
+          if (coachGuardTimer) { clearTimeout(coachGuardTimer); coachGuardTimer = null; }
           if (onKeyDownFn) window.removeEventListener('keydown', onKeyDownFn);
           if (game) { game.destroy(); game = null; }
           if (sound) sound.close();
@@ -12901,7 +13048,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.27.2 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.27.3 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
