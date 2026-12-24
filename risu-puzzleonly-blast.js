@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.28.0
+//@version 0.28.1
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.28.0
+//@display-name 퍼즐온리 블라스트 0.28.1
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.28.0)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.28.1)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -1166,7 +1166,7 @@
       id: 'pirate_sword',
       name: '피오립',
       skillName: '파이럿 소드',
-      icon: '🦞',
+      icon: '🗡',
       color: '#7c3aed',
       reqColor: 4, // 어둠
       reqLabel: '🌙 어둠 블록 30개',
@@ -5288,7 +5288,7 @@
         this.sound.playSlash();
         this.sound.playArcane();
         this.triggerHitstop(0.105, 0.44, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '🦞 파이럿 소드!!', '#ddb8ff', 1.38);
+        this.spawnPopup(c + 0.5, r + 0.5, '🗡 파이럿 소드!!', '#ddb8ff', 1.38);
         for (const p of runHorizontalRows(25, '#a855f7', '#ddb8ff')) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
@@ -13060,7 +13060,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.28.0 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.28.1 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
