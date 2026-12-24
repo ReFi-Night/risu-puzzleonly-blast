@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.27.0
+//@version 0.27.1
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.27.0
+//@display-name 퍼즐온리 블라스트 0.27.1
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.27.0)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.27.1)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -58,14 +58,14 @@
   // =========================================================================
 
   // =========================================================================
-  // 15 Lands: Starter 4 Lands × 3 Sub-Stages + Remaining 11 Lands × 4 Sub-Stages (56 Stages Total)
+  // 15 Lands: Starter 4 Lands × 3 Sub-Stages + Remaining 11 Lands × 5 Sub-Stages (67 Stages Total)
   // =========================================================================
 
   const STAGE_WAVE_COUNT = 3;
   const STARTER_STAGE_IDS = ['chili_desert', 'lemon_cave', 'pistachio_forest', 'mint_beach'];
   const STARTER_SUBSTAGE_COUNT = 3; // 칠리 사막·레몬 동굴·피스타치오 숲·민트 해변: 3스테이지(3S 보스)
-  const NORMAL_SUBSTAGE_COUNT = 4;  // 나머지 11랜드: 4스테이지(4S 보스)
-  const LAND_SUBSTAGE_COUNT = NORMAL_SUBSTAGE_COUNT; // 기본 상한(4)
+  const NORMAL_SUBSTAGE_COUNT = 5;  // 나머지 11랜드(후르츠 아일랜드~): 5스테이지(5S 보스)
+  const LAND_SUBSTAGE_COUNT = NORMAL_SUBSTAGE_COUNT; // 기본 상한(5)
 
   function getLandSubStageCount(stageOrId) {
     const id = typeof stageOrId === 'string' ? stageOrId : stageOrId?.id;
@@ -109,11 +109,11 @@
   }
 
   function calcStageFirstClearBonus(tier, subStage = NORMAL_SUBSTAGE_COUNT, stageOrId = null) {
-    // 후르츠 아일랜드(tier >= 1)부터 일반 1~3스테이지 각 200코인, 4스테이지(보스) 400코인 (랜드 완주 합계 1,000코인 유지!)
+    // 후르츠 아일랜드(tier >= 1)부터 일반 1~4스테이지 각 150코인, 5스테이지(보스) 400코인 (랜드 완주 합계 1,000코인 유지!)
     if ((Number(tier) || 0) < 1) return 0;
     const maxSub = stageOrId ? getLandSubStageCount(stageOrId) : NORMAL_SUBSTAGE_COUNT;
     const s = Math.max(1, Math.min(maxSub, Math.floor(Number(subStage) || 1)));
-    return s >= maxSub ? 400 : 200;
+    return s >= maxSub ? 400 : 150;
   }
 
   function getSubStageClearedCount(data, stageId) {
@@ -1693,11 +1693,11 @@
     const maxHp = rawMaxHp * STAT_SCALE;
 
     // 랜드 진행에 따른 점진적 공격 템포 가속:
-    // 1~4랜드 5~6턴 → 5~9랜드 5턴 중심(5~6턴) → 10~15랜드 4~5턴 (보스 단독은 전 구간 3턴 고속 압박!)
+    // 1~4랜드 5~6턴 → 5~9랜드 5턴 중심(5~6턴) → 10~15랜드 4~5턴 (보스 단독은 5턴 주기 · 3하트 최대 15턴!)
     const baseTurns = base.atkTurns || 5;
     let atkTurns;
     if (isBoss) {
-      atkTurns = 3;
+      atkTurns = 5;
     } else if (landIdx >= 9) {
       atkTurns = countInWave >= 2
         ? (((baseTurns + slotIndex + sub) % 2 === 0) ? 5 : 4)
@@ -2072,7 +2072,7 @@
       isHelpful: true,
       accent: '#f59e0b',
       summary: '주변 블록이 터지면 무작위 3곳에 달콤한 꿀을 뿌려 공격력을 강화해 주는 고정 도우미!',
-      spawnRule: '꿀떡 숲 매 웨이브 시작 시 2개(4스테이지 보스전 자이언트 베어는 3개) 임시 생성(⏳)',
+      spawnRule: '꿀떡 숲 매 웨이브 시작 시 2개(5스테이지 보스전 자이언트 베어는 3개) 임시 생성(⏳)',
       effectRule: '꿀통 인접 블록 파괴 시 무작위 블록 3곳에 꿀이 발리며(공격력 +2), 보스 자이언트 베어는 약점 일반 공격에는 1/3 피해(비약점은 면역), 꿀 블록이 포함된 턴의 공격에는 100% 피해를 입습니다.',
       tip: '파괴되지 않는 고정 도우미입니다. 주변 블록이나 스킬로 꿀통을 자극해 꿀을 도포한 뒤 꿀 블록을 포함해 공격하세요!',
     },
@@ -9414,7 +9414,7 @@
 .mp-stage-card.expanded { border-color: #fde047; border-bottom-left-radius: 4px; border-bottom-right-radius: 4px; }
 .mp-substage-row {
   display: grid;
-  grid-template-columns: repeat(var(--mp-sub-cols, 4), minmax(0, 1fr));
+  grid-template-columns: repeat(var(--mp-sub-cols, 5), minmax(0, 1fr));
   gap: 5px;
   padding: 7px 6px 8px;
   margin: -3px 0 6px;
@@ -9921,11 +9921,11 @@
               <h3>퍼즐온리 블라스트 가이드</h3>
               <p style="font-size:11.5px;color:#fff6b3;font-weight:800;margin-bottom:6px;">리수 답장을 기다리는 틈새 시간에 톡톡 즐기는 4색 퍼즐 RPG!</p>
               <div class="mp-tut-box">
-                <div class="mp-tut-row"><strong>❤️ 3하트 체력 &amp; 교대 공격:</strong> 체력은 <b>피격 가능 횟수(3회)</b>로 하트 안에 표시되며 1회 피격마다 <b>1씩 감소</b>합니다! 몬스터들은 중앙 배너 순서대로 <b>5~6턴(후반 4~5턴)마다 교대 공격</b>(보스 단독전은 <b>3턴 고속 공격</b>)하며, 0턴 전 처치 시 <b>공격을 저지</b>할 수 있어요!</div>
+                <div class="mp-tut-row"><strong>❤️ 3하트 체력 &amp; 교대 공격:</strong> 체력은 <b>피격 가능 횟수(3회)</b>로 하트 안에 표시되며 1회 피격마다 <b>1씩 감소</b>합니다! 몬스터들은 중앙 배너 순서대로 <b>5~6턴(후반 4~5턴)마다 교대 공격</b>(보스 단독전은 <b>5턴 주기 · 최대 15턴</b>)하며, 0턴 전 처치 시 <b>공격을 저지</b>할 수 있어요!</div>
                 <div class="mp-tut-row"><strong>💬 답장 알림 &amp; 부스터 이용권:</strong> 리수에서 AI 답장이 도착하면 상단 알림 배지가 반짝이며, <b>💣 폭탄 · 🚀 폭죽 · 🌈 무지개 이용권 중 랜덤 1장</b>이 지급됩니다! 스테이지 시작 전(또는 첫 터치 전) 원하는 이용권을 선택해 바로 배치하세요!</div>
                 <div class="mp-tut-row"><strong>🤝 동료 1명 동행 &amp; 동적 4색 보드:</strong> <b>동료 영입 &amp; 강화</b>에서 원하는 <b>동료 1명</b>과 동행할 수 있으며, 보드가 <b>동행 동료 속성 → 적 약점 → 기타</b> 순의 <b>4색</b>으로 자동 구성됩니다!</div>
                 <div class="mp-tut-row"><strong>🧩 연타 퍼즐 &amp; 특수 아이템:</strong> 같은 색 블록 <b>2개 이상</b>을 연타해 터트리세요! <b>5개(폭죽) · 7개(폭탄) · 9개(무지개)</b> 이상 묶으면 아이템이 생성되며 웨이브가 넘어가도 유지됩니다!</div>
-                <div class="mp-tut-row"><strong>👑 보스 약점 &amp; 기믹 마크:</strong> 보스는 <b>약점 속성 블록으로만 피해</b>를 입습니다! 기믹 특효 보스(🧨·⛲·🍯·🎋)는 <b>약점 일반 공격 1/3 피해(비약점 면역) · 기믹 공격 100% 피해</b>가 적용되며, 보스의 <b>공격 턴 옆 마크</b>가 약점·기믹의 힌트입니다. 초반 4개 랜드는 <b>3스테이지(3S 보스)</b>, 이후 랜드는 <b>4스테이지(4S 보스)</b>로 구성돼요!</div>
+                <div class="mp-tut-row"><strong>👑 보스 약점 &amp; 기믹 마크:</strong> 보스는 <b>약점 속성 블록으로만 피해</b>를 입습니다! 기믹 특효 보스(🧨·⛲·🍯·🎋)는 <b>약점 일반 공격 1/3 피해(비약점 면역) · 기믹 공격 100% 피해</b>가 적용되며, 보스의 <b>공격 턴 옆 마크</b>가 약점·기믹의 힌트입니다. 초반 4개 랜드는 <b>3스테이지(3S 보스)</b>, 이후 랜드는 <b>5스테이지(5S 보스)</b>로 구성돼요!</div>
                 <div class="mp-tut-row"><strong>⚡ 동료 스킬 블록 &amp; 코인 강화:</strong> 게이지가 가득 차면 보드 위에 <b>동료 스킬 블록</b>이 등장하며 <b>턴 소모 없이 고유 스킬을 외치며 발동</b>됩니다. 1~4랜드 1스테이지 클리어 시 초반 동료가 자동 영입되며, 이후 코인으로 새 동료 영입·강화를 할 수 있어요!</div>
               </div>
               <div class="mp-modal-actions" style="margin-top:10px;">
@@ -12470,7 +12470,7 @@
     if (titleEl) titleEl.textContent = bossInfo.title;
     if (sumEl) sumEl.textContent = bossInfo.summary;
     if (bodyEl) {
-      const hpLine = monster ? `<div class="mp-tut-row"><strong>❤️ 보스 정보:</strong> 체력 <b>${monster.maxHp}</b> · 빠른 공격 <b>${monster.atkTurns}턴</b> (피격 시 ❤️ -1 · 공격 턴 옆 <b>${bossInfo.shortBadge}</b> 마크 확인!)</div>` : '';
+      const hpLine = monster ? `<div class="mp-tut-row"><strong>❤️ 보스 정보:</strong> 체력 <b>${monster.maxHp}</b> · 공격 주기 <b>${monster.atkTurns}턴</b> (피격 시 ❤️ -1 · 공격 턴 옆 <b>${bossInfo.shortBadge}</b> 마크 확인!)</div>` : '';
       bodyEl.innerHTML = `
         ${hpLine}
         <div class="mp-tut-row"><strong>📍 기믹 생성:</strong> ${bossInfo.spawnRule}</div>
@@ -12878,7 +12878,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.27.0 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.27.1 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
