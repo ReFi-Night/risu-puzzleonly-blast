@@ -1,20 +1,20 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.29.3
+//@version 0.29.4
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.29.3
+//@display-name 퍼즐온리 블라스트 0.29.4
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.29.3)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.29.4)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
  * - 중앙 적 공격 카운트다운(교대 공격 · 보스 단독 5턴 주기 & 선처치 공격 저지) + 스테이지 진행 비례 난이도 상승
  * - 웨이브 구성: 일반 스테이지(1→1→2마리) · 보스 스테이지(2→3→보스 단독 1마리)
  * - 동료 20인 체계 & 진행도 연동 동행 슬롯 해금(영입 축하 팝업 및 동행 확장 축하 팝업 지원)
- * - RisuAI 채팅 답장 완료 시 🎟️ 부스터 이용권(💣 폭탄 · 🚀 폭죽 · 🌈 무지개) 중 랜덤 1장 지급, 스테이지 시작 전 자유 선택 사용!
+ * - RisuAI 채팅 메시지 입력 시 🎟️ 부스터 이용권(💣 폭탄 · 🚀 폭죽 · 🌈 무지개) 중 랜덤 1장 지급, 스테이지 진입 시 보드 오버레이에서 자유 선택 사용!
  * - 동적 4색 보드(동행 동료 속성 최우선 → 적 약점 우선 → 기타 랜덤) + 연타 가능한 쾌속 구체/입력 버퍼링!
  * - 15개 랜드 × 3~5스테이지 × 3웨이브 · 총 56종 몬스터(일반 43 · 보스 13)!
  * - 스테이지 공식 기믹 11종 + 3단계 라이브 튜토리얼 & 기믹 도감
@@ -1694,18 +1694,20 @@
 
   let nextMonsterId = 1;
 
-  // v0.29.0 15랜드 점진적 난이도 + 구간별 동료 동행(1/2/3/4명) 보정 공식 (공격력 10 고정 · ❤️ 3회 피격 · 15~20턴 마지노선)
+  // v0.29.4 15랜드 점진적 난이도 공식 (랜드 1~5 유지 · 랜드 6 이후 가파른 상승 완화)
   const STAGE_DIFF_CFG = {
     waveBaseHp: [29, 33, 38], // 1랜드 1S 기준 W1: 290, W2: 330, W3: 270×2 (총 1,160)
-    bossBaseHp: 52,           // 1랜드 보스 단독 520 → 구간별 동행 인원 보정 적용
-    landHpStep: 0.085,        // 랜드별 기본 성장폭
-    lateLandHpAccel: 0.025,   // 5랜드(20칸급 동료 해금) 이후 가속 성장
-    subHpStep: 0.075,         // 서브 스테이지(1~5)별 점진 상승 (1S 1.00× → 5S 1.30×)
+    bossBaseHp: 52,           // 1랜드 보스 단독 520 → 진행도에 따른 완만한 상승
+    landHpStep: 0.085,        // 1~5랜드 기본 성장폭
+    lateLandHpAccel: 0.025,   // 5랜드(후르츠 아일랜드) 보정
+    postLand5HpStep: 0.062,   // 6랜드(망자의 카타콤) 이후 완만한 랜드별 성장폭 (기존 0.110 → 0.062)
+    subHpStep: 0.075,         // 1~5랜드 서브 스테이지별 상승 (1S 1.00× → 5S 1.30×)
+    postLand5SubHpStep: 0.055,// 6랜드 이후 서브 스테이지별 상승 완화 (1S 1.00× → 5S 1.22×)
     companionSlotHpMult: {
-      1: 1.00, // 칠리 사막 ~ 민트 해변 (동행 1명)
-      2: 1.12, // 후르츠 아일랜드 ~ 시나몬 광산 (동행 2명: +12%)
-      3: 1.24, // 소다 해협 ~ 증기의 숲 (동행 3명: +24%)
-      4: 1.36, // 고스트 포레스트 ~ 버번 협곡 (동행 4명: +36%)
+      1: 1.00, // 칠리 사막 ~ 민트 해변
+      2: 1.12, // 후르츠 아일랜드 ~ 시나몬 광산
+      3: 1.18, // 소다 해협 ~ 증기의 숲 (기존 1.24 → 1.18)
+      4: 1.24, // 고스트 포레스트 ~ 버번 협곡 (기존 1.36 → 1.24)
     },
     nightmarePumpkinHpMult: 0.90,
     stoneEaterHpMult: 0.60,
@@ -1721,8 +1723,13 @@
     const wIdx = Math.max(0, Math.min(STAGE_WAVE_COUNT - 1, Math.floor(Number(waveInStage) || 1) - 1));
     const slotLimit = getStageDifficultySlotTier(stage);
     const slotHpMult = STAGE_DIFF_CFG.companionSlotHpMult[slotLimit] || 1.0;
-    const landFactor = (1 + landIdx * STAGE_DIFF_CFG.landHpStep + Math.max(0, landIdx - 3) * STAGE_DIFF_CFG.lateLandHpAccel) * slotHpMult;
-    const subFactor = 1 + (sub - 1) * STAGE_DIFF_CFG.subHpStep;
+    const land5Base = 1 + 4 * STAGE_DIFF_CFG.landHpStep + STAGE_DIFF_CFG.lateLandHpAccel;
+    const landGrowth = landIdx <= 4
+      ? 1 + landIdx * STAGE_DIFF_CFG.landHpStep + Math.max(0, landIdx - 3) * STAGE_DIFF_CFG.lateLandHpAccel
+      : land5Base + (landIdx - 4) * STAGE_DIFF_CFG.postLand5HpStep;
+    const landFactor = landGrowth * slotHpMult;
+    const activeSubStep = landIdx >= 5 ? STAGE_DIFF_CFG.postLand5SubHpStep : STAGE_DIFF_CFG.subHpStep;
+    const subFactor = 1 + (sub - 1) * activeSubStep;
     const countScale = countInWave >= 3 ? 0.56 : countInWave === 2 ? 0.72 : 1.0;
 
     const bossGimmickMult = !isBoss
@@ -8311,6 +8318,8 @@
   let replyLastTicket = null;
   let lastTicketAwardAt = 0;
   let lastAwardedSig = '';
+  let lastReplyArrivedAt = 0;
+  let lastReplyArrivedSig = '';
   let chatPollTimer = null;
   let chatBaseline = null;
   let inputScriptHandler = null;
@@ -9983,7 +9992,7 @@
           <div class="mp-header">
             <div style="min-width:0;">
               <div class="mp-title" id="mp-header-title">✨ 퍼즐온리 블라스트</div>
-              <div class="mp-sub" id="mp-char-pill">💬 채팅 대기 중 · 답장 완료 시 🎟️ 이용권 +1</div>
+              <div class="mp-sub" id="mp-char-pill">💬 채팅 대기 중 · 메시지 입력 시 🎟️ 이용권 +1</div>
             </div>
             <div class="mp-head-btns">
               <button class="mp-btn" id="mp-stage-quick-btn" title="스테이지 선택">🗺️</button>
@@ -10238,7 +10247,7 @@
               <p style="font-size:11.5px;color:#fff6b3;font-weight:800;margin-bottom:6px;">리수 답장을 기다리는 틈새 시간에 톡톡 즐기는 4색 퍼즐 RPG!</p>
               <div class="mp-tut-box">
                 <div class="mp-tut-row"><strong>❤️ 3하트 체력 &amp; 교대 공격:</strong> 체력은 <b>피격 가능 횟수(3회)</b>로 하트 안에 표시되며 1회 피격마다 <b>1씩 감소</b>합니다! 몬스터들은 중앙 배너 순서대로 <b>5~6턴(후반 4~5턴)마다 교대 공격</b>(보스 단독전은 <b>5턴 주기 · 최대 15턴</b>)하며, 0턴 전 처치 시 <b>공격을 저지</b>할 수 있어요!</div>
-                <div class="mp-tut-row"><strong>💬 답장 알림 &amp; 부스터 이용권:</strong> 리수에서 AI 답장이 도착하면 상단 알림 배지가 반짝이며, <b>💣 폭탄 · 🚀 폭죽 · 🌈 무지개 이용권 중 랜덤 1장</b>이 지급됩니다! 스테이지 시작 전(또는 첫 터치 전) 원하는 이용권을 선택해 바로 배치하세요!</div>
+                <div class="mp-tut-row"><strong>💬 답장 알림 &amp; 부스터 이용권:</strong> 리수 채팅에 메시지를 입력하면 <b>💣 폭탄 · 🚀 폭죽 · 🌈 무지개 이용권 중 랜덤 1장</b>이 지급되며, AI 답장이 도착하면 상단 알림 배지가 반짝여 알려줍니다! 스테이지 진입 시 보드 위에서 원하는 이용권을 골라 바로 배치하세요!</div>
                 <div class="mp-tut-row"><strong>🤝 동료 동행 &amp; 동적 4색 보드:</strong> <b>동료 영입 &amp; 강화</b>에서 원하는 동료와 동행할 수 있으며, 보드가 <b>동행 동료 속성 → 적 약점 → 기타</b> 순의 <b>4색</b>으로 자동 구성됩니다!</div>
                 <div class="mp-tut-row"><strong>🧩 연타 퍼즐 &amp; 특수 아이템:</strong> 같은 색 블록 <b>2개 이상</b>을 연타해 터트리세요! <b>5개(폭죽) · 7개(폭탄) · 9개(무지개)</b> 이상 묶으면 아이템이 생성되며 웨이브가 넘어가도 유지됩니다!</div>
                 <div class="mp-tut-row"><strong>👑 보스 약점 &amp; 기믹 마크:</strong> 보스는 <b>약점 속성 피해를 1배로 받고 그 외 피해는 1/3</b>만 받습니다! 기믹 특효 보스(🧨·⛲·🍯·🎋)는 <b>기믹 공격 1배 · 약점 일반 공격 1/3(비약점 면역)</b>이 적용되며, 보스의 <b>공격 턴 옆 마크</b>가 약점·기믹의 힌트입니다. 초반 4개 랜드는 <b>3스테이지(3S 보스)</b>, 이후 랜드는 <b>5스테이지(5S 보스)</b>로 구성돼요!</div>
@@ -10345,8 +10354,8 @@
               <div class="mp-dbg-sec">
                 <div class="mp-dbg-sec-title">💬 리수 채팅 · 부스터 이용권 테스트</div>
                 <div class="mp-dbg-row">
-                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-sim-gen">⏳ 답장 생성중</button>
-                  <button class="mp-btn mp-dbg-btn mp-btn-gold" id="mp-dbg-sim-reply">💬 답장 도착+이용권</button>
+                  <button class="mp-btn mp-dbg-btn mp-btn-gold" id="mp-dbg-sim-gen">⏳ 입력+이용권</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-sim-reply">💬 답장 도착</button>
                 </div>
                 <div class="mp-dbg-row">
                   <button class="mp-btn mp-dbg-btn" id="mp-dbg-add-tickets">🎟️ 이용권 각 +3</button>
@@ -10963,15 +10972,13 @@
         game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, `⬆️ 동행 동료 ${eq.length}명 MAX 강화!`, '#7dd3fc', 1.2);
       }
     });
-    document.getElementById('mp-dbg-sim-gen')?.addEventListener('click', () => {
+    document.getElementById('mp-dbg-sim-gen')?.addEventListener('click', async () => {
       closeDebugModal();
-      replyStatus = 'generating';
-      replyLastTicket = null;
-      renderReplyBanner();
+      await awardInputTicket(`debug-in:${Date.now()}`, true);
     });
     document.getElementById('mp-dbg-sim-reply')?.addEventListener('click', async () => {
       closeDebugModal();
-      await awardReplyTicket(`debug:${Date.now()}`, true, true);
+      await notifyReplyArrived(`debug-out:${Date.now()}`, true, true);
     });
     document.getElementById('mp-dbg-add-tickets')?.addEventListener('click', async () => {
       saveData.boosterTickets = normalizeBoosterTickets(saveData.boosterTickets);
@@ -11595,7 +11602,7 @@
         ? `<br/>🎁 <b>체험 선물 지급!</b> ${coachWelcomeTicket.icon} <b>${coachWelcomeTicket.shortName} 이용권 +1</b> (시작 전·첫 터치 전 자유 배치)`
         : ' (스테이지 시작 전·첫 터치 전 자유 배치)';
       if (msgEl) {
-        msgEl.innerHTML = `리수에서 AI 답장이 오면 상단 배지로 알려주고 <b>🎟️ 부스터 이용권</b>을 랜덤 지급해요!${welcomeTag}`;
+        msgEl.innerHTML = `리수 채팅에 메시지를 입력하면 <b>🎟️ 부스터 이용권</b>을 랜덤 지급하고, 답장이 오면 상단 배지로 알려줘요!${welcomeTag}`;
       }
       if (nextBtn) nextBtn.textContent = '완료 · 시작!';
       document.getElementById('mp-char-pill')?.classList.add('mp-coach-focus');
@@ -11753,7 +11760,7 @@
     el.innerHTML = `
       <div class="mp-ticket-head">
         <span>🎟️ 시작 전 부스터 이용권 (${total}장)</span>
-        <span class="mp-ticket-sub">답장 완료 시 랜덤 +1 · 클릭해 장착</span>
+        <span class="mp-ticket-sub">메시지 입력 시 랜덤 +1 · 클릭해 장착</span>
       </div>
       <div class="mp-ticket-row">
         ${BOOSTER_TICKET_TYPES.map((t) => {
@@ -11906,14 +11913,14 @@
     const wasShown = banner.classList.contains('show');
     banner.classList.remove('show', 'generating', 'arrived');
     if (replyStatus === 'arrived') {
-      const tkTag = replyLastTicket ? ` · 🎟️ ${replyLastTicket.icon} ${replyLastTicket.shortName} +1` : '';
-      textEl.textContent = `💬 ${who} 답장 도착!${tkTag}`;
+      textEl.textContent = `💬 ${who} 답장 도착!`;
       ctaEl.textContent = '채팅으로 →';
       banner.classList.add('show', 'arrived');
     } else if (replyStatus === 'generating' || replyStatus === 'streaming') {
+      const tkTag = replyLastTicket ? ` · 🎟️ ${replyLastTicket.icon} ${replyLastTicket.shortName} +1` : '';
       textEl.textContent = replyStatus === 'streaming'
-        ? `✍️ ${who} 답장 작성 중... (완료 시 🎟️ 이용권 +1)`
-        : `⏳ ${who} 답장 생성 대기 중...`;
+        ? `✍️ ${who} 답장 작성 중...${tkTag}`
+        : `⏳ ${who} 답장 생성 대기 중...${tkTag}`;
       ctaEl.textContent = '채팅 보기';
       banner.classList.add('show', 'generating');
     }
@@ -13283,7 +13290,7 @@
     }
   }
 
-  async function awardReplyTicket(sig = '', playChime = true, force = false) {
+  async function awardInputTicket(sig = '', force = false) {
     if (!saveData) return null;
     const now = Date.now();
     if (!force) {
@@ -13294,21 +13301,18 @@
     if (!picked) return null;
     lastTicketAwardAt = now;
     if (sig) lastAwardedSig = sig;
-    replyStatus = 'arrived';
+    replyStatus = 'generating';
     replyLastTicket = picked;
 
     if (isOpen) {
-      if (playChime && sound && typeof sound.playReplyArrived === 'function') {
-        sound.playReplyArrived();
-      }
       renderReplyBanner();
       renderAllTicketPickers();
       if (game && (game.status === 'playing' || game.status === 'animating')) {
         game.spawnPopup(
           GRID_SIZE / 2,
           1.35,
-          `💬 답장 도착! 🎟️ ${picked.icon} ${picked.shortName} +1`,
-          '#86efac',
+          `💬 메시지 입력! 🎟️ ${picked.icon} ${picked.shortName} +1`,
+          '#fde047',
           1.18
         );
       }
@@ -13323,6 +13327,34 @@
     return picked;
   }
 
+  async function notifyReplyArrived(sig = '', playChime = true, force = false) {
+    const now = Date.now();
+    if (!force) {
+      if (sig && sig === lastReplyArrivedSig) return false;
+      if (now - lastReplyArrivedAt < 2500) return false;
+    }
+    lastReplyArrivedAt = now;
+    if (sig) lastReplyArrivedSig = sig;
+    replyStatus = 'arrived';
+
+    if (isOpen) {
+      if (playChime && sound && typeof sound.playReplyArrived === 'function') {
+        sound.playReplyArrived();
+      }
+      renderReplyBanner();
+      if (game && (game.status === 'playing' || game.status === 'animating')) {
+        game.spawnPopup(
+          GRID_SIZE / 2,
+          1.35,
+          '💬 답장 도착!',
+          '#86efac',
+          1.18
+        );
+      }
+    }
+    return true;
+  }
+
   async function pollRisuChatStatus() {
     if (!isOpen || !RisuAPI) return;
     const snap = await getCurrentChatSnapshot();
@@ -13334,10 +13366,13 @@
       return;
     }
     if (snap.count > chatBaseline.count && snap.lastRole === 'user') {
-      replyStatus = 'generating';
-      replyLastTicket = null;
       chatBaseline = { ...snap, growing: false };
-      renderReplyBanner();
+      const sig = `in:${snap.key}:${snap.count}:${snap.lastLen}`;
+      const awarded = await awardInputTicket(sig, false);
+      if (!awarded) {
+        replyStatus = 'generating';
+        renderReplyBanner();
+      }
       return;
     }
     if (snap.lastRole === 'char') {
@@ -13356,8 +13391,8 @@
       }
       if (chatBaseline.growing) {
         chatBaseline.growing = false;
-        const sig = `${snap.key}:${snap.count}:${snap.lastLen}`;
-        await awardReplyTicket(sig, true, false);
+        const sig = `out:${snap.key}:${snap.count}:${snap.lastLen}`;
+        await notifyReplyArrived(sig, true, false);
         return;
       }
     }
@@ -13493,13 +13528,21 @@
       );
       if (setRes && setRes.id) registeredUiIds.push(setRes.id);
 
-      // RisuAI 채팅 송수신 감지: 유저 입력 시 생성 대기 표시, AI 출력 완료 시 도착 알림 + 랜덤 이용권 1장 지급!
+      // RisuAI 채팅 송수신 감지: 유저 입력 시 생성 대기 표시 + 랜덤 이용권 1장 지급, AI 출력 완료 시 답장 도착 알림!
       if (typeof RisuAPI.addRisuScriptHandler === 'function') {
         inputScriptHandler = async (content) => {
           try {
-            replyStatus = 'generating';
-            replyLastTicket = null;
-            if (isOpen) renderReplyBanner();
+            const snap = await getCurrentChatSnapshot();
+            if (snap) {
+              if (snap.charName) replyCharName = snap.charName;
+              chatBaseline = { ...snap, growing: false };
+            }
+            const sig = snap ? `in:${snap.key}:${snap.count}:${String(content || '').length}` : `in:${String(content || '').length}`;
+            const awarded = await awardInputTicket(sig, false);
+            if (!awarded) {
+              replyStatus = 'generating';
+              if (isOpen) renderReplyBanner();
+            }
           } catch (_) {}
           return content;
         };
@@ -13510,8 +13553,8 @@
               if (snap.charName) replyCharName = snap.charName;
               chatBaseline = { ...snap, growing: false };
             }
-            const sig = snap ? `${snap.key}:${snap.count}:${snap.lastLen}` : `out:${String(content || '').length}`;
-            await awardReplyTicket(sig, true, false);
+            const sig = snap ? `out:${snap.key}:${snap.count}:${snap.lastLen}` : `out:${String(content || '').length}`;
+            await notifyReplyArrived(sig, true, false);
           } catch (_) {}
           return content;
         };
@@ -13546,7 +13589,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.29.3 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.29.4 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
