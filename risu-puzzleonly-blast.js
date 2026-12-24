@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.29.1
+//@version 0.29.2
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.29.1
+//@display-name 퍼즐온리 블라스트 0.29.2
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.29.1)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.29.2)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -10238,10 +10238,14 @@
               <div class="mp-clear-unlock-box" id="mp-clear-unlocks" style="display:none;"></div>
               <div class="mp-unlock-chips" id="mp-clear-skill-chips" style="display:none;margin-top:8px;"></div>
               <div class="mp-ticket-picker" id="mp-clear-tickets" style="margin-top:8px;"></div>
-              <div class="mp-modal-actions" style="margin-top:10px;flex-wrap:wrap;">
-                <button class="mp-btn" id="mp-clear-shop" style="display:none;">🤝 동료 영입 & 강화</button>
-                <button class="mp-btn" id="mp-clear-confirm">🗺️ 스테이지 선택</button>
-                <button class="mp-btn mp-btn-gold" id="mp-clear-next" style="display:none;">▶ 다음 스테이지</button>
+              <div class="mp-modal-actions" style="margin-top:10px;display:flex;flex-direction:column;gap:7px;">
+                <button class="mp-btn mp-btn-gold" id="mp-clear-next" style="display:none;width:100%;padding:9px 12px;">▶ 다음 스테이지</button>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;width:100%;">
+                  <button class="mp-btn" id="mp-clear-confirm">🗺️ 스테이지 선택</button>
+                  <button class="mp-btn" id="mp-clear-shop">🤝 동료 영입 &amp; 강화</button>
+                  <button class="mp-btn" id="mp-clear-home">🏠 홈</button>
+                  <button class="mp-btn" id="mp-clear-chat">💬 채팅으로</button>
+                </div>
               </div>
             </div>
           </div>
@@ -10252,10 +10256,14 @@
               <h3 id="mp-over-title">💔 탐험 실패!</h3>
               <p id="mp-over-desc"></p>
               <div class="mp-ticket-picker" id="mp-over-tickets" style="margin-top:8px;"></div>
-              <div class="mp-modal-actions" style="flex-wrap:wrap;">
-                <button class="mp-btn" id="mp-over-stages">🗺️ 스테이지</button>
-                <button class="mp-btn" id="mp-over-home">🏠 메인</button>
-                <button class="mp-btn mp-btn-gold" id="mp-over-retry">다시 도전</button>
+              <div class="mp-modal-actions" style="margin-top:10px;display:flex;flex-direction:column;gap:7px;">
+                <button class="mp-btn mp-btn-gold" id="mp-over-retry" style="width:100%;padding:9px 12px;">다시 도전</button>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;width:100%;">
+                  <button class="mp-btn" id="mp-over-stages">🗺️ 스테이지</button>
+                  <button class="mp-btn" id="mp-over-shop">🤝 동료 영입 &amp; 강화</button>
+                  <button class="mp-btn" id="mp-over-home">🏠 홈</button>
+                  <button class="mp-btn" id="mp-over-chat">💬 채팅으로</button>
+                </div>
               </div>
             </div>
           </div>
@@ -11172,6 +11180,18 @@
       pendingNextClearTarget = null;
       returnToStageSelectFromClear();
     });
+    document.getElementById('mp-clear-home')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      pendingNextClearTarget = null;
+      document.getElementById('mp-clear-modal')?.classList.remove('show');
+      showStartScreen();
+    });
+    document.getElementById('mp-clear-chat')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      pendingNextClearTarget = null;
+      document.getElementById('mp-clear-modal')?.classList.remove('show');
+      closeGame();
+    });
     document.getElementById('mp-boss-warn-close').addEventListener('click', () => {
       document.getElementById('mp-boss-warn-modal').classList.remove('show');
       const ctx = activeSpecialBossCtx;
@@ -11180,9 +11200,17 @@
         startBossSpotlightCoach('gimmick', ctx.monster, ctx.bossInfo);
       }
     });
+    document.getElementById('mp-over-shop')?.addEventListener('click', () => {
+      document.getElementById('mp-over-modal')?.classList.remove('show');
+      openShop('mp-over-modal');
+    });
     document.getElementById('mp-over-home').addEventListener('click', () => {
       document.getElementById('mp-over-modal').classList.remove('show');
       showStartScreen();
+    });
+    document.getElementById('mp-over-chat')?.addEventListener('click', () => {
+      document.getElementById('mp-over-modal')?.classList.remove('show');
+      closeGame();
     });
     document.getElementById('mp-home-btn').addEventListener('click', () => showStartScreen());
 
@@ -13070,8 +13098,10 @@
       pendingNextClearTarget = null;
       if (nextBtn) nextBtn.style.display = 'none';
     }
+    const confirmBtn = document.getElementById('mp-clear-confirm');
+    if (confirmBtn) confirmBtn.classList.toggle('mp-btn-gold', !hasNextSub);
     const shopBtn = document.getElementById('mp-clear-shop');
-    if (shopBtn) shopBtn.style.display = hasNewSkills ? '' : 'none';
+    if (shopBtn) shopBtn.style.display = '';
     renderTicketPicker('mp-clear-tickets');
     modal.classList.add('show');
     if (Array.isArray(info.autoRecruited) && info.autoRecruited.length > 0) {
@@ -13406,7 +13436,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.29.1 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.29.2 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
