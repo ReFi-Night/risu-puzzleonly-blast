@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.27.1
+//@version 0.27.2
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.27.1
+//@display-name 퍼즐온리 블라스트 0.27.2
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.27.1)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.27.2)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -1520,7 +1520,7 @@
     { key: 'snowfox', name: '설미호', art: 'snowfox', accent: '#e0f2fe', weakness: 1, minWave: 81, atkTurns: 4, atkDmg: 17 },
     // 증기의 숲 몬스터 (3) — 울루프는 5-3 보스 겸용
     { key: 'repanfu', name: '레판푸', art: 'repanfu', accent: '#dc2626', weakness: 3, minWave: 91, atkTurns: 4, atkDmg: 17 },
-    { key: 'ulroof', name: '울루프', art: 'ulroof', accent: '#38bdf8', weakness: 2, minWave: 91, atkTurns: 4, atkDmg: 18, bossAtkDmg: 28 },
+    { key: 'ulroof', name: '울루프', art: 'ulroof', accent: '#38bdf8', weakness: 2, bossWeakness: 4, minWave: 91, atkTurns: 4, atkDmg: 18, bossAtkDmg: 28 },
     { key: 'pigilpi', name: '피길피', art: 'pigilpi', accent: '#34d399', weakness: 0, minWave: 91, atkTurns: 4, atkDmg: 17 },
     // 고스트 포레스트 몬스터 (3)
     { key: 'undeadwolf', name: '언데드 울프', art: 'undeadwolf', accent: '#64748b', weakness: 1, minWave: 101, atkTurns: 4, atkDmg: 18 },
@@ -1533,22 +1533,22 @@
     { key: 'bourbonta', name: '버번타', art: 'bourbonta', accent: '#f59e0b', weakness: 2, minWave: 111, atkTurns: 4, atkDmg: 20 },
   ];
 
-  // 12 Dedicated Boss Monsters (소다 해협 보스 제트버드 · 증기의 숲 보스 울루프는 NORMAL_MONSTERS에서 보스 형태로 소환):
+  // 13 Dedicated Boss Monsters (소다 해협 보스 제트버드 · 증기의 숲 보스 울루프는 NORMAL_MONSTERS에서 보스 형태로 소환):
   // - 초반 4지역: 4원소 골렘 | 후르츠: 스위트 후르츠 골렘 | 카타콤: 카타드 나이트 | 피라미드: 자이언트 미이라
-  // - 샤인베리: 나이트메어 펌킨 | 시나몬: 스톤 이터 | 꿀떡 숲: 자이언트 베어 | 요거트 설산: 태백호 | 고스트 포레스트: 루인드 나이트
+  // - 샤인베리: 나이트메어 펌킨 | 시나몬: 스톤 이터 | 꿀떡 숲: 자이언트 베어 | 요거트 설산: 태백호 | 고스트 포레스트: 루인드 나이트 | 버번 협곡: 포효하는 불꽃
   const BOSS_MONSTERS = [
-    { key: 'peppergolem', name: '핫 페퍼 골렘', art: 'peppergolem', accent: '#e35d35', weakness: 3, minWave: 10, w10Golem: true, normalAtkDmg: 10, atkTurns: 4, atkDmg: 18 },
-    { key: 'sourzestgolem', name: '사워 제스트 골렘', art: 'sourzestgolem', accent: '#f5b324', weakness: 4, minWave: 10, w10Golem: true, normalAtkDmg: 10, atkTurns: 4, atkDmg: 18 },
-    { key: 'savorynutsgolem', name: '세이버리 너츠 골렘', art: 'savorynutsgolem', accent: '#8ec42e', weakness: 0, minWave: 10, w10Golem: true, normalAtkDmg: 10, atkTurns: 4, atkDmg: 18 },
-    { key: 'chillingsodagolem', name: '칠링 소다 골렘', art: 'chillingsodagolem', accent: '#5cc4db', weakness: 2, minWave: 10, w10Golem: true, normalAtkDmg: 10, atkTurns: 4, atkDmg: 18 },
-    { key: 'sweetfruitsgolem', name: '스위트 후르츠 골렘', art: 'sweetfruitsgolem', accent: '#cf447c', weakness: 4, minWave: 20, bossWave: 20, atkTurns: 4, atkDmg: 18 },
+    { key: 'peppergolem', name: '핫 페퍼 골렘', art: 'peppergolem', accent: '#e35d35', weakness: 0, minWave: 10, w10Golem: true, normalAtkDmg: 10, atkTurns: 4, atkDmg: 18 },
+    { key: 'sourzestgolem', name: '사워 제스트 골렘', art: 'sourzestgolem', accent: '#f5b324', weakness: 1, minWave: 10, w10Golem: true, normalAtkDmg: 10, atkTurns: 4, atkDmg: 18 },
+    { key: 'savorynutsgolem', name: '세이버리 너츠 골렘', art: 'savorynutsgolem', accent: '#8ec42e', weakness: 2, minWave: 10, w10Golem: true, normalAtkDmg: 10, atkTurns: 4, atkDmg: 18 },
+    { key: 'chillingsodagolem', name: '칠링 소다 골렘', art: 'chillingsodagolem', accent: '#5cc4db', weakness: 3, minWave: 10, w10Golem: true, normalAtkDmg: 10, atkTurns: 4, atkDmg: 18 },
+    { key: 'sweetfruitsgolem', name: '스위트 후르츠 골렘', art: 'sweetfruitsgolem', accent: '#cf447c', weakness: 1, minWave: 20, bossWave: 20, atkTurns: 4, atkDmg: 18 },
     { key: 'catadknight', name: '카타드 나이트', art: 'catadknight', accent: '#94a3b8', weakness: 1, minWave: 30, bossWave: 30, atkTurns: 4, atkDmg: 20 },
-    { key: 'giantmummy', name: '자이언트 미이라', art: 'giantmummy', accent: '#b58350', weakness: 3, minWave: 40, bossWave: 40, atkTurns: 4, atkDmg: 21 },
+    { key: 'giantmummy', name: '자이언트 미이라', art: 'giantmummy', accent: '#b58350', weakness: 0, minWave: 40, bossWave: 40, atkTurns: 4, atkDmg: 21 },
     { key: 'nightmarepumpkin', name: '나이트메어 펌킨', art: 'nightmarepumpkin', accent: '#f26b1d', weakness: 1, minWave: 50, bossWave: 50, atkTurns: 4, atkDmg: 22 },
     { key: 'stoneeater', name: '스톤 이터', art: 'stoneeater', accent: '#f97316', weakness: 2, minWave: 60, bossWave: 60, atkTurns: 4, atkDmg: 24 },
-    { key: 'giantbear', name: '자이언트 베어', art: 'giantbear', accent: '#b45309', weakness: 0, minWave: 80, bossWave: 80, atkTurns: 4, atkDmg: 27 },
+    { key: 'giantbear', name: '자이언트 베어', art: 'giantbear', accent: '#b45309', weakness: 4, minWave: 80, bossWave: 80, atkTurns: 4, atkDmg: 27 },
     { key: 'taebaekho', name: '태백호', art: 'taebaekho', accent: '#e2e8f0', weakness: 0, minWave: 90, bossWave: 90, atkTurns: 4, atkDmg: 28 },
-    { key: 'ruinedknight', name: '루인드 나이트', art: 'ruinedknight', accent: '#38bdf8', weakness: 1, minWave: 110, bossWave: 110, atkTurns: 4, atkDmg: 29 },
+    { key: 'ruinedknight', name: '루인드 나이트', art: 'ruinedknight', accent: '#38bdf8', weakness: 3, minWave: 110, bossWave: 110, atkTurns: 4, atkDmg: 29 },
     { key: 'roaringflame', name: '포효하는 불꽃', art: 'roaringflame', accent: '#f97316', weakness: 3, minWave: 120, bossWave: 120, atkTurns: 4, atkDmg: 30 },
   ];
 
@@ -1660,7 +1660,7 @@
     stoneEaterHpMult: 0.60,
     jetbirdHpMult: 0.38,
     giantBearHpMult: 0.60,
-    ulroofHpMult: 0.62,
+    ulroofHpMult: 0.48,
   };
 
   function createStageMonsterInstance(base, stage, waveInStage, isBoss, countInWave, slotIndex, subStage = 1) {
@@ -1716,6 +1716,7 @@
 
     const normalCoins = 18; // 일반 18 / 보스 100 고정 (+ 스테이지 첫 클리어 보너스)
     const rewardCoins = isBoss ? 100 : normalCoins;
+    const resolvedWeakness = (isBoss && typeof base.bossWeakness === 'number') ? base.bossWeakness : base.weakness;
 
     return {
       id: nextMonsterId++,
@@ -1725,7 +1726,7 @@
       name: isBoss ? `👑 ${base.name}` : base.name,
       art: base.art,
       accent: base.accent,
-      weakness: base.weakness,
+      weakness: resolvedWeakness,
       atkTurns,
       turnsLeft: atkTurns,
       baseAtkDmg: atkDmg,
@@ -2173,9 +2174,9 @@
       shortBadge: '🍯특효',
       badgeLabel: '🍯 꿀 블록 특효 보스',
       title: '🐻 자이언트 베어 등장!',
-      summary: '약점(🔥 불) 일반 공격은 1/3 피해(비약점은 면역)! 꿀이 묻은 블록이 포함된 턴의 공격은 100% 피해를 입힙니다.',
+      summary: '약점(🌙 어둠) 일반 공격은 1/3 피해(비약점은 면역)! 꿀이 묻은 블록이 포함된 턴의 공격은 1배(100%) 피해를 입힙니다.',
       spawnRule: '보스전에는 🍯 꿀통 3개가 배치되며, 꿀통 주변 블록을 터트릴 때마다 무작위 3칸에 꿀이 도포됩니다.',
-      damageRule: '꿀이 없는 일반 공격은 약점 속성(🔥 불)만 1/3 피해로 들어가며 비약점은 면역입니다. 꿀이 발라진 블록이 1개 이상 함께 터진 턴에는 같이 터진 모든 블록이 100% 피해를 입힙니다!',
+      damageRule: '꿀이 없는 일반 공격은 약점 속성(🌙 어둠)만 1/3 피해로 들어가며 비약점은 면역입니다. 꿀이 발라진 블록이 1개 이상 함께 터진 턴에는 같이 터진 모든 블록이 1배(100%) 피해를 입힙니다!',
       tip: '꿀통 주변을 터트려 꿀을 퍼뜨린 뒤, 꿀 블록과 함께 큰 덩어리나 스킬·부스터를 터트리면 폭딜이 들어갑니다!',
     },
     ulroof: {
@@ -2186,9 +2187,9 @@
       shortBadge: '🎋특효',
       badgeLabel: '🎋 대나무 특효 보스',
       title: '🎋 울루프(보스) 등장!',
-      summary: '약점(🍃 풀) 일반 공격은 1/3 피해(비약점은 면역)! 대나무가 맨 위칸을 뚫고 가하는 공격은 100% 피해를 입힙니다.',
+      summary: '약점(🌙 어둠) 일반 공격은 1/3 피해(비약점은 면역)! 대나무가 맨 위칸을 뚫고 가하는 공격은 1배(100%) 피해를 입힙니다.',
       spawnRule: '증기의 숲 보스전 시작 시 보드 맨 아래 끝(8번째 칸) 2곳에 🎋 대나무가 배치됩니다.',
-      damageRule: '일반 블록·스킬 공격은 약점 속성(🍃 풀)만 1/3 피해로 들어가며 비약점은 면역입니다. 대나무를 맨 위칸까지 성장시켜 돌파시키면 블록 10칸 만큼의 100% 피해를 울루프에게 입힙니다!',
+      damageRule: '일반 블록·스킬 공격은 약점 속성(🌙 어둠)만 1/3 피해로 들어가며 비약점은 면역입니다. 대나무를 맨 위칸까지 성장시켜 돌파시키면 블록 10칸 만큼의 1배(100%) 피해를 울루프에게 입힙니다!',
       tip: '두 줄의 대나무 옆을 번갈아 매칭하거나 광역 스킬로 빠르게 성장시켜 맨 위칸까지 돌파시키면 큰 피해를 입힐 수 있습니다!',
     },
   };
@@ -2231,7 +2232,7 @@
       kind: 'weakness',
       icon: wk.emoji,
       badge: `${wk.emoji}약점`,
-      tooltip: `${wk.emoji} ${wk.name} 약점 전용 보스 — ${wk.name} 속성 블록으로만 피해를 입힐 수 있습니다!`,
+      tooltip: `${wk.emoji} ${wk.name} 약점 보스 — 약점 피해는 1배, 그 외 속성 피해는 1/3만 적용됩니다!`,
       weaknessBlock: wk,
     };
   }
@@ -3244,9 +3245,9 @@
         const maxHp = Math.round((Number(m.maxHp) || 20) * migrateMult);
         const hp = +(Math.min(maxHp, (Number(m.hp) || 0) * migrateMult)).toFixed(1);
         const baseMon = findMonsterBase(m.key);
-        const weakness = (typeof m.weakness === 'number' && m.weakness >= 0 && m.weakness < BLOCKS.length)
-          ? m.weakness
-          : (baseMon ? baseMon.weakness : 0);
+        const weakness = baseMon
+          ? ((m.isBoss && typeof baseMon.bossWeakness === 'number') ? baseMon.bossWeakness : baseMon.weakness)
+          : ((typeof m.weakness === 'number' && m.weakness >= 0 && m.weakness < BLOCKS.length) ? m.weakness : 0);
         const atkTurns = Math.max(3, Math.floor(Number(m.atkTurns) || (baseMon?.atkTurns || 4)));
         return { ...m, weakness, atkTurns, atkDmg: 1, baseAtkDmg: 1, maxHp, hp, displayHp: hp, healOnKill: 0, tempAtkDebuffs: [] };
       });
@@ -4465,7 +4466,6 @@
           if (m.isBoss && SPECIAL_GIMMICK_BOSSES[m.key]) {
             return isGimmickAttackHit(m, h, turnHasHoney) || m.weakness === h.colorId;
           }
-          if (isWeaknessOnlyBoss(m)) return m.weakness === h.colorId;
           return true;
         };
         const stillUpAll = aliveStart.filter((m) => (simHp.get(m.id) || 0) > 0);
@@ -4509,10 +4509,26 @@
         const ghostLampMult = this.hasUnlitGhostLamp() ? (2 / 3) : 1;
         const isGimmickBossTarget = Boolean(target.isBoss && SPECIAL_GIMMICK_BOSSES[target.key]);
         const isGimmickHit = isGimmickBossTarget && isGimmickAttackHit(target, h, turnHasHoney);
-        const gimmickBossMult = (isGimmickBossTarget && !isGimmickHit) ? (1 / 3) : 1;
-        const dmg = isImmune ? 0 : +(baseSum * (isWeak ? 2 : 1) * ghostLampMult * gimmickBossMult).toFixed(1);
+        // 보스 피해 규칙:
+        // - 일반 보스: 약점 1배, 그 외 피해 1/3
+        // - 기믹 보스: 기믹 공격 1배, 약점 일반 공격 1/3, 비약점 일반 공격 면역
+        // - 일반 몬스터: 약점 2배, 그 외 1배
+        let attrMult = 1;
+        let isBossResisted = false;
+        if (target.isBoss) {
+          if (isGimmickBossTarget) {
+            attrMult = isGimmickHit ? 1 : (1 / 3);
+            isBossResisted = !isImmune && !isGimmickHit;
+          } else {
+            attrMult = isWeak ? 1 : (1 / 3);
+            isBossResisted = !isWeak;
+          }
+        } else {
+          attrMult = isWeak ? 2 : 1;
+        }
+        const dmg = isImmune ? 0 : +(baseSum * attrMult * ghostLampMult).toFixed(1);
         simHp.set(target.id, Math.max(0, +((simHp.get(target.id) || 0) - dmg).toFixed(1)));
-        plan.push({ r: h.r, c: h.c, colorId: h.colorId, target, dmg, isWeak, isImmune });
+        plan.push({ r: h.r, c: h.c, colorId: h.colorId, target, dmg, isWeak, isImmune, isBossResisted });
       }
 
       const gen = this._orbGen;
@@ -4577,17 +4593,18 @@
               const bMark = getBossTurnHintMark(m);
               const immTxt = (bMark && bMark.kind === 'gimmick')
                 ? `${bMark.icon} 기믹 · ${wkBlk.emoji}약점만 피해!`
-                : isWeaknessOnlyBoss(m)
-                  ? `${wkBlk.emoji} ${wkBlk.name} 약점만 피해!`
-                  : '면역';
+                : '면역';
               this.fx.spawnImpact(hitPt.x, hitPt.y, '#fbbf24', '#fef08a', i === 0 ? immTxt : '면역', false);
             } else {
               const dispVal = +(item.dmg.toFixed(1));
               const dmgTxt = Number.isInteger(dispVal) ? String(dispVal) : dispVal.toFixed(1);
+              const label = item.isBossResisted
+                ? (i === 0 ? `1/3 -${dmgTxt}` : `-${dmgTxt}`)
+                : (item.isWeak ? `⚡-${dmgTxt}` : `-${dmgTxt}`);
               this.fx.spawnImpact(
                 hitPt.x, hitPt.y, blk.fill, blk.light,
-                item.isWeak ? `⚡-${dmgTxt}` : `-${dmgTxt}`,
-                item.isWeak
+                label,
+                item.isWeak && !item.isBossResisted
               );
             }
           }
@@ -9925,7 +9942,7 @@
                 <div class="mp-tut-row"><strong>💬 답장 알림 &amp; 부스터 이용권:</strong> 리수에서 AI 답장이 도착하면 상단 알림 배지가 반짝이며, <b>💣 폭탄 · 🚀 폭죽 · 🌈 무지개 이용권 중 랜덤 1장</b>이 지급됩니다! 스테이지 시작 전(또는 첫 터치 전) 원하는 이용권을 선택해 바로 배치하세요!</div>
                 <div class="mp-tut-row"><strong>🤝 동료 1명 동행 &amp; 동적 4색 보드:</strong> <b>동료 영입 &amp; 강화</b>에서 원하는 <b>동료 1명</b>과 동행할 수 있으며, 보드가 <b>동행 동료 속성 → 적 약점 → 기타</b> 순의 <b>4색</b>으로 자동 구성됩니다!</div>
                 <div class="mp-tut-row"><strong>🧩 연타 퍼즐 &amp; 특수 아이템:</strong> 같은 색 블록 <b>2개 이상</b>을 연타해 터트리세요! <b>5개(폭죽) · 7개(폭탄) · 9개(무지개)</b> 이상 묶으면 아이템이 생성되며 웨이브가 넘어가도 유지됩니다!</div>
-                <div class="mp-tut-row"><strong>👑 보스 약점 &amp; 기믹 마크:</strong> 보스는 <b>약점 속성 블록으로만 피해</b>를 입습니다! 기믹 특효 보스(🧨·⛲·🍯·🎋)는 <b>약점 일반 공격 1/3 피해(비약점 면역) · 기믹 공격 100% 피해</b>가 적용되며, 보스의 <b>공격 턴 옆 마크</b>가 약점·기믹의 힌트입니다. 초반 4개 랜드는 <b>3스테이지(3S 보스)</b>, 이후 랜드는 <b>5스테이지(5S 보스)</b>로 구성돼요!</div>
+                <div class="mp-tut-row"><strong>👑 보스 약점 &amp; 기믹 마크:</strong> 보스는 <b>약점 속성 피해를 1배로 받고 그 외 피해는 1/3</b>만 받습니다! 기믹 특효 보스(🧨·⛲·🍯·🎋)는 <b>기믹 공격 1배 · 약점 일반 공격 1/3(비약점 면역)</b>이 적용되며, 보스의 <b>공격 턴 옆 마크</b>가 약점·기믹의 힌트입니다. 초반 4개 랜드는 <b>3스테이지(3S 보스)</b>, 이후 랜드는 <b>5스테이지(5S 보스)</b>로 구성돼요!</div>
                 <div class="mp-tut-row"><strong>⚡ 동료 스킬 블록 &amp; 코인 강화:</strong> 게이지가 가득 차면 보드 위에 <b>동료 스킬 블록</b>이 등장하며 <b>턴 소모 없이 고유 스킬을 외치며 발동</b>됩니다. 1~4랜드 1스테이지 클리어 시 초반 동료가 자동 영입되며, 이후 코인으로 새 동료 영입·강화를 할 수 있어요!</div>
               </div>
               <div class="mp-modal-actions" style="margin-top:10px;">
@@ -11061,12 +11078,12 @@
         const sp = spBoss || mark?.spBoss || SPECIAL_GIMMICK_BOSSES[monster.key];
         if (stepEl) stepEl.textContent = '👑 기믹 보스!';
         if (msgEl) {
-          msgEl.innerHTML = `<b>${sp ? sp.badgeLabel : '특수 기믹 보스'}!</b> 보스의 <b>공격 턴 옆 마크(${mark ? mark.badge : '✨기믹'})</b>가 기믹 공략의 힌트입니다! 약점(${wk.emoji} ${wk.name}) 일반 공격은 <b>1/3 피해</b>(비약점 면역), <b>기믹 공격은 100% 피해</b>가 들어가요!`;
+          msgEl.innerHTML = `<b>${sp ? sp.badgeLabel : '특수 기믹 보스'}!</b> 보스의 <b>공격 턴 옆 마크(${mark ? mark.badge : '✨기믹'})</b>가 기믹 공략의 힌트입니다! <b>기믹 공격은 1배</b>, 약점(${wk.emoji} ${wk.name}) 일반 공격은 <b>1/3 피해</b>(비약점 면역)가 들어가요!`;
         }
       } else {
         if (stepEl) stepEl.textContent = '👑 보스 약점!';
         if (msgEl) {
-          msgEl.innerHTML = `<b>보스는 약점 속성(${wk.emoji} ${wk.name})으로만 공격받습니다!</b> 보스의 <b>공격 턴 옆 마크(${mark ? mark.badge : `${wk.emoji}약점`})</b>가 약점의 힌트예요! (다른 색 블록은 면역)`;
+          msgEl.innerHTML = `<b>보스는 약점(${wk.emoji} ${wk.name}) 피해를 1배로 받고, 그 외 피해는 1/3만 받습니다!</b> 보스의 <b>공격 턴 옆 마크(${mark ? mark.badge : `${wk.emoji}약점`})</b>가 약점의 힌트예요!`;
         }
       }
       if (nextBtn) nextBtn.textContent = '확인 · 보스전 시작!';
@@ -11091,8 +11108,8 @@
         {
           targetId: 'mp-tb-boss-mark',
           text: isGimmick
-            ? `👇 턴 옆 ${mark ? mark.badge : '✨기믹'} 공략!`
-            : `👇 ${wk.emoji} ${wk.name} 약점만 타격!`,
+            ? `👇 ${mark ? mark.icon : '✨'}기믹 1배 · ${wk.emoji}약점 1/3!`
+            : `👇 ${wk.emoji}약점 1배 · 그 외 1/3!`,
           place: 'above',
           offsetY: 5,
           anchorX: 0.5,
@@ -11687,12 +11704,16 @@
       grid.style.display = 'grid';
       grid.innerHTML = discoveredMonsters.map((m) => {
         const wk = BLOCKS[m.weakness];
+        const bossWk = typeof m.bossWeakness === 'number' ? BLOCKS[m.bossWeakness] : null;
+        const wkLabel = m.isBoss
+          ? `${wk.emoji}${wk.name}×1`
+          : (bossWk ? `${wk.emoji}${wk.name}×2 · 👑${bossWk.emoji}×1` : `${wk.emoji}${wk.name}×2`);
         const src = MONSTER_SPRITES[m.art] || '';
         return `
           <div style="background:rgba(0,0,0,0.28);border:1.5px solid ${m.isBoss ? '#ffe066' : 'rgba(255,255,255,0.16)'};border-radius:10px;padding:5px 3px;text-align:center;">
             ${src ? `<img src="${src}" alt="${m.name}" style="width:48px;height:48px;object-fit:contain;margin:0 auto;display:block;" draggable="false" />` : `<div style="width:48px;height:48px;margin:0 auto;display:flex;align-items:center;justify-content:center;border-radius:10px;background:rgba(148,163,184,0.22);border:1px dashed rgba(255,255,255,0.35);font-size:18px;font-weight:900;color:#e0f2fe;">🧊</div>`}
             <div style="font-size:9px;font-weight:900;color:#fffaf0;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.isBoss ? '👑' : ''}${m.name}</div>
-            <div style="font-size:8.5px;font-weight:800;color:#ffe78a;">${wk.emoji}${wk.name}×2</div>
+            <div style="font-size:8.2px;font-weight:800;color:#ffe78a;">${wkLabel}</div>
           </div>`;
       }).join('');
     }
@@ -11726,7 +11747,9 @@
         const gmName = baseGmName + (bossMark ? ` · ${bossMark.badge}` : '');
         const leftChipHtml = isWeakBoss
           ? `<span class="mp-wk-chip boss-only" title="${bossMark ? bossMark.tooltip : ''}">👑보스</span>`
-          : `<span class="mp-wk-chip">${wk.emoji}×2</span>`;
+          : m.isBoss
+            ? `<span class="mp-wk-chip boss-only" title="${bossMark ? bossMark.tooltip : ''}">${wk.emoji}1/3</span>`
+            : `<span class="mp-wk-chip">${wk.emoji}×2</span>`;
         const bossMarkHtml = bossMark
           ? `<span class="mp-boss-gimmick-chip ${bossMark.kind === 'weakness' ? 'weak' : ''}" id="mp-boss-mark-${m.id}" title="${bossMark.tooltip}">${bossMark.badge}</span>`
           : '';
@@ -11911,8 +11934,8 @@
             ? `다음: ${rest.map((m) => `${m.name}(${m.atkTurns}턴)`).join(' → ')}`
             : (bossMark
                 ? (bossMark.kind === 'gimmick'
-                    ? `👑 기믹 보스 · ${bossMark.icon}기믹 100% · ${(BLOCKS[nextMon.weakness] || BLOCKS[0]).emoji}약점 1/3`
-                    : `👑 약점 전용 보스 · ${bossMark.weaknessBlock.emoji} ${bossMark.weaknessBlock.name}만 피해!`)
+                    ? `👑 기믹 보스 · ${bossMark.icon}기믹 1배 · ${(BLOCKS[nextMon.weakness] || BLOCKS[0]).emoji}약점 1/3`
+                    : `👑 보스 · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name} 약점 1배 · 그 외 1/3`)
                 : (nextMon.isBoss
                     ? `👑 보스 단독전 · 빠른 ${nextMon.atkTurns}턴 주기`
                     : `단독 교전 · ${nextMon.atkTurns}턴 주기 (클릭 시 집중)`));
@@ -12878,7 +12901,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.27.1 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.27.2 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
