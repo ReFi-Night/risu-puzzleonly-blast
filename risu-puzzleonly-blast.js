@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.28.1
+//@version 0.28.2
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.28.1
+//@display-name 퍼즐온리 블라스트 0.28.2
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.28.1)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.28.2)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -1095,7 +1095,7 @@
     healing_light: {
       id: 'healing_light',
       name: '세빌트',
-      skillName: '치유의 빛',
+      skillName: '수호의 빛',
       icon: '⚜️',
       color: '#fde047',
       reqColor: 1, // 빛
@@ -1104,7 +1104,7 @@
       cost: 2000,
       element: 1,
       unlockSubClear: { stageId: 'catad_catacombs', subStage: 1 },
-      desc: '무작위 20칸 파괴 → ✨ 빛 속성 피해 → 체력 ❤️ 1 회복(최대 체력 초과 불가).',
+      desc: '무작위 20칸 파괴 → ✨ 빛 속성 피해 → 지정한 적의 공격 턴 2턴 지연.',
     },
     treasure_hunting: {
       id: 'treasure_hunting',
@@ -1118,7 +1118,7 @@
       cost: 2000,
       element: 0,
       unlockSubClear: { stageId: 'blackpepper_pyramid', subStage: 1 },
-      desc: '무작위 20칸 파괴 → 🔥 불 속성 피해 → 블록 5개 만큼의 추가 피해.',
+      desc: '무작위 20칸 파괴 → 🔥 불 속성 피해 → 2턴간 주는 🔥 불 속성 데미지 50% 증가.',
     },
     shining_road: {
       id: 'shining_road',
@@ -1132,7 +1132,7 @@
       cost: 2000,
       element: 1,
       unlockSubClear: { stageId: 'shineberry_garden', subStage: 1 },
-      desc: '이 위치와 무작위 구간들 세로 20칸 파괴 → ✨ 빛 속성 피해 → 2턴간 주는 데미지 50% 증가.',
+      desc: '이 위치와 무작위 구간들 세로 20칸 파괴 → ✨ 빛 속성 피해 → 2턴간 주는 ✨ 빛 속성 데미지 50% 증가.',
     },
     heavy_dynamite: {
       id: 'heavy_dynamite',
@@ -1140,8 +1140,8 @@
       skillName: '헤비 픽스액스',
       icon: '⛏️',
       color: '#ff4757',
-      reqColor: 4, // 어둠
-      reqLabel: '🌙 어둠 블록 30개',
+      reqColor: 0, // 불
+      reqLabel: '🔥 불 블록 30개',
       chargeMax: 30,
       cost: 1500,
       element: 0,
@@ -1209,14 +1209,14 @@
       name: '메루올',
       skillName: '바인드 휩',
       icon: '❄️',
-      color: '#ffc312',
+      color: '#38bdf8',
       reqColor: 3, // 물
       reqLabel: '💧 물 블록 35개',
       chargeMax: 35,
       cost: 2000,
-      element: 1,
+      element: 3,
       unlockSubClear: { stageId: 'yogurt_mountain', subStage: 1 },
-      desc: '대각선 네 방향으로 튕겨가며 25칸 파괴 → ✨ 빛 속성 피해 → 다음 적의 공격 턴 2턴 지연.',
+      desc: '대각선 네 방향으로 튕겨가며 25칸 파괴 → 💧 물 속성 피해 → 지정한 적의 공격 턴 2턴 지연.',
     },
     blue_qi_fist: {
       id: 'blue_qi_fist',
@@ -1279,14 +1279,14 @@
       name: '비로쉬',
       skillName: '크로스보우 샷',
       icon: '🎯',
-      color: '#7c3aed',
-      reqColor: 4, // 어둠
-      reqLabel: '🌙 어둠 블록 30개',
+      color: '#26c963',
+      reqColor: 2, // 풀
+      reqLabel: '🍃 풀 블록 30개',
       chargeMax: 30,
       cost: 1500,
-      element: 4,
+      element: 2,
       unlockSubClear: { stageId: 'bourbon_canyon', subStage: 1 },
-      desc: '이 위치와 무작위 구간들 세로 30칸 파괴 → 🌙 어둠 속성 피해.',
+      desc: '이 위치와 무작위 구간들 세로 30칸 파괴 → 🍃 풀 속성 피해.',
     },
     axe_bite: {
       id: 'axe_bite',
@@ -1300,7 +1300,7 @@
       cost: 1500,
       element: 1,
       unlockSubClear: { stageId: 'bourbon_canyon', subStage: 1 },
-      desc: '정중앙을 타격해 주변 30칸 파괴 → ✨ 빛 속성 피해.',
+      desc: '이 위치와 무작위 구간들 가로 30칸 파괴 → ✨ 빛 속성 피해.',
     },
   };
 
@@ -2381,13 +2381,36 @@
       return BASE_HERO_ATK;
     }
 
-    getAtkBuffTotal() {
+    getAtkBuffTotal(colorId = null) {
       if (!Array.isArray(this.atkBuffs) || this.atkBuffs.length === 0) return 0;
       let sum = 0;
       for (const b of this.atkBuffs) {
-        if (b && b.turns > 0 && b.amount > 0) sum += b.amount;
+        if (!b || b.turns <= 0 || b.amount <= 0) continue;
+        if (colorId === null || colorId === undefined) {
+          sum += b.amount;
+        } else if (typeof b.element !== 'number' || b.element === colorId) {
+          sum += b.amount;
+        }
       }
       return +sum.toFixed(1);
+    }
+
+    getHeroAtkForColor(colorId) {
+      return +(this.baseHeroAtk + this.getAtkBuffTotal(colorId)).toFixed(1);
+    }
+
+    getActiveAtkBuffSummary() {
+      if (!Array.isArray(this.atkBuffs) || this.atkBuffs.length === 0) return [];
+      const byEl = new Map();
+      for (const b of this.atkBuffs) {
+        if (!b || b.turns <= 0 || b.amount <= 0) continue;
+        const key = typeof b.element === 'number' ? b.element : -1;
+        const prev = byEl.get(key) || { element: key >= 0 ? key : null, amount: 0, turns: 0 };
+        prev.amount = +(prev.amount + b.amount).toFixed(1);
+        prev.turns = Math.max(prev.turns, b.turns);
+        byEl.set(key, prev);
+      }
+      return [...byEl.values()];
     }
 
     getMaxAtkBuffTurns() {
@@ -2400,7 +2423,7 @@
     }
 
     get heroAtk() {
-      return +(this.baseHeroAtk + this.getAtkBuffTotal()).toFixed(1);
+      return +(this.baseHeroAtk + this.getAtkBuffTotal(null)).toFixed(1);
     }
 
     triggerHitstop(durationSec = 0.09, shake = 0.34, arenaKick = false) {
@@ -2411,22 +2434,29 @@
       }
     }
 
-    addAtkBuff(amount, turns = 2) {
+    addAtkBuff(amount, turns = 2, element = null) {
       if (amount <= 0 || turns <= 0) return;
       if (!Array.isArray(this.atkBuffs)) this.atkBuffs = [];
-      this.atkBuffs.push({ amount: +Number(amount).toFixed(1), turns: Math.floor(turns), justAdded: Boolean(this._pendingSkillTurnWillAdvance) });
+      const el = typeof element === 'number' ? element : null;
+      this.atkBuffs.push({ amount: +Number(amount).toFixed(1), turns: Math.floor(turns), element: el, justAdded: Boolean(this._pendingSkillTurnWillAdvance) });
       if (this.fx) {
-        this.fx.spawnFloat(this.fx.width * 0.36, 74, `⚔️ ATK +${formatAtkDisplay(amount)} (${turns}T)`, '#fde047', 1.15);
+        const elTag = el !== null && BLOCKS[el] ? `${BLOCKS[el].emoji} ` : '⚔️ ';
+        this.fx.spawnFloat(this.fx.width * 0.36, 74, `${elTag}ATK +${formatAtkDisplay(amount)} (${turns}T)`, '#fde047', 1.15);
       }
     }
 
-    addAtkBuffPercent(ratio = 0.5, turns = 2) {
+    addAtkBuffPercent(ratio = 0.5, turns = 2, element = null) {
       if (ratio <= 0 || turns <= 0) return;
       const bonus = +(this.baseHeroAtk * ratio).toFixed(1);
+      const el = typeof element === 'number' ? element : null;
       if (!Array.isArray(this.atkBuffs)) this.atkBuffs = [];
-      this.atkBuffs.push({ amount: bonus, turns: Math.floor(turns), justAdded: Boolean(this._pendingSkillTurnWillAdvance) });
+      this.atkBuffs.push({ amount: bonus, turns: Math.floor(turns), element: el, justAdded: Boolean(this._pendingSkillTurnWillAdvance) });
       if (this.fx) {
-        this.fx.spawnFloat(this.fx.width * 0.36, 74, `🌟 주는 데미지 +${Math.round(ratio * 100)}% (${turns}T)`, '#fde047', 1.18);
+        const blk = el !== null ? BLOCKS[el] : null;
+        const label = blk
+          ? `${blk.emoji} ${blk.name} 피해 +${Math.round(ratio * 100)}% (${turns}T)`
+          : `🌟 주는 데미지 +${Math.round(ratio * 100)}% (${turns}T)`;
+        this.fx.spawnFloat(this.fx.width * 0.36, 74, label, blk ? blk.light : '#fde047', 1.18);
       }
     }
 
@@ -3236,7 +3266,12 @@
       this.atkBuffs = Array.isArray(run.atkBuffs)
         ? run.atkBuffs
             .filter((b) => b && Number(b.amount) > 0 && Number(b.turns) > 0)
-            .map((b) => ({ amount: +(Number(b.amount) * migrateMult).toFixed(1), turns: Math.floor(Number(b.turns)), justAdded: Boolean(b.justAdded) }))
+            .map((b) => ({
+              amount: +(Number(b.amount) * migrateMult).toFixed(1),
+              turns: Math.floor(Number(b.turns)),
+              element: typeof b.element === 'number' ? b.element : null,
+              justAdded: Boolean(b.justAdded),
+            }))
         : [];
       this.hitstopTimer = 0;
       this.kills = Math.max(0, run.kills || 0);
@@ -4532,7 +4567,7 @@
 
         const isImmune = !isVuln(target);
         const isWeak = !isImmune && target.weakness === h.colorId;
-        const baseSum = this.heroAtk * mult + HONEY_ATK_BONUS * honeyCount;
+        const baseSum = this.getHeroAtkForColor(h.colorId) * mult + HONEY_ATK_BONUS * honeyCount;
         const ghostLampMult = this.hasUnlitGhostLamp() ? (2 / 3) : 1;
         const isGimmickBossTarget = Boolean(target.isBoss && SPECIAL_GIMMICK_BOSSES[target.key]);
         const isGimmickHit = isGimmickBossTarget && isGimmickAttackHit(target, h, turnHasHoney);
@@ -5225,42 +5260,38 @@
         }
         this.addScore(560);
       } else if (sid === 'healing_light') {
-        // 세빌트 - 치유의 빛: 무작위 20칸 파괴 -> 빛 속성 피해 -> 용사 체력 ❤️ +1 회복 (최대 체력 초과 불가)
+        // 세빌트 - 수호의 빛: 무작위 20칸 파괴 -> 빛 속성 피해 -> 지정한 적의 공격 턴 2턴 지연
         this.sound.playArcane();
-        this.spawnPopup(c + 0.5, r + 0.5, '⚜️ 치유의 빛!! (❤️ +1 회복)', '#fef08a', 1.34);
+        this.spawnPopup(c + 0.5, r + 0.5, '⚜️ 수호의 빛!! (공격 턴 +2)', '#fef08a', 1.34);
         this.spawnShockwave(c + 0.5, r + 0.5, 3.4, '#fde047');
         for (const p of pickRandomCells(20)) {
           this.spawnBeam(c, r, p.cc, p.rr, '#fde047');
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.healHero(1));
+        this.queuePendingSkillEffect(() => this.delayTargetMonstersTurns(2, 1));
         this.addScore(580);
       } else if (sid === 'treasure_hunting') {
-        // 지롬 - 트레져헌팅: 무작위 20칸 파괴 -> 불 속성 피해 -> 블록 5개 만큼의 추가 피해
+        // 지롬 - 트레져헌팅: 무작위 20칸 파괴 -> 불 속성 피해 -> 2턴간 주는 불 속성 데미지 50% 증가
         this.sound.playArcane();
         this.sound.playFireball();
         this.triggerHitstop(0.105, 0.44, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '💎 트레져헌팅!! (+5블록 추가 피해)', '#ff9aa2', 1.36);
+        this.spawnPopup(c + 0.5, r + 0.5, '💎 트레져헌팅!! (2T 🔥피해 +50%)', '#ff9aa2', 1.36);
         this.spawnShockwave(c + 0.5, r + 0.5, 4.4, '#ff4757');
         for (const p of pickRandomCells(20)) {
           this.spawnBeam(c, r, p.cc, p.rr, '#ff9aa2');
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        if (Array.isArray(this.turnOrbHits)) {
-          for (let k = 0; k < 5; k++) {
-            this.turnOrbHits.push({ r, c, colorId: 0, mult: 1, hasHoney: false });
-          }
-        }
+        this.queuePendingSkillEffect(() => this.addAtkBuffPercent(0.5, 2, 0));
         this.addScore(620);
       } else if (sid === 'shining_road') {
-        // 베롯 - 샤이닝 로드: 세로 20칸 파괴 -> 빛 속성 피해 -> 2턴간 주는 데미지 50% 증가
+        // 베롯 - 샤이닝 로드: 세로 20칸 파괴 -> 빛 속성 피해 -> 2턴간 주는 빛 속성 데미지 50% 증가
         this.sound.playSlash();
         this.triggerHitstop(0.105, 0.42, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '🌟 샤이닝 로드!! (2T 피해 +50%)', '#fef08a', 1.38);
+        this.spawnPopup(c + 0.5, r + 0.5, '🌟 샤이닝 로드!! (2T ✨피해 +50%)', '#fef08a', 1.38);
         for (const p of runVerticalCols(20, '#ffc312', '#fef08a')) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.addAtkBuffPercent(0.5, 2));
+        this.queuePendingSkillEffect(() => this.addAtkBuffPercent(0.5, 2, 1));
         this.addScore(620);
       } else if (sid === 'heavy_dynamite') {
         // 마기오 - 헤비 픽스액스: 대각선 4방향 20칸 반사 파괴 -> 불 속성 피해
@@ -5317,13 +5348,13 @@
         }
         this.addScore(680);
       } else if (sid === 'bind_whip') {
-        // 메루올 - 바인드 휩: 대각선 4방향 25칸 반사 파괴 -> 빛 속성 피해 -> 다음 공격 적 턴 2턴 지연
-        this.sound.playArcane();
+        // 메루올 - 바인드 휩: 대각선 4방향 25칸 반사 파괴 -> 물 속성 피해 -> 다음 공격 적 턴 2턴 지연
+        this.sound.playSplash();
         this.sound.playSlash();
         this.triggerHitstop(0.115, 0.5, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '❄️ 바인드 휩!! (공격 턴 +2)', '#fef08a', 1.42);
-        this.spawnShockwave(c + 0.5, r + 0.5, 5.0, '#ffc312');
-        for (const p of runDiagonalBounce(25, '#ffc312', '#fef08a')) {
+        this.spawnPopup(c + 0.5, r + 0.5, '❄️ 바인드 휩!! (공격 턴 +2)', '#bae6fd', 1.42);
+        this.spawnShockwave(c + 0.5, r + 0.5, 5.0, '#38bdf8');
+        for (const p of runDiagonalBounce(25, '#38bdf8', '#bae6fd')) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
         this.queuePendingSkillEffect(() => this.delayTargetMonstersTurns(2, 1));
@@ -5364,26 +5395,24 @@
         this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 5, 4));
         this.addScore(820);
       } else if (sid === 'crossbow_shot') {
-        // 비로쉬 - 크로스보우 샷: 이 위치와 무작위 구간들 세로 30칸 파괴 -> 어둠 속성 피해
+        // 비로쉬 - 크로스보우 샷: 이 위치와 무작위 구간들 세로 30칸 파괴 -> 풀 속성 피해
         this.sound.playArcane();
         this.sound.playSlash();
         this.triggerHitstop(0.115, 0.5, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '🎯 크로스보우 샷!!', '#ddb8ff', 1.42);
-        this.spawnShockwave(c + 0.5, r + 0.5, 5.0, '#7c3aed');
-        for (const p of runVerticalCols(30, '#9b4dff', '#ddb8ff')) {
+        this.spawnPopup(c + 0.5, r + 0.5, '🎯 크로스보우 샷!!', '#93f5b4', 1.42);
+        this.spawnShockwave(c + 0.5, r + 0.5, 5.0, '#26c963');
+        for (const p of runVerticalCols(30, '#26c963', '#93f5b4')) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
         this.addScore(780);
       } else if (sid === 'axe_bite') {
-        // 바크 - 액스바이트: 정중앙을 타격해 주변 30칸 파괴 -> 빛 속성 피해
+        // 바크 - 액스바이트: 이 위치와 무작위 구간들 가로 30칸 파괴 -> 빛 속성 피해
         this.sound.playSlash();
         this.sound.playFireball();
         this.triggerHitstop(0.115, 0.52, true);
-        const centerCoord = (GRID_SIZE - 1) / 2;
-        this.spawnBeam(c, r, centerCoord, centerCoord, '#fef08a');
-        this.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, '🪓 액스바이트!!', '#fef08a', 1.44);
-        this.spawnShockwave(GRID_SIZE / 2, GRID_SIZE / 2, 5.4, '#fbbf24');
-        for (const p of pickNearestCells(30, centerCoord, centerCoord)) {
+        this.spawnPopup(c + 0.5, r + 0.5, '🪓 액스바이트!!', '#fef08a', 1.44);
+        this.spawnShockwave(c + 0.5, r + 0.5, 5.2, '#ffc312');
+        for (const p of runHorizontalRows(30, '#ffc312', '#fef08a')) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
         this.addScore(780);
@@ -12119,12 +12148,14 @@
 
     const buffPill = document.getElementById('mp-buff-pill');
     if (buffPill) {
-      const buffAmt = game.getAtkBuffTotal();
-      const buffTurns = game.getMaxAtkBuffTurns();
-      buffPill.style.display = buffAmt > 0 ? 'inline-flex' : 'none';
-      if (buffAmt > 0) {
-        const pct = Math.max(10, Math.round((buffAmt / BASE_HERO_ATK) * 100));
-        buffPill.textContent = `🌟 피해+${pct}% (${buffTurns}T)`;
+      const summaries = game.getActiveAtkBuffSummary();
+      buffPill.style.display = summaries.length > 0 ? 'inline-flex' : 'none';
+      if (summaries.length > 0) {
+        buffPill.textContent = summaries.map((s) => {
+          const pct = Math.max(10, Math.round((s.amount / BASE_HERO_ATK) * 100));
+          const elEmoji = typeof s.element === 'number' && BLOCKS[s.element] ? BLOCKS[s.element].emoji : '🌟';
+          return `${elEmoji} 피해+${pct}% (${s.turns}T)`;
+        }).join(' · ');
       }
     }
     document.getElementById('mp-coin-label').textContent = `🪙 ${(saveData.coins || 0).toLocaleString()}`;
@@ -13060,7 +13091,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.28.1 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.28.2 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
