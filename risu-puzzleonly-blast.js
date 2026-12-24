@@ -1,22 +1,22 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.28.2
+//@version 0.29.0
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.28.2
+//@display-name 퍼즐온리 블라스트 0.29.0
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.28.2)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.29.0)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
- * - 중앙 적 공격 카운트다운(교대 공격 · 보스 단독 3턴 고속 공격 & 선처치 공격 저지) + 스테이지 진행 비례 난이도 상승
+ * - 중앙 적 공격 카운트다운(교대 공격 · 보스 단독 5턴 주기 & 선처치 공격 저지) + 스테이지·동행 인원 비례 난이도 상승
  * - 웨이브 구성: 일반 스테이지(1→1→2마리) · 보스 스테이지(2→3→보스 단독 1마리)
- * - 동료 20인 체계 & 1명 집중 동행(동료 영입 & 강화 · 소드 스윙 제거 · 영입 전용 축하 팝업에서 동행하기/대기시키기 즉시 선택)
+ * - 동료 20인 체계 & 구간별 동행 확장(칠리~민트 1명 · 후르츠~시나몬 2명 · 소다~증기 3명 · 고스트~ 4명 · 영입 축하 팝업 즉시 편성)
  * - RisuAI 채팅 답장 완료 시 🎟️ 부스터 이용권(💣 폭탄 · 🚀 폭죽 · 🌈 무지개) 중 랜덤 1장 지급, 스테이지 시작 전 자유 선택 사용!
  * - 동적 4색 보드(동행 동료 속성 최우선 → 적 약점 우선 → 기타 랜덤) + 연타 가능한 쾌속 구체/입력 버퍼링!
- * - 15개 랜드 × 5스테이지 × 3웨이브(총 75스테이지, 5-3 보스 단독전) · 총 56종 몬스터(일반 43 · 보스 13)!
+ * - 15개 랜드 × 3~5스테이지 × 3웨이브 · 총 56종 몬스터(일반 43 · 보스 13)!
  * - 스테이지 공식 기믹 11종 + 3단계 라이브 튜토리얼 & 기믹 도감
  *
  * 설치 방법:
@@ -38,7 +38,7 @@
   const MAX_WAVE = 3;
   const BOARD_COLOR_COUNT = 4;
   const MAX_OBSTACLE_ON_BOARD = 16;
-  const MAX_EQUIPPED_SKILLS = 1;
+  const MAX_EQUIPPED_SKILLS = 4;
   const BOOSTER_TICKET_TYPES = [
     { id: 'bomb', name: '폭탄 이용권', shortName: '폭탄', icon: '💣', booster: 'bomb', desc: '시작 시 보드에 💣 폭탄 1개 배치' },
     { id: 'rocket', name: '폭죽 이용권', shortName: '폭죽', icon: '🚀', booster: 'rocket', desc: '시작 시 보드에 🚀 폭죽(로켓) 1개 배치' },
@@ -431,6 +431,20 @@
     return STAGES.find((st) => st.id === stageId) || STAGES[0];
   }
 
+  // v0.29.0: 구간별 동료 최대 동행 인원
+  // - 칠리 사막 ~ 민트 해변(0~3): 1명
+  // - 후르츠 아일랜드 ~ 시나몬 광산(4~8): 2명
+  // - 소다 해협 ~ 증기의 숲(9~12): 3명
+  // - 고스트 포레스트 ~ 버번 협곡(13~14): 4명
+  function getStageCompanionLimit(stageOrId) {
+    const id = typeof stageOrId === 'string' ? stageOrId : stageOrId?.id;
+    const landIdx = STAGES.findIndex((st) => st.id === id);
+    if (landIdx < 0 || landIdx <= 3) return 1;
+    if (landIdx <= 8) return 2;
+    if (landIdx <= 12) return 3;
+    return 4;
+  }
+
   function isStageUnlocked(stageOrId, data) {
     const st = typeof stageOrId === 'string' ? STAGES.find((s) => s.id === stageOrId) : stageOrId;
     if (!st) return false;
@@ -596,8 +610,9 @@
       if (!validStageIds.has(merged.lastStageId)) merged.lastStageId = 'chili_desert';
       merged.lastSubStage = Math.max(1, Math.min(getLandSubStageCount(merged.lastStageId), Math.floor(Number(merged.lastSubStage) || 1)));
       const autoRecruited = autoRecruitUnlockedCompanions(merged);
+      const initSlotCap = getStageCompanionLimit(merged.lastStageId);
       for (const sk of autoRecruited) {
-        if (merged.equippedSkills.length < MAX_EQUIPPED_SKILLS && !merged.equippedSkills.includes(sk.id)) {
+        if (merged.equippedSkills.length < initSlotCap && !merged.equippedSkills.includes(sk.id)) {
           merged.equippedSkills.push(sk.id);
         }
       }
@@ -1661,13 +1676,19 @@
 
   let nextMonsterId = 1;
 
-  // v0.24.0 15랜드·5서브스테이지 점진적 난이도 상승 공식 (공격력 10 고정 · ❤️ 3회 피격 · 15~20턴 마지노선 · 클리어률 ~40% 목표)
+  // v0.29.0 15랜드 점진적 난이도 + 구간별 동료 동행(1/2/3/4명) 보정 공식 (공격력 10 고정 · ❤️ 3회 피격 · 15~20턴 마지노선)
   const STAGE_DIFF_CFG = {
     waveBaseHp: [29, 33, 38], // 1랜드 1S 기준 W1: 290, W2: 330, W3: 270×2 (총 1,160)
-    bossBaseHp: 52,           // 1랜드 보스 단독 520 → 15랜드 보스 단독 1,280 (3턴 고속 공격)
+    bossBaseHp: 52,           // 1랜드 보스 단독 520 → 구간별 동행 인원 보정 적용
     landHpStep: 0.085,        // 랜드별 기본 성장폭
-    lateLandHpAccel: 0.025,   // 5랜드(20칸급 동료 해금) 이후 가속 성장 (1랜드 1.00× → 5랜드 1.365× → 10랜드 1.915× → 15랜드 2.465×)
+    lateLandHpAccel: 0.025,   // 5랜드(20칸급 동료 해금) 이후 가속 성장
     subHpStep: 0.075,         // 서브 스테이지(1~5)별 점진 상승 (1S 1.00× → 5S 1.30×)
+    companionSlotHpMult: {
+      1: 1.00, // 칠리 사막 ~ 민트 해변 (동행 1명)
+      2: 1.12, // 후르츠 아일랜드 ~ 시나몬 광산 (동행 2명: +12%)
+      3: 1.24, // 소다 해협 ~ 증기의 숲 (동행 3명: +24%)
+      4: 1.36, // 고스트 포레스트 ~ 버번 협곡 (동행 4명: +36%)
+    },
     nightmarePumpkinHpMult: 0.90,
     stoneEaterHpMult: 0.60,
     jetbirdHpMult: 0.38,
@@ -1680,7 +1701,9 @@
     const landSubCount = getLandSubStageCount(stage);
     const sub = Math.max(1, Math.min(landSubCount, Math.floor(Number(subStage) || 1)));
     const wIdx = Math.max(0, Math.min(STAGE_WAVE_COUNT - 1, Math.floor(Number(waveInStage) || 1) - 1));
-    const landFactor = 1 + landIdx * STAGE_DIFF_CFG.landHpStep + Math.max(0, landIdx - 3) * STAGE_DIFF_CFG.lateLandHpAccel;
+    const slotLimit = getStageCompanionLimit(stage);
+    const slotHpMult = STAGE_DIFF_CFG.companionSlotHpMult[slotLimit] || 1.0;
+    const landFactor = (1 + landIdx * STAGE_DIFF_CFG.landHpStep + Math.max(0, landIdx - 3) * STAGE_DIFF_CFG.lateLandHpAccel) * slotHpMult;
     const subFactor = 1 + (sub - 1) * STAGE_DIFF_CFG.subHpStep;
     const countScale = countInWave >= 3 ? 0.56 : countInWave === 2 ? 0.72 : 1.0;
 
@@ -2818,8 +2841,8 @@
     chargeOtherEquippedSkills(excludeSkillId, amount = 2) {
       if (amount <= 0) return;
       const eq = this.getEquippedSkills();
-      if (MAX_EQUIPPED_SKILLS <= 1 || eq.length <= 1) {
-        // 1스킬 체계에서는 장착 스킬(자신) 게이지 즉시 충전!
+      if (this.getMaxCompanionSlots() <= 1 || eq.length <= 1) {
+        // 1명 동행 구간 또는 단독 동행 시 장착 동료 게이지 즉시 충전
         const selfBonus = Math.max(amount, 6);
         for (const sid of eq) {
           this.skillCharges[sid] = (this.skillCharges[sid] || 0) + selfBonus;
@@ -2893,21 +2916,27 @@
       this.canvas.removeEventListener('pointerleave', this._onPointerLeave);
     }
 
+    getMaxCompanionSlots() {
+      return getStageCompanionLimit(this.currentStage || this.currentStageId || this.saveData?.lastStageId);
+    }
+
     getEquippedSkills() {
+      const cap = this.getMaxCompanionSlots();
       return (Array.isArray(this.equippedSkills) ? this.equippedSkills : [])
         .filter((id) => Boolean(HERO_SKILLS[id]))
-        .slice(0, MAX_EQUIPPED_SKILLS);
+        .slice(0, cap);
     }
 
     syncEquippedSkills(list) {
       const prevSet = new Set(this.activeColors || []);
       const next = [...new Set((Array.isArray(list) ? list : []).filter((id) => Boolean(HERO_SKILLS[id])))].slice(0, MAX_EQUIPPED_SKILLS);
       this.equippedSkills = next;
-      for (const sid of this.equippedSkills) {
+      const activeEq = this.getEquippedSkills();
+      for (const sid of activeEq) {
         if (typeof this.skillCharges[sid] !== 'number') this.skillCharges[sid] = 0;
       }
       for (const sid of Object.keys(this.skillCharges)) {
-        if (!this.equippedSkills.includes(sid)) delete this.skillCharges[sid];
+        if (!activeEq.includes(sid)) delete this.skillCharges[sid];
       }
       if (Array.isArray(this.monsters) && this.monsters.length > 0) {
         this.activeColors = this.computeActiveColors(this.monsters);
@@ -2926,7 +2955,7 @@
           chosen.push(cid);
         }
       };
-      // 1순위: 현재 동행 중인 동료(1명)의 요구 속성 최우선 포함
+      // 1순위: 현재 스테이지에서 동행 중인 동료들(최대 1~4명)의 요구 속성 최우선 포함
       for (const sid of this.getEquippedSkills()) {
         const sk = HERO_SKILLS[sid];
         if (sk && typeof sk.reqColor === 'number' && sk.reqColor >= 0) addColor(sk.reqColor);
@@ -9298,6 +9327,38 @@
         width: 22px; height: 22px; object-fit: contain; flex-shrink: 0;
         filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
       }
+      .mp-skill-grid.cols-2 .mp-skill-mini-sd { width: 18px; height: 18px; }
+      .mp-shop-party-bar {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px;
+        margin: -2px 0 8px;
+      }
+      .mp-shop-party-chip {
+        display: inline-flex; align-items: center; gap: 4px;
+        padding: 3px 6px 3px 5px; border-radius: 999px;
+        background: rgba(34, 197, 94, 0.16); border: 1.5px solid rgba(134, 239, 172, 0.55);
+        color: #dcfce7; font-size: 10.5px; font-weight: 800; line-height: 1.1;
+      }
+      .mp-shop-party-chip.active {
+        border-color: #fde047; background: rgba(253, 224, 71, 0.2); color: #fef9c3;
+      }
+      .mp-shop-party-chip-go {
+        display: inline-flex; align-items: center; gap: 3px;
+        background: none; border: none; padding: 0; color: inherit;
+        font: inherit; cursor: pointer;
+      }
+      .mp-shop-party-chip-x {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 15px; height: 15px; border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.25); background: rgba(0, 0, 0, 0.28);
+        color: #fecaca; font-size: 9.5px; font-weight: 900; line-height: 1; cursor: pointer; padding: 0;
+      }
+      .mp-shop-party-chip-x:hover { background: rgba(239, 68, 68, 0.45); color: #fff; }
+      .mp-shop-party-empty {
+        display: inline-flex; align-items: center; gap: 3px;
+        padding: 3px 8px; border-radius: 999px;
+        border: 1.5px dashed rgba(253, 224, 71, 0.45); background: rgba(253, 224, 71, 0.08);
+        color: #fde68a; font-size: 10px; font-weight: 800; line-height: 1.1;
+      }
 
       /* Companion Recruitment Celebration Modal (v0.25.0 / SD portraits v0.26.0) */
       #mp-recruit-modal { z-index: 75; }
@@ -9935,8 +9996,9 @@
           <div class="mp-modal" id="mp-shop-modal">
             <div class="mp-card" style="max-width:396px;">
               <h3>🤝 동료 영입 & 강화</h3>
-              <p style="margin-bottom:8px;">동료는 1명까지 동행 가능하며 영입한 동료는 코인을 이용하여 강화할 수 있습니다.</p>
+              <p id="mp-shop-desc" style="margin-bottom:6px;font-size:11px;line-height:1.4;">칠리~민트 1명 · 후르츠~시나몬 2명 · 소다~증기 3명 · 고스트~ 4명 동행 가능! 영입한 동료는 코인으로 강화할 수 있습니다.</p>
               <div class="mp-cur-strip" id="mp-shop-coins">🪙 보유 코인: 0 · 동행 중인 동료 없음</div>
+              <div class="mp-shop-party-bar" id="mp-shop-party-bar"></div>
               <div class="mp-shop-list" id="mp-shop-list"></div>
               <div class="mp-modal-actions">
                 <button class="mp-btn mp-btn-gold" id="mp-shop-close">닫기</button>
@@ -10027,7 +10089,7 @@
               <div class="mp-tut-box">
                 <div class="mp-tut-row"><strong>❤️ 3하트 체력 &amp; 교대 공격:</strong> 체력은 <b>피격 가능 횟수(3회)</b>로 하트 안에 표시되며 1회 피격마다 <b>1씩 감소</b>합니다! 몬스터들은 중앙 배너 순서대로 <b>5~6턴(후반 4~5턴)마다 교대 공격</b>(보스 단독전은 <b>5턴 주기 · 최대 15턴</b>)하며, 0턴 전 처치 시 <b>공격을 저지</b>할 수 있어요!</div>
                 <div class="mp-tut-row"><strong>💬 답장 알림 &amp; 부스터 이용권:</strong> 리수에서 AI 답장이 도착하면 상단 알림 배지가 반짝이며, <b>💣 폭탄 · 🚀 폭죽 · 🌈 무지개 이용권 중 랜덤 1장</b>이 지급됩니다! 스테이지 시작 전(또는 첫 터치 전) 원하는 이용권을 선택해 바로 배치하세요!</div>
-                <div class="mp-tut-row"><strong>🤝 동료 1명 동행 &amp; 동적 4색 보드:</strong> <b>동료 영입 &amp; 강화</b>에서 원하는 <b>동료 1명</b>과 동행할 수 있으며, 보드가 <b>동행 동료 속성 → 적 약점 → 기타</b> 순의 <b>4색</b>으로 자동 구성됩니다!</div>
+                <div class="mp-tut-row"><strong>🤝 구간별 동료 동행(1~4명) &amp; 동적 4색 보드:</strong> <b>칠리~민트 1명 · 후르츠~시나몬 2명 · 소다~증기 3명 · 고스트~ 4명</b>까지 동행할 수 있으며, 보드가 <b>동행 동료 속성 → 적 약점 → 기타</b> 순의 <b>4색</b>으로 자동 구성됩니다!</div>
                 <div class="mp-tut-row"><strong>🧩 연타 퍼즐 &amp; 특수 아이템:</strong> 같은 색 블록 <b>2개 이상</b>을 연타해 터트리세요! <b>5개(폭죽) · 7개(폭탄) · 9개(무지개)</b> 이상 묶으면 아이템이 생성되며 웨이브가 넘어가도 유지됩니다!</div>
                 <div class="mp-tut-row"><strong>👑 보스 약점 &amp; 기믹 마크:</strong> 보스는 <b>약점 속성 피해를 1배로 받고 그 외 피해는 1/3</b>만 받습니다! 기믹 특효 보스(🧨·⛲·🍯·🎋)는 <b>기믹 공격 1배 · 약점 일반 공격 1/3(비약점 면역)</b>이 적용되며, 보스의 <b>공격 턴 옆 마크</b>가 약점·기믹의 힌트입니다. 초반 4개 랜드는 <b>3스테이지(3S 보스)</b>, 이후 랜드는 <b>5스테이지(5S 보스)</b>로 구성돼요!</div>
                 <div class="mp-tut-row"><strong>⚡ 동료 스킬 블록 &amp; 코인 강화:</strong> 게이지가 가득 차면 보드 위에 <b>동료 스킬 블록</b>이 등장하며 <b>턴 소모 없이 고유 스킬을 외치며 발동</b>됩니다. 1~4랜드 1스테이지 클리어 시 초반 동료가 자동 영입되며, 이후 코인으로 새 동료 영입·강화를 할 수 있어요!</div>
@@ -10774,7 +10836,7 @@
     document.getElementById('mp-dbg-unlock-skills')?.addEventListener('click', async () => {
       saveData.unlockedSkills = Object.keys(HERO_SKILLS);
       if (!Array.isArray(saveData.equippedSkills) || saveData.equippedSkills.length === 0) {
-        saveData.equippedSkills = Object.keys(HERO_SKILLS).slice(0, MAX_EQUIPPED_SKILLS);
+        saveData.equippedSkills = Object.keys(HERO_SKILLS).slice(0, getCurrentCompanionLimit());
         saveData.selectedSkill = saveData.equippedSkills[0] || null;
         if (game) game.syncEquippedSkills(saveData.equippedSkills);
       }
@@ -11695,6 +11757,7 @@
           : subCleared > 0
             ? `<span class="mp-stage-pill">${subCleared}/${subCount} 클리어</span>`
             : '<span class="mp-stage-pill">NEW</span>';
+      const slotLim = getStageCompanionLimit(st);
       const gmLine = gm ? `${gm.icon} 기믹: ${gm.name}` : '기믹 없음 (입문)';
       const subBtnsHtml = isExpanded ? `
         <div class="mp-substage-row" style="--mp-sub-cols:${subCount};">
@@ -11714,7 +11777,7 @@
           <div class="mp-stage-thumb">${thumbSrc ? `<img src="${thumbSrc}" alt="${bossBase.name}" draggable="false" />` : `<div style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:#e0f2fe;background:rgba(15,23,42,0.45);border-radius:8px;line-height:1.1;"><span>${st.icon}</span><span style="font-size:8px;margin-top:2px;">${bossBase.name}</span></div>`}</div>
           <div class="mp-stage-info">
             <div class="mp-stage-name">${st.icon} ${st.name} ${statusBadge}</div>
-            <div class="mp-stage-sub">${gmLine} · 보스: ${bossBase.name} (${subCount}S)</div>
+            <div class="mp-stage-sub">${gmLine} · 🤝 동행 ${slotLim}명 · 보스: ${bossBase.name} (${subCount}S)</div>
           </div>
           <div class="mp-stage-go">${isExpanded ? '닫기 ▲' : '선택 ▼'}</div>
         </button>${subBtnsHtml}`;
@@ -12210,14 +12273,17 @@
     const gridEl = document.getElementById('mp-skill-grid');
     if (gridEl) {
       const eq = game.getEquippedSkills();
+      const maxSlots = game.getMaxCompanionSlots();
+      const ownedCnt = Array.isArray(saveData.unlockedSkills) ? saveData.unlockedSkills.length : 0;
+      const showAddTile = eq.length > 0 && eq.length < maxSlots && ownedCnt > eq.length;
+      const tileCount = eq.length === 0 ? 1 : (eq.length + (showAddTile ? 1 : 0));
       const prevRows = Number(gridEl.dataset.rows || 1);
-      const nextRows = eq.length >= 3 ? 2 : 1;
+      const nextRows = tileCount >= 3 ? 2 : 1;
       gridEl.dataset.rows = String(nextRows);
-      gridEl.classList.toggle('cols-2', eq.length >= 2);
+      gridEl.classList.toggle('cols-2', tileCount >= 2);
       if (eq.length === 0) {
-        const ownedCnt = Array.isArray(saveData.unlockedSkills) ? saveData.unlockedSkills.length : 0;
         const emptyTxt = ownedCnt > 0
-          ? `🤝 동행 동료 0/${MAX_EQUIPPED_SKILLS}명 · 클릭해 동행 편성!`
+          ? `🤝 동행 동료 0/${maxSlots}명 · 클릭해 동행 편성!`
           : '🤝 동행 동료 없음 · 1스테이지 클리어 시 블레인 영입!';
         gridEl.innerHTML = `
           <button class="mp-skill-mini mp-skill-empty" type="button" title="클릭해 동료 영입 & 강화 열기">
@@ -12227,8 +12293,8 @@
             </div>
           </button>`;
       } else {
-        const isMulti = eq.length >= 2;
-        gridEl.innerHTML = eq.map((sid) => {
+        const isMulti = tileCount >= 2;
+        const tilesHtml = eq.map((sid) => {
           const sk = HERO_SKILLS[sid];
           if (!sk) return '';
           const chargeMax = getEffectiveSkillChargeMax(sk, saveData);
@@ -12243,7 +12309,7 @@
             ? `<img class="mp-skill-mini-sd" src="${portrait}" alt="${sk.name}" />`
             : '';
           const label = onBoard > 0
-            ? (isMulti ? `${sk.icon} ${sk.skillName || dispName} 대기` : `${sk.icon} ${sk.skillName || dispName} 보드 대기 (${onBoard})`)
+            ? (isMulti ? `${sk.icon} ${sk.skillName || dispName}` : `${sk.icon} ${sk.skillName || dispName} 보드 대기 (${onBoard})`)
             : (isMulti ? `${sk.icon} ${dispName}` : `${sk.icon} ${fullTitle}`);
           const rightTxt = onBoard > 0 ? `⚡${onBoard}` : `${cur}/${chargeMax}`;
           return `
@@ -12255,6 +12321,15 @@
               </div>
             </button>`;
         }).join('');
+        const addTileHtml = showAddTile
+          ? `<button class="mp-skill-mini mp-skill-empty" type="button" title="현재 스테이지에서 동료를 최대 ${maxSlots}명까지 동행할 수 있습니다! 클릭해 편성하기">
+              <div class="mp-skill-mini-txt">
+                <span class="mp-skill-mini-name">➕ 동행 추가</span>
+                <span>${eq.length}/${maxSlots}</span>
+              </div>
+            </button>`
+          : '';
+        gridEl.innerHTML = tilesHtml + addTileHtml;
       }
       if (prevRows !== nextRows && scheduleFitFn) scheduleFitFn();
     }
@@ -12268,6 +12343,49 @@
 
     renderTurn0TicketBar();
     renderReplyBanner();
+  }
+
+  function getCurrentCompanionLimit() {
+    return getStageCompanionLimit(game ? game.currentStage : saveData?.lastStageId);
+  }
+
+  function getActivePartyIds() {
+    const cap = getCurrentCompanionLimit();
+    if (game) return game.getEquippedSkills();
+    return (Array.isArray(saveData?.equippedSkills) ? saveData.equippedSkills : [])
+      .filter((id) => Boolean(HERO_SKILLS[id]))
+      .slice(0, cap);
+  }
+
+  async function equipCompanionWithLimit(sid) {
+    if (!sid || !HERO_SKILLS[sid] || !Array.isArray(saveData?.unlockedSkills) || !saveData.unlockedSkills.includes(sid)) return false;
+    const cap = getCurrentCompanionLimit();
+    const curActive = getActivePartyIds();
+    if (curActive.includes(sid)) return false;
+    const nextActive = curActive.length < cap
+      ? [...curActive, sid]
+      : [...curActive.slice(0, Math.max(0, cap - 1)), sid];
+    const savedAll = Array.isArray(saveData.equippedSkills) ? saveData.equippedSkills : [];
+    const overflow = nextActive.length >= cap
+      ? savedAll.slice(cap).filter((id) => Boolean(HERO_SKILLS[id]) && !nextActive.includes(id))
+      : [];
+    const nextEq = [...nextActive, ...overflow].slice(0, MAX_EQUIPPED_SKILLS);
+    saveData.equippedSkills = nextEq;
+    saveData.selectedSkill = nextEq[0] || null;
+    if (game) game.syncEquippedSkills(nextEq);
+    if (game && (game.status === 'playing' || game.status === 'animating')) saveData.activeRun = game.serializeRun();
+    await saveGameData(saveData);
+    return true;
+  }
+
+  async function unequipCompanionById(sid) {
+    const curActive = getActivePartyIds();
+    const nextActive = curActive.filter((id) => id !== sid);
+    saveData.equippedSkills = nextActive;
+    saveData.selectedSkill = nextActive[0] || null;
+    if (game) game.syncEquippedSkills(nextActive);
+    if (game && (game.status === 'playing' || game.status === 'animating')) saveData.activeRun = game.serializeRun();
+    await saveGameData(saveData);
   }
 
   const pendingRecruitQueue = [];
@@ -12285,10 +12403,12 @@
     const skillEl = document.getElementById('mp-recruit-skill');
     const descEl = document.getElementById('mp-recruit-desc');
     const statusEl = document.getElementById('mp-recruit-status');
+    const equipBtn = document.getElementById('mp-recruit-equip');
 
     const reqBlk = BLOCKS[sk.reqColor];
-    const curEqIds = game ? game.getEquippedSkills() : (Array.isArray(saveData?.equippedSkills) ? saveData.equippedSkills : []);
-    const curCompanion = curEqIds[0] ? HERO_SKILLS[curEqIds[0]] : null;
+    const cap = getCurrentCompanionLimit();
+    const curEqIds = getActivePartyIds();
+    const lastCompanion = curEqIds.length > 0 ? HERO_SKILLS[curEqIds[curEqIds.length - 1]] : null;
     if (ribbonEl) {
       ribbonEl.textContent = sk.autoRecruit
         ? '🎉 NEW COMPANION · 동료 합류! 🎉'
@@ -12315,11 +12435,20 @@
     if (descEl) descEl.textContent = sk.desc;
     if (statusEl) {
       statusEl.classList.remove('roster');
-      if (curCompanion && curCompanion.id !== sk.id) {
-        statusEl.textContent = `🤝 바로 동행할까요? (현재 동행: ${curCompanion.icon} ${curCompanion.name})`;
+      if (curEqIds.length < cap) {
+        statusEl.textContent = curEqIds.length > 0
+          ? `🤝 빈 동행 슬롯(${curEqIds.length}/${cap}명)에 바로 합류할까요?`
+          : `🤝 새로운 동료가 합류했습니다! 바로 동행할까요? (최대 ${cap}명)`;
+      } else if (lastCompanion && lastCompanion.id !== sk.id) {
+        statusEl.textContent = cap === 1
+          ? `🤝 바로 동행할까요? (현재 동행: ${lastCompanion.icon} ${lastCompanion.name})`
+          : `🤝 동행 인원(${curEqIds.length}/${cap}명) 가득 참 · 동행 시 ${lastCompanion.icon} ${lastCompanion.name} 교체`;
       } else {
         statusEl.textContent = '🤝 새로운 동료가 합류했습니다! 바로 동행할까요?';
       }
+    }
+    if (equipBtn) {
+      equipBtn.textContent = curEqIds.length > 0 && curEqIds.length < cap ? '🤝 동행 추가' : '🤝 동행하기';
     }
     if (sound && typeof sound.playRecruitFanfare === 'function') sound.playRecruitFanfare();
     modal.classList.add('show');
@@ -12340,12 +12469,7 @@
     const entry = activeRecruitEntry;
     const sk = entry?.skill;
     if (shouldEquip && sk && !entry.isPreview && Array.isArray(saveData?.unlockedSkills) && saveData.unlockedSkills.includes(sk.id)) {
-      const nextEq = [sk.id];
-      saveData.equippedSkills = nextEq;
-      saveData.selectedSkill = sk.id;
-      if (game) game.syncEquippedSkills(nextEq);
-      if (game && (game.status === 'playing' || game.status === 'animating')) saveData.activeRun = game.serializeRun();
-      await saveGameData(saveData);
+      await equipCompanionWithLimit(sk.id);
       if (sound && typeof sound.playPop === 'function') sound.playPop(2, 4, true);
       if (document.getElementById('mp-shop-modal')?.classList.contains('show')) renderShopModal();
       renderHud();
@@ -12382,18 +12506,19 @@
 
   function renderShopModal() {
     const coins = saveData.coins || 0;
-    const eq = game ? game.getEquippedSkills() : (Array.isArray(saveData.equippedSkills) ? saveData.equippedSkills : []);
+    const curStage = game ? game.currentStage : getStageById(saveData.lastStageId);
+    const maxSlots = getStageCompanionLimit(curStage);
+    const eq = getActivePartyIds();
     const eqSkill = eq[0] ? HERO_SKILLS[eq[0]] : null;
+
+    const descEl = document.getElementById('mp-shop-desc');
+    if (descEl) {
+      descEl.innerHTML = `<b>${curStage.icon} ${curStage.name}</b> 최대 <b>${maxSlots}명</b> 동행 가능 · 영입한 동료는 코인으로 강화할 수 있습니다.<br/><span style="font-size:10px;opacity:0.86;">칠리~민트 1명 · 후르츠~시나몬 2명 · 소다~증기 3명 · 고스트~ 4명</span>`;
+    }
+
     const coinsEl = document.getElementById('mp-shop-coins');
     if (coinsEl) {
-      if (eqSkill) {
-        const eqLabel = eqSkill.skillName && eqSkill.skillName !== eqSkill.name
-          ? `${getSkillDisplayName(eqSkill, saveData)} · ${eqSkill.skillName}`
-          : getSkillDisplayName(eqSkill, saveData);
-        coinsEl.textContent = `🪙 ${coins.toLocaleString()} 코인 · 동행 중: ${eqSkill.icon} ${eqLabel}`;
-      } else {
-        coinsEl.textContent = `🪙 ${coins.toLocaleString()} 코인 · 동행 중인 동료 없음`;
-      }
+      coinsEl.textContent = `🪙 ${coins.toLocaleString()} 코인 · 동행 중 ${eq.length}/${maxSlots}명`;
     }
 
     const listEl = document.getElementById('mp-shop-list');
@@ -12405,8 +12530,55 @@
     const hiddenCount = allSkills.length - visibleSkills.length;
     shopVisibleIdsCache = visibleSkills.map((s) => s.id);
 
+    const renderPartyBar = () => {
+      const partyBarEl = document.getElementById('mp-shop-party-bar');
+      if (!partyBarEl) return;
+      if (visibleSkills.length === 0) {
+        partyBarEl.innerHTML = '';
+        return;
+      }
+      const chips = [];
+      for (let i = 0; i < maxSlots; i++) {
+        const sid = eq[i];
+        const member = sid ? HERO_SKILLS[sid] : null;
+        if (member) {
+          const isSelected = member.id === shopCarouselSelectedId;
+          chips.push(`
+            <span class="mp-shop-party-chip ${isSelected ? 'active' : ''}">
+              <button type="button" class="mp-shop-party-chip-go" data-party-jump="${member.id}" title="${member.name} 보기">${member.icon} ${member.name}</button>
+              <button type="button" class="mp-shop-party-chip-x" data-party-remove="${member.id}" title="${member.name} 동행 해제">✕</button>
+            </span>`);
+        } else {
+          chips.push(`<span class="mp-shop-party-empty">+ 빈 슬롯 ${i + 1}</span>`);
+        }
+      }
+      partyBarEl.innerHTML = chips.join('');
+      partyBarEl.querySelectorAll('button[data-party-jump]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const jumpId = btn.dataset.partyJump;
+          if (jumpId && shopVisibleIdsCache.includes(jumpId)) {
+            shopCarouselSelectedId = jumpId;
+            if (sound && typeof sound.playPop === 'function') sound.playPop(1, 2, false);
+            renderShopModal();
+          }
+        });
+      });
+      partyBarEl.querySelectorAll('button[data-party-remove]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const remId = btn.dataset.partyRemove;
+          if (!remId) return;
+          await unequipCompanionById(remId);
+          if (sound && typeof sound.playPop === 'function') sound.playPop(1, 2, false);
+          renderShopModal();
+          renderHud();
+          if (scheduleFitFn) scheduleFitFn();
+        });
+      });
+    };
+
     if (visibleSkills.length === 0) {
       shopCarouselSelectedId = null;
+      renderPartyBar();
       listEl.innerHTML = `
         <div style="text-align:center;padding:18px 12px;border-radius:14px;border:1.5px dashed rgba(253,224,71,0.45);background:rgba(253,224,71,0.08);font-size:12px;color:#fef08a;font-weight:800;line-height:1.5;">
           🔥 칠리 사막 1스테이지를 클리어하면<br/>첫 동료 <b>블레인</b>이 자동 영입됩니다!
@@ -12422,6 +12594,7 @@
     }
     const sk = visibleSkills[activeIdx];
     shopCarouselSelectedId = sk.id;
+    renderPartyBar();
 
     const total = visibleSkills.length;
     const canSlide = total > 1;
@@ -12443,9 +12616,13 @@
     if (isEq) {
       btnHtml = `<button class="eq" data-act="unequip" data-sid="${sk.id}" title="클릭하면 동행을 해제합니다">✅ 동행 중</button>`;
     } else if (isOwned) {
-      btnHtml = eq.length > 0
-        ? `<button data-act="equip" data-sid="${sk.id}" title="이 동료로 교체 동행하기">🔄 동행 교체</button>`
-        : `<button data-act="equip" data-sid="${sk.id}" title="이 동료와 동행하기">🤝 동행하기</button>`;
+      if (eq.length < maxSlots) {
+        btnHtml = `<button data-act="equip" data-sid="${sk.id}" title="빈 동행 슬롯(${eq.length}/${maxSlots})에 추가하기">${eq.length > 0 ? '🤝 동행 추가' : '🤝 동행하기'}</button>`;
+      } else if (maxSlots === 1) {
+        btnHtml = `<button data-act="equip" data-sid="${sk.id}" title="이 동료로 교체 동행하기">🔄 동행 교체</button>`;
+      } else {
+        btnHtml = `<button data-act="equip" data-sid="${sk.id}" title="동행 인원 가득 참 · 마지막 슬롯 동료와 교체하거나 상단 ✕ 버튼으로 원하는 동료를 해제하세요">🔄 마지막 교체</button>`;
+      }
     } else {
       btnHtml = `<button class="buy" data-act="buy" data-sid="${sk.id}" ${canBuy ? '' : 'disabled'}>🤝 영입 🪙${sk.cost.toLocaleString()}</button>`;
     }
@@ -12614,25 +12791,14 @@
           renderHud();
         } else if (act === 'equip') {
           if (!saveData.unlockedSkills.includes(sid)) return;
-          const nextEq = [sid];
-          saveData.equippedSkills = nextEq;
-          saveData.selectedSkill = sid;
-          if (game) game.syncEquippedSkills(nextEq);
+          await equipCompanionWithLimit(sid);
           sound.playPop(2, 4, true);
-          if (game && (game.status === 'playing' || game.status === 'animating')) saveData.activeRun = game.serializeRun();
-          await saveGameData(saveData);
           renderShopModal();
           renderHud();
           if (scheduleFitFn) scheduleFitFn();
         } else if (act === 'unequip') {
-          const curEq = game ? [...game.getEquippedSkills()] : (Array.isArray(saveData.equippedSkills) ? [...saveData.equippedSkills] : []);
-          const nextEq = curEq.filter((id) => id !== sid);
-          saveData.equippedSkills = nextEq;
-          saveData.selectedSkill = nextEq[0] || null;
-          if (game) game.syncEquippedSkills(nextEq);
+          await unequipCompanionById(sid);
           sound.playPop(1, 2, false);
-          if (game && (game.status === 'playing' || game.status === 'animating')) saveData.activeRun = game.serializeRun();
-          await saveGameData(saveData);
           renderShopModal();
           renderHud();
           if (scheduleFitFn) scheduleFitFn();
@@ -13091,7 +13257,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.28.2 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.29.0 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
