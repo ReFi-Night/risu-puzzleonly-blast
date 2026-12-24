@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.29.2
+//@version 0.29.3
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.29.2
+//@display-name 퍼즐온리 블라스트 0.29.3
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.29.2)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.29.3)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -3088,6 +3088,31 @@
       return true;
     }
 
+    applyTurn0PickedTickets(ticketIds = []) {
+      if (this.status !== 'playing' || this.waveNum !== 1 || this.turnCount > 0) return [];
+      this.saveData.boosterTickets = normalizeBoosterTickets(this.saveData.boosterTickets);
+      const uniqueIds = [...new Set((Array.isArray(ticketIds) ? ticketIds : []).filter((id) => Boolean(BOOSTER_TICKET_MAP[id])))];
+      const used = [];
+      for (const tid of uniqueIds) {
+        if ((this.saveData.boosterTickets[tid] || 0) <= 0) continue;
+        if (this.spawnTicketBoosterOnBoard(tid)) {
+          this.saveData.boosterTickets[tid] -= 1;
+          used.push(tid);
+        }
+      }
+      this.saveData.selectedTickets = normalizeSelectedTickets(this.saveData.selectedTickets, this.saveData.boosterTickets);
+      this.turn0TicketPromptDone = true;
+      if (used.length > 0) {
+        this.sound.playBoosterCreate();
+        const icons = used.map((id) => BOOSTER_TICKET_MAP[id]?.icon || '🎟️').join(' ');
+        this.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2 - 0.25, `🎟️ 시작 부스터 배치! ${icons}`, '#ffe066', 1.24);
+      }
+      this.computeClusterHints();
+      this.persistActiveRun();
+      this.cb.onHudUpdate();
+      return used;
+    }
+
     pickRandomActiveColor() {
       const pool = Array.isArray(this.activeColors) && this.activeColors.length > 0 ? this.activeColors : [0, 1, 2, 3];
       return pool[Math.floor(Math.random() * pool.length)];
@@ -3204,7 +3229,8 @@
       this.shockwaves = [];
 
       this.spawnWave(true);
-      this.applySelectedTicketsForStageStart();
+      const preUsedTickets = this.applySelectedTicketsForStageStart();
+      this.turn0TicketPromptDone = preUsedTickets.length > 0;
       this.ensurePlayableBoard(true);
       this.computeClusterHints();
       this.persistActiveRun();
@@ -3249,6 +3275,7 @@
         subStage: this.subStage || 1,
         waveNum: this.waveNum,
         turnCount: Math.max(0, Math.floor(Number(this.turnCount) || 0)),
+        t0Done: Boolean(this.turn0TicketPromptDone),
         heroLv: this.heroLv,
         heroHp: this.heroHp,
         heroShields: this.getShieldTotal(),
@@ -3285,6 +3312,7 @@
       this.saveData.lastSubStage = this.subStage;
       this.waveNum = Math.max(1, Math.min(STAGE_WAVE_COUNT, run.waveNum || 1));
       this.turnCount = Math.max(0, Math.floor(Number(run.turnCount) || (this.waveNum > 1 || (run.kills || 0) > 0 || (run.score || 0) > 0 ? 1 : 0)));
+      this.turn0TicketPromptDone = Boolean(run.t0Done) || this.waveNum > 1 || this.turnCount > 0;
       this.queuedTap = null;
       this._orbGen = (this._orbGen || 0) + 1;
       this.numColors = BOARD_COLOR_COUNT;
@@ -9729,24 +9757,59 @@
       }
 
       .mp-turn0-bar {
-        display: none; align-items: center; justify-content: space-between; gap: 5px;
-        margin: 0 10px 5px; padding: 5px 8px; border-radius: 12px;
-        background: linear-gradient(90deg, rgba(30, 41, 82, 0.88), rgba(49, 46, 129, 0.78));
-        border: 1.5px solid rgba(253, 224, 71, 0.48);
+        display: none; position: absolute; inset: 0; z-index: 8;
+        align-items: center; justify-content: center; padding: 14px;
+        border-radius: 14px;
+        background: radial-gradient(circle at 50% 35%, rgba(30, 41, 92, 0.90), rgba(10, 15, 38, 0.94) 80%);
+        backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
       }
       .mp-turn0-bar.show { display: flex; }
+      .mp-turn0-card {
+        width: 100%; max-width: 316px;
+        display: flex; flex-direction: column; gap: 11px;
+        padding: 15px 13px 13px; border-radius: 16px;
+        background: linear-gradient(180deg, rgba(30, 43, 98, 0.94), rgba(17, 24, 58, 0.96));
+        border: 2px solid rgba(253, 224, 71, 0.62);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.58), 0 0 22px rgba(253, 224, 71, 0.16);
+        text-align: center;
+      }
+      .mp-turn0-head { display: flex; flex-direction: column; gap: 3px; }
       .mp-turn0-lbl {
-        font-size: 10px; font-weight: 900; color: #fde68a; white-space: nowrap; flex-shrink: 0;
+        font-size: 15px; font-weight: 900; color: #fef08a;
+        text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
       }
-      .mp-turn0-btns { display: flex; gap: 4px; flex: 1; justify-content: flex-end; min-width: 0; }
+      .mp-turn0-sub { font-size: 11px; font-weight: 700; color: #cbd5e1; }
+      .mp-turn0-btns {
+        display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%;
+      }
       .mp-t0-btn {
-        display: inline-flex; align-items: center; gap: 3px;
-        border: 1.5px solid rgba(253, 224, 71, 0.55); border-radius: 9px;
-        background: rgba(255, 224, 102, 0.16); color: #fffaf0;
-        padding: 3px 7px; font-size: 10.5px; font-weight: 900; cursor: pointer; white-space: nowrap;
+        position: relative;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+        min-height: 86px; padding: 10px 6px 8px; border-radius: 13px;
+        border: 2px solid rgba(255, 255, 255, 0.22);
+        background: rgba(255, 255, 255, 0.08); color: #f8fafc;
+        cursor: pointer; transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
       }
-      .mp-t0-btn:hover:not(:disabled) { background: rgba(255, 224, 102, 0.3); transform: translateY(-1px); }
-      .mp-t0-btn:disabled { opacity: 0.36; cursor: not-allowed; }
+      .mp-t0-btn:hover:not(:disabled) {
+        border-color: rgba(253, 224, 71, 0.72); background: rgba(253, 224, 71, 0.15); transform: translateY(-2px);
+      }
+      .mp-t0-btn.active {
+        border-color: #fde047;
+        background: linear-gradient(180deg, rgba(253, 224, 71, 0.34), rgba(245, 158, 11, 0.26));
+        box-shadow: 0 0 16px rgba(253, 224, 71, 0.42); color: #fffef0;
+      }
+      .mp-t0-btn:disabled { opacity: 0.34; cursor: not-allowed; }
+      .mp-t0-ico { font-size: 26px; line-height: 1.05; }
+      .mp-t0-name { font-size: 12px; font-weight: 900; }
+      .mp-t0-cnt { font-size: 10px; font-weight: 800; color: #fde68a; }
+      .mp-t0-check {
+        position: absolute; top: 5px; right: 6px;
+        font-size: 10px; font-weight: 900; color: #fef08a;
+        background: rgba(15, 23, 42, 0.65); border-radius: 999px; padding: 1px 5px;
+      }
+      .mp-turn0-go {
+        width: 100%; padding: 11px 12px !important; font-size: 13.5px !important; border-radius: 12px !important;
+      }
 
       .mp-ticket-picker {
         background: rgba(15, 23, 54, 0.62); border: 1.5px solid rgba(253, 224, 71, 0.36);
@@ -10015,15 +10078,20 @@
             </div>
           </div>
 
-          <div class="mp-turn0-bar" id="mp-turn0-bar">
-            <span class="mp-turn0-lbl">🎟️ 시작 이용권</span>
-            <div class="mp-turn0-btns" id="mp-turn0-btns"></div>
-          </div>
-
           <div class="mp-board-wrap">
             <div class="mp-board-stage" id="mp-board-stage">
               <canvas id="mp-canvas"></canvas>
               <div class="mp-board-danger" id="mp-board-danger"></div>
+              <div class="mp-turn0-bar" id="mp-turn0-bar">
+                <div class="mp-turn0-card">
+                  <div class="mp-turn0-head">
+                    <span class="mp-turn0-lbl">🎟️ 시작 이용권 선택</span>
+                    <span class="mp-turn0-sub">사용할 이용권을 고른 뒤 아래 버튼으로 시작하세요!</span>
+                  </div>
+                  <div class="mp-turn0-btns" id="mp-turn0-btns"></div>
+                  <button class="mp-btn mp-btn-gold mp-turn0-go" id="mp-turn0-go" type="button">▶ 바로 시작하기</button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -10461,8 +10529,7 @@
       const minSide = Math.min(maxW, 240);
       const replyShown = document.getElementById('mp-reply-banner')?.classList.contains('show');
       const coachShown = document.getElementById('mp-coach-bar')?.classList.contains('show');
-      const turn0Shown = document.getElementById('mp-turn0-bar')?.classList.contains('show');
-      const chromeReserve = 378 + (replyShown ? 32 : 0) + (coachShown ? 74 : 0) + (turn0Shown ? 36 : 0);
+      const chromeReserve = 378 + (replyShown ? 32 : 0) + (coachShown ? 74 : 0);
       const maxH = vh > 520 ? vh - chromeReserve : maxW;
       const size = Math.max(minSide, Math.min(maxW, maxH));
       game.resize(size);
@@ -10926,11 +10993,13 @@
       if (!game || game.status !== 'playing') return;
       game.waveNum = 1;
       game.turnCount = 0;
+      game.turn0TicketPromptDone = false;
+      turn0PickedTickets.clear();
       game.persistActiveRun();
       renderHud();
       renderAllTicketPickers();
       closeDebugModal();
-      game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, '↩️ Turn 0 복구 (이용권 바 활성)', '#fde047', 1.15);
+      game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, '↩️ Turn 0 복구 (이용권 선택 활성)', '#fde047', 1.15);
     });
     document.getElementById('mp-dbg-unlock-skills')?.addEventListener('click', async () => {
       saveData.unlockedSkills = Object.keys(HERO_SKILLS);
@@ -11537,15 +11606,16 @@
       if (replyBanner && replyBanner.classList.contains('show')) {
         replyBanner.classList.add('mp-coach-focus');
       }
+      renderTurn0TicketBar();
       const turn0Bar = document.getElementById('mp-turn0-bar');
       if (turn0Bar && turn0Bar.classList.contains('show')) {
-        turn0Bar.classList.add('mp-coach-focus');
+        document.getElementById('mp-board-stage')?.classList.add('mp-coach-focus');
         activeCoachPinSpecs.push({
           targetId: 'mp-turn0-bar',
-          text: '👆 여기 터치! 체험 이용권 바로 배치',
-          place: 'below',
-          offsetY: 10,
-          anchorX: 0.55,
+          text: '👆 여기서 이용권 선택 후 시작!',
+          place: 'above',
+          offsetY: 8,
+          anchorX: 0.5,
           variant: 'touch',
         });
       }
@@ -11723,30 +11793,74 @@
     renderTurn0TicketBar();
   }
 
+  const turn0PickedTickets = new Set();
+  let lastTurn0RunSig = '';
+
   function renderTurn0TicketBar() {
     const bar = document.getElementById('mp-turn0-bar');
     const btns = document.getElementById('mp-turn0-btns');
+    const goBtn = document.getElementById('mp-turn0-go');
     if (!bar || !btns || !saveData) return;
     const tk = normalizeBoosterTickets(saveData.boosterTickets);
     const total = tk.bomb + tk.rocket + tk.rainbow;
-    const canShow = Boolean(game && game.status === 'playing' && game.waveNum === 1 && (game.turnCount || 0) === 0 && total > 0);
-    const wasShown = bar.classList.contains('show');
+    const runSig = game ? `${game.currentStageId}:${game.subStage}:${game._orbGen || 0}` : '';
+    if (runSig !== lastTurn0RunSig) {
+      lastTurn0RunSig = runSig;
+      turn0PickedTickets.clear();
+    }
+    for (const tid of [...turn0PickedTickets]) {
+      if ((tk[tid] || 0) <= 0) turn0PickedTickets.delete(tid);
+    }
+    const canShow = Boolean(
+      game &&
+      game.status === 'playing' &&
+      game.waveNum === 1 &&
+      (game.turnCount || 0) === 0 &&
+      !game.turn0TicketPromptDone &&
+      total > 0 &&
+      (coachStep === 0 || coachStep === 3)
+    );
     bar.classList.toggle('show', canShow);
     if (canShow) {
       btns.innerHTML = BOOSTER_TICKET_TYPES.map((t) => {
         const cnt = tk[t.id] || 0;
-        return `<button class="mp-t0-btn" type="button" data-t0="${t.id}" ${cnt <= 0 ? 'disabled' : ''} title="${t.desc}">${t.icon} ${t.shortName} ×${cnt}</button>`;
+        const active = cnt > 0 && turn0PickedTickets.has(t.id);
+        return `
+          <button class="mp-t0-btn ${active ? 'active' : ''}" type="button" data-t0="${t.id}" ${cnt <= 0 ? 'disabled' : ''} title="${t.desc}">
+            ${active ? '<span class="mp-t0-check">✓</span>' : ''}
+            <span class="mp-t0-ico">${t.icon}</span>
+            <span class="mp-t0-name">${t.shortName}</span>
+            <span class="mp-t0-cnt">보유 ${cnt}장</span>
+          </button>`;
       }).join('');
       btns.querySelectorAll('button[data-t0]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const tid = btn.dataset.t0;
-          if (game && game.useTicketBeforeFirstMove(tid)) {
-            renderAllTicketPickers();
-          }
+          if (!tid || (tk[tid] || 0) <= 0) return;
+          if (turn0PickedTickets.has(tid)) turn0PickedTickets.delete(tid);
+          else turn0PickedTickets.add(tid);
+          sound?.playPop?.(1, 3, false);
+          renderTurn0TicketBar();
         });
       });
+      if (goBtn) {
+        const pickedCnt = turn0PickedTickets.size;
+        goBtn.textContent = pickedCnt > 0
+          ? `🎟️ 이용권 ${pickedCnt}장 사용 · 시작하기!`
+          : '▶ 이용권 없이 시작하기';
+        if (!goBtn.dataset.bound) {
+          goBtn.dataset.bound = '1';
+          goBtn.addEventListener('click', () => {
+            if (!game) return;
+            const picked = [...turn0PickedTickets];
+            turn0PickedTickets.clear();
+            const used = game.applyTurn0PickedTickets(picked);
+            if (used.length === 0) sound?.playPop?.(1, 2, false);
+            renderAllTicketPickers();
+          });
+        }
+      }
     }
-    if (wasShown !== canShow && scheduleFitFn) scheduleFitFn();
   }
 
   function pickKoreanWaGwa(text) {
@@ -12435,10 +12549,6 @@
           const cur = game.skillCharges[sid] || 0;
           const pct = Math.min(100, Math.round((cur / chargeMax) * 100));
           const onBoard = game.countSkillBlocksOnBoard(sid);
-          const portrait = getCompanionPortrait(sk);
-          const miniPortraitHtml = portrait
-            ? `<img class="mp-skill-mini-sd" src="${portrait}" alt="${sk.name}" />`
-            : '';
           const label = onBoard > 0
             ? (isMulti ? `${sk.icon} ${sk.skillName || dispName}` : `${sk.icon} ${sk.skillName || dispName} 보드 대기 (${onBoard})`)
             : (isMulti ? `${sk.icon} ${dispName}` : `${sk.icon} ${fullTitle}`);
@@ -12447,7 +12557,7 @@
             <button class="mp-skill-mini ${onBoard > 0 ? 'has-block' : ''}" type="button" title="${fullTitle} (${reqLabel})">
               <div class="mp-skill-mini-fill" style="width:${pct}%;background:${sk.color || '#f59e0b'};"></div>
               <div class="mp-skill-mini-txt">
-                <span class="mp-skill-mini-name">${miniPortraitHtml}${label}</span>
+                <span class="mp-skill-mini-name">${label}</span>
                 <span>${rightTxt}</span>
               </div>
             </button>`;
@@ -13436,7 +13546,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.29.2 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.29.3 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
