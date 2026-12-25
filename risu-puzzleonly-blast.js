@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.29.15
+//@version 0.29.16
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.29.15
+//@display-name 퍼즐온리 블라스트 0.29.16
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.29.15)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.29.16)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -1148,8 +1148,8 @@
       icon: '💎',
       color: '#ff4757',
       reqColor: 0, // 불
-      reqLabel: '🔥 불 블록 35개',
-      chargeMax: 35,
+      reqLabel: '🔥 불 블록 30개',
+      chargeMax: 30,
       cost: 2000,
       element: 0,
       unlockSubClear: { stageId: 'blackpepper_pyramid', subStage: 1 },
@@ -14600,7 +14600,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.29.15 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.29.16 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
