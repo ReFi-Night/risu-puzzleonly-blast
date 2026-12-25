@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.29.5
+//@version 0.29.6
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.29.5
+//@display-name 퍼즐온리 블라스트 0.29.6
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.29.5)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.29.6)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -1588,14 +1588,14 @@
     { key: 'sourzestgolem', name: '사워 제스트 골렘', art: 'sourzestgolem', accent: '#f5b324', weakness: 1, minWave: 10, w10Golem: true, normalAtkDmg: 10, atkTurns: 4, atkDmg: 18 },
     { key: 'savorynutsgolem', name: '세이버리 너츠 골렘', art: 'savorynutsgolem', accent: '#8ec42e', weakness: 2, minWave: 10, w10Golem: true, normalAtkDmg: 10, atkTurns: 4, atkDmg: 18 },
     { key: 'chillingsodagolem', name: '칠링 소다 골렘', art: 'chillingsodagolem', accent: '#5cc4db', weakness: 3, minWave: 10, w10Golem: true, normalAtkDmg: 10, atkTurns: 4, atkDmg: 18 },
-    { key: 'sweetfruitsgolem', name: '스위트 후르츠 골렘', art: 'sweetfruitsgolem', accent: '#cf447c', weakness: 1, minWave: 20, bossWave: 20, atkTurns: 4, atkDmg: 18 },
+    { key: 'sweetfruitsgolem', name: '스위트 후르츠 골렘', art: 'sweetfruitsgolem', accent: '#cf447c', weakness: 4, minWave: 20, bossWave: 20, atkTurns: 4, atkDmg: 18 },
     { key: 'catadknight', name: '카타드 나이트', art: 'catadknight', accent: '#94a3b8', weakness: 1, minWave: 30, bossWave: 30, atkTurns: 4, atkDmg: 20 },
     { key: 'giantmummy', name: '자이언트 미이라', art: 'giantmummy', accent: '#b58350', weakness: 0, minWave: 40, bossWave: 40, atkTurns: 4, atkDmg: 21 },
     { key: 'nightmarepumpkin', name: '나이트메어 펌킨', art: 'nightmarepumpkin', accent: '#f26b1d', weakness: 1, minWave: 50, bossWave: 50, atkTurns: 4, atkDmg: 22 },
     { key: 'stoneeater', name: '스톤 이터', art: 'stoneeater', accent: '#f97316', weakness: 2, minWave: 60, bossWave: 60, atkTurns: 4, atkDmg: 24 },
     { key: 'giantbear', name: '자이언트 베어', art: 'giantbear', accent: '#b45309', weakness: 4, minWave: 80, bossWave: 80, atkTurns: 4, atkDmg: 27 },
     { key: 'taebaekho', name: '태백호', art: 'taebaekho', accent: '#e2e8f0', weakness: 0, minWave: 90, bossWave: 90, atkTurns: 4, atkDmg: 28 },
-    { key: 'ruinedknight', name: '루인드 나이트', art: 'ruinedknight', accent: '#38bdf8', weakness: 3, minWave: 110, bossWave: 110, atkTurns: 4, atkDmg: 29 },
+    { key: 'ruinedknight', name: '루인드 나이트', art: 'ruinedknight', accent: '#38bdf8', weakness: 1, minWave: 110, bossWave: 110, atkTurns: 4, atkDmg: 29 },
     { key: 'roaringflame', name: '포효하는 불꽃', art: 'roaringflame', accent: '#f97316', weakness: 3, minWave: 120, bossWave: 120, atkTurns: 4, atkDmg: 30 },
   ];
 
@@ -2244,12 +2244,26 @@
       damageRule: '일반 블록·스킬 공격은 약점 속성(🌙 어둠)만 1/3 피해로 들어가며 비약점은 면역입니다. 대나무를 맨 위칸까지 성장시켜 돌파시키면 블록 10칸 만큼의 1배(100%) 피해를 울루프에게 입힙니다!',
       tip: '두 줄의 대나무 옆을 번갈아 매칭하거나 광역 스킬로 빠르게 성장시켜 맨 위칸까지 돌파시키면 큰 피해를 입힐 수 있습니다!',
     },
+    roaringflame: {
+      key: 'roaringflame',
+      art: 'roaringflame',
+      name: '포효하는 불꽃',
+      icon: '🪨',
+      shortBadge: '🪨특효',
+      badgeLabel: '🪨 낙석 특효 보스',
+      title: '🪨 포효하는 불꽃 등장!',
+      summary: '약점(💧 물) 일반 공격은 1/3 피해(비약점은 면역)! 낙석을 보드 맨 아래까지 떨어뜨려 가하는 공격은 1배(100%) 피해를 입힙니다.',
+      spawnRule: '버번 협곡 보스전 시작 시 맨 위 가로줄에 🪨 낙석 2개가 배치되며, 블록 20개를 터트릴 때마다 1개씩 추가 임시 생성(⏳)됩니다.',
+      damageRule: '일반 블록·스킬 공격은 약점 속성(💧 물)만 1/3 피해로 들어가며 비약점은 면역입니다. 낙석 블록 아래를 터트려 맨 바닥(8행)으로 떨어뜨리면 블록 10칸 만큼의 1배(100%) 피해를 포효하는 불꽃에게 입힙니다!',
+      tip: '낙석 블록 아래쪽 블록이나 세로 폭죽·스킬을 집중적으로 터트려 낙석을 연속 낙하시키는 것이 핵심 공략입니다!',
+    },
   };
 
   const SPECIAL_GIMMICK_BOSS_MARK_ICONS = {
     stoneeater: '🐹',
     giantbear: '🍯',
     ulroof: '🎋',
+    roaringflame: '🪨',
   };
 
   function isGimmickAttackHit(monster, hit, turnHasHoney) {
@@ -2257,6 +2271,7 @@
     if (monster.key === 'stoneeater') return Boolean(hit && (hit.fromDynamite || hit.fromMole));
     if (monster.key === 'giantbear') return Boolean(turnHasHoney);
     if (monster.key === 'ulroof') return Boolean(hit && hit.fromBamboo);
+    if (monster.key === 'roaringflame') return Boolean(hit && hit.fromRockfall);
     return false;
   }
 
@@ -10925,7 +10940,7 @@
                 <div class="mp-tut-row"><strong>💬 답장 알림 &amp; 부스터 이용권:</strong> 리수 채팅에 메시지를 입력하면 <b>💣 폭탄 · 🚀 폭죽 · 🌈 무지개 이용권 중 랜덤 1장</b>이 지급되며, AI 답장이 도착하면 상단 알림 배지가 반짝여 알려줍니다! 스테이지 진입 시 보드 위에서 원하는 이용권을 골라 바로 배치하세요!</div>
                 <div class="mp-tut-row"><strong>🤝 동료 동행 &amp; 동적 4색 보드:</strong> <b>동료 영입 &amp; 강화</b>에서 원하는 동료와 동행할 수 있으며, 보드가 <b>동행 동료 속성 → 적 약점 → 기타</b> 순의 <b>4색</b>으로 자동 구성됩니다!</div>
                 <div class="mp-tut-row"><strong>🧩 연타 퍼즐 &amp; 특수 아이템:</strong> 같은 색 블록 <b>2개 이상</b>을 연타해 터트리세요! <b>5개(폭죽) · 7개(폭탄) · 9개(무지개)</b> 이상 묶으면 아이템이 생성되며 웨이브가 넘어가도 유지됩니다!</div>
-                <div class="mp-tut-row"><strong>👑 보스 약점 &amp; 기믹 마크:</strong> 보스는 <b>약점 속성 피해를 1배로 받고 그 외 피해는 1/3</b>만 받습니다! 기믹 특효 보스(🧨·⛲·🍯·🎋)는 <b>기믹 공격 1배 · 약점 일반 공격 1/3(비약점 면역)</b>이 적용되며, 보스의 <b>공격 턴 옆 마크</b>가 약점·기믹의 힌트입니다. 초반 4개 랜드는 <b>3스테이지(3S 보스)</b>, 이후 랜드는 <b>5스테이지(5S 보스)</b>로 구성돼요!</div>
+                <div class="mp-tut-row"><strong>👑 보스 약점 &amp; 기믹 마크:</strong> 보스는 <b>약점 속성 피해를 1배로 받고 그 외 피해는 1/3</b>만 받습니다! 기믹 특효 보스(🐹·🍯·🎋·🪨)는 <b>기믹 공격 1배 · 약점 일반 공격 1/3(비약점 면역)</b>이 적용되며, 보스의 <b>공격 턴 옆 마크</b>가 약점·기믹의 힌트입니다. 초반 4개 랜드는 <b>3스테이지(3S 보스)</b>, 이후 랜드는 <b>5스테이지(5S 보스)</b>로 구성돼요!</div>
                 <div class="mp-tut-row"><strong>⚡ 동료 스킬 블록 &amp; 코인 강화:</strong> 게이지가 가득 차면 보드 위에 <b>동료 스킬 블록</b>이 등장하며 <b>턴 소모 없이 고유 스킬을 외치며 발동</b>됩니다. 1~4랜드 1스테이지 클리어 시 초반 동료가 자동 영입되며, 이후 코인으로 새 동료 영입·강화를 할 수 있어요!</div>
               </div>
               <div class="mp-modal-actions" style="margin-top:10px;">
@@ -13879,11 +13894,23 @@
       }
     }
     const nextBtn = document.getElementById('mp-clear-next');
+    const curStageId = info.stageId || game?.currentStageId;
     const hasNextSub = !isLand && Number(info.nextSubStage) > 0 && Number(info.nextSubStage) <= landSubCount;
+    const curLandIdx = STAGES.findIndex((s) => s.id === curStageId);
+    const nextLand = (isLand && curLandIdx >= 0 && curLandIdx + 1 < STAGES.length)
+      ? STAGES[curLandIdx + 1]
+      : null;
+    const hasNextLand = Boolean(nextLand && isStageUnlocked(nextLand, saveData));
     if (hasNextSub) {
-      pendingNextClearTarget = { stageId: info.stageId || game?.currentStageId, subStage: Number(info.nextSubStage) };
+      pendingNextClearTarget = { stageId: curStageId, subStage: Number(info.nextSubStage) };
       if (nextBtn) {
         nextBtn.textContent = `▶ ${info.nextSubStage}스테이지 도전`;
+        nextBtn.style.display = '';
+      }
+    } else if (hasNextLand) {
+      pendingNextClearTarget = { stageId: nextLand.id, subStage: 1 };
+      if (nextBtn) {
+        nextBtn.textContent = `▶ ${nextLand.icon} ${nextLand.name} 도전`;
         nextBtn.style.display = '';
       }
     } else {
@@ -13891,7 +13918,7 @@
       if (nextBtn) nextBtn.style.display = 'none';
     }
     const confirmBtn = document.getElementById('mp-clear-confirm');
-    if (confirmBtn) confirmBtn.classList.toggle('mp-btn-gold', !hasNextSub);
+    if (confirmBtn) confirmBtn.classList.toggle('mp-btn-gold', !pendingNextClearTarget);
     const shopBtn = document.getElementById('mp-clear-shop');
     if (shopBtn) shopBtn.style.display = '';
     renderTicketPicker('mp-clear-tickets');
@@ -14264,7 +14291,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.29.5 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.29.6 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
