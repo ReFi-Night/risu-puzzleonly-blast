@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.29.8
+//@version 0.29.9
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.29.8
+//@display-name 퍼즐온리 블라스트 0.29.9
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.29.8)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.29.9)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -1134,8 +1134,8 @@
       icon: '⚜️',
       color: '#fde047',
       reqColor: 1, // 빛
-      reqLabel: '✨ 빛 블록 35개',
-      chargeMax: 35,
+      reqLabel: '✨ 빛 블록 30개',
+      chargeMax: 30,
       cost: 2000,
       element: 1,
       unlockSubClear: { stageId: 'catad_catacombs', subStage: 1 },
@@ -1153,7 +1153,7 @@
       cost: 2000,
       element: 0,
       unlockSubClear: { stageId: 'blackpepper_pyramid', subStage: 1 },
-      desc: '무작위 20칸 파괴 → 🔥 불 속성 피해 → 파괴한 곳 중 랜덤 부스터 2개 생성.',
+      desc: '무작위 20칸 파괴 → 🔥 불 속성 피해 → 파괴한 곳 중 💣 폭탄·🚀 폭죽 무작위 2개 생성.',
     },
     shining_road: {
       id: 'shining_road',
@@ -1162,8 +1162,8 @@
       icon: '🌟',
       color: '#fbbf24',
       reqColor: 1, // 빛
-      reqLabel: '✨ 빛 블록 35개',
-      chargeMax: 35,
+      reqLabel: '✨ 빛 블록 30개',
+      chargeMax: 30,
       cost: 2000,
       element: 1,
       unlockSubClear: { stageId: 'shineberry_garden', subStage: 1 },
@@ -1209,7 +1209,7 @@
       cost: 1500,
       element: 4,
       unlockSubClear: { stageId: 'soda_strait', subStage: 1 },
-      desc: '이 위치와 무작위 구간들 가로 25칸 파괴 → 🌙 어둠 속성 피해 → 파괴한 곳 중 🌈 무지개 1개 생성.',
+      desc: '이 위치와 무작위 구간들 가로 25칸 파괴 → 🌙 어둠 속성 피해 → 파괴한 곳 중 💣 폭탄 1개 생성.',
     },
     engineering: {
       id: 'engineering',
@@ -1246,12 +1246,12 @@
       icon: '❄️',
       color: '#38bdf8',
       reqColor: 3, // 물
-      reqLabel: '💧 물 블록 35개',
-      chargeMax: 35,
+      reqLabel: '💧 물 블록 30개',
+      chargeMax: 30,
       cost: 2000,
       element: 3,
       unlockSubClear: { stageId: 'yogurt_mountain', subStage: 1 },
-      desc: '대각선 네 방향으로 튕겨가며 25칸 파괴 → 💧 물 속성 피해 → 파괴한 곳 중 랜덤 부스터 2개 생성.',
+      desc: '대각선 네 방향으로 튕겨가며 25칸 파괴 → 💧 물 속성 피해 → 파괴한 곳 중 💣 폭탄·🚀 폭죽 무작위 2개 생성.',
     },
     blue_qi_fist: {
       id: 'blue_qi_fist',
@@ -1265,7 +1265,7 @@
       cost: 1500,
       element: 3,
       unlockSubClear: { stageId: 'steam_forest', subStage: 1 },
-      desc: '무작위 세 곳에 폭발점을 두어 총 30칸 파괴 → 💧 물 속성 피해 → 파괴한 곳 중 🌈 무지개 1개 생성.',
+      desc: '무작위 세 곳에 폭발점을 두어 총 30칸 파괴 → 💧 물 속성 피해 → 파괴한 곳 중 💣 폭탄·🚀 폭죽 무작위 1개 생성.',
     },
     sling_spear: {
       id: 'sling_spear',
@@ -1302,12 +1302,12 @@
       icon: '☁️',
       color: '#7c3aed',
       reqColor: 4, // 어둠
-      reqLabel: '🌙 어둠 블록 35개',
-      chargeMax: 35,
+      reqLabel: '🌙 어둠 블록 30개',
+      chargeMax: 30,
       cost: 2000,
       element: 4,
       unlockSubClear: { stageId: 'ghost_forest', subStage: 1 },
-      desc: '무작위 30칸 파괴 → 🌙 어둠 속성 피해 → 파괴한 곳 중 🌈 무지개 2개 생성.',
+      desc: '무작위 30칸 파괴 → 🌙 어둠 속성 피해 → 파괴한 곳 중 💣 폭탄 1개, 🚀 폭죽 1개 생성.',
     },
     crossbow_shot: {
       id: 'crossbow_shot',
@@ -1339,7 +1339,7 @@
     },
   };
 
-  // v0.24.1 동료 기본 요구 블록 수(25 / 30 / 35)별 +1~+5강 테이블 (100~500코인 · 소드 스윙 강화 제거)
+  // v0.29.9 동료 기본 요구 블록 수(25 / 30 / 35)별 +1~+5강 테이블 (1500코인: 100~500 / 2000코인: 110~550)
   const SKILL_UPGRADE_TIERS = {
     25: [
       { level: 1, cost: 100, chargeMax: 24 },
@@ -1373,7 +1373,9 @@
   function getSkillUpgradeSteps(skillOrId) {
     const sk = resolveSkillObj(skillOrId);
     if (!sk) return [];
-    return SKILL_UPGRADE_TIERS[sk.chargeMax] || [];
+    const base = SKILL_UPGRADE_TIERS[sk.chargeMax] || [];
+    const costPerLv = (Number(sk.cost) || 0) >= 2000 ? 110 : 100;
+    return base.map((s) => ({ ...s, cost: s.level * costPerLv }));
   }
 
   function getSkillMaxLevel(skillOrId) {
@@ -1696,20 +1698,21 @@
 
   let nextMonsterId = 1;
 
-  // v0.29.4 15랜드 점진적 난이도 공식 (랜드 1~5 유지 · 랜드 6 이후 가파른 상승 완화)
+  // v0.29.9 15랜드 정밀 밸런스 공식 (목표 클리어률 ~40% · 15~20턴 호흡 · 랜드 기믹별 개별 체력/턴 보정)
   const STAGE_DIFF_CFG = {
-    waveBaseHp: [29, 33, 38], // 1랜드 1S 기준 W1: 290, W2: 330, W3: 270×2 (총 1,160)
-    bossBaseHp: 52,           // 1랜드 보스 단독 520 → 진행도에 따른 완만한 상승
-    landHpStep: 0.085,        // 1~5랜드 기본 성장폭
-    lateLandHpAccel: 0.025,   // 5랜드(후르츠 아일랜드) 보정
-    postLand5HpStep: 0.062,   // 6랜드(망자의 카타콤) 이후 완만한 랜드별 성장폭 (기존 0.110 → 0.062)
-    subHpStep: 0.075,         // 1~5랜드 서브 스테이지별 상승 (1S 1.00× → 5S 1.30×)
-    postLand5SubHpStep: 0.055,// 6랜드 이후 서브 스테이지별 상승 완화 (1S 1.00× → 5S 1.22×)
+    waveBaseHp: [29, 33, 38],
+    bossBaseHp: 52,
+    landHpStep: 0.085,
+    lateLandHpAccel: 0.025,
+    postLand5HpStep: 0.062,
+    subHpStep: 0.075,
+    postLand5SubHpStep: 0.055,
+    bossPreWaveScale: 0.78,   // 보스 스테이지 1~2웨이브(2·3마리) 체력 경량화로 보스 단독전 긴장감 집중
     companionSlotHpMult: {
       1: 1.00, // 칠리 사막 ~ 민트 해변
       2: 1.12, // 후르츠 아일랜드 ~ 시나몬 광산
-      3: 1.18, // 소다 해협 ~ 증기의 숲 (기존 1.24 → 1.18)
-      4: 1.24, // 고스트 포레스트 ~ 버번 협곡 (기존 1.36 → 1.24)
+      3: 1.18, // 소다 해협 ~ 증기의 숲
+      4: 1.24, // 고스트 포레스트 ~ 버번 협곡
     },
     nightmarePumpkinHpMult: 0.90,
     stoneEaterHpMult: 0.60,
@@ -1717,12 +1720,31 @@
     giantBearHpMult: 0.60,
     ulroofHpMult: 0.48,
     roaringFlameHpMult: 1.25,
+    // 랜드별 기믹(도우미 vs 방해) 및 진행도별 동료 전력에 맞춘 정밀 보정 테이블 (몬테카를로 N=80 검증 기반)
+    landBalance: {
+      chili_desert:        { norm: 1.40, boss: 1.54 }, // 1랜드 입문 (1S ~70%, 보스 ~50%)
+      lemon_cave:          { norm: 1.38, boss: 1.48 },
+      pistachio_forest:    { norm: 1.34, boss: 1.32 },
+      mint_beach:          { norm: 1.26, boss: 1.28 },
+      fruit_island:        { norm: 1.53, boss: 1.22 }, // 도우미(포도 폭탄) + 2슬롯 보정
+      catad_catacombs:     { norm: 1.12, boss: 0.86 }, // 방해(영혼 블록) 보스 완화
+      blackpepper_pyramid: { norm: 1.42, boss: 1.04 }, // 도우미(보물 상자) 보정
+      shineberry_garden:   { norm: 0.98, boss: 0.77 }, // 방해(빛의 감옥) 보스 완화
+      cinnamon_mine:       { norm: 1.65, boss: 1.56 }, // 도우미(두더쥐) + 기믹 보스 보정
+      soda_strait:         { norm: 1.01, boss: 0.70 }, // 방해(조개 블록) + 3슬롯 보정
+      honeydduk_forest:    { norm: 1.11, boss: 1.47 }, // 도우미(꿀통) + 기믹 보스 보정
+      yogurt_mountain:     { norm: 0.93, boss: 0.87 }, // 방해(단단한 얼음) 보스 완화
+      steam_forest:        { norm: 0.88, boss: 1.02 }, // 도우미(대나무) + 기믹 보스 보정
+      ghost_forest:        { norm: 1.04, boss: 1.88 }, // 방해(유령 램프) + 4슬롯 보정
+      bourbon_canyon:      { norm: 1.24, boss: 2.02 }, // 도우미(낙석) + 4슬롯 최종 보스 보정
+    },
   };
 
   function createStageMonsterInstance(base, stage, waveInStage, isBoss, countInWave, slotIndex, subStage = 1) {
     const landIdx = Math.max(0, STAGES.findIndex((st) => st.id === stage?.id));
     const landSubCount = getLandSubStageCount(stage);
     const sub = Math.max(1, Math.min(landSubCount, Math.floor(Number(subStage) || 1)));
+    const isBossStage = sub === landSubCount;
     const wIdx = Math.max(0, Math.min(STAGE_WAVE_COUNT - 1, Math.floor(Number(waveInStage) || 1) - 1));
     const slotLimit = getStageDifficultySlotTier(stage);
     const slotHpMult = STAGE_DIFF_CFG.companionSlotHpMult[slotLimit] || 1.0;
@@ -1751,30 +1773,31 @@
                   ? STAGE_DIFF_CFG.roaringFlameHpMult
                   : 1.0;
 
+    const lb = STAGE_DIFF_CFG.landBalance[stage?.id] || { norm: 1.0, boss: 1.0 };
+    const landTuneMult = isBoss
+      ? lb.boss
+      : (isBossStage ? lb.norm * STAGE_DIFF_CFG.bossPreWaveScale : lb.norm);
+
     const baseNormHp = STAGE_DIFF_CFG.waveBaseHp[wIdx] || 33;
-    const rawMaxHp = isBoss
+    const baseRawHp = isBoss
       ? Math.max(24, Math.round(STAGE_DIFF_CFG.bossBaseHp * landFactor * bossGimmickMult))
       : Math.max(18, Math.round(baseNormHp * landFactor * subFactor * countScale));
+    const rawMaxHp = Math.max(15, Math.round(baseRawHp * landTuneMult));
     const maxHp = rawMaxHp * STAT_SCALE;
 
-    // 랜드 진행에 따른 점진적 공격 템포 가속:
-    // 1~4랜드 5~6턴 → 5~9랜드 5턴 중심(5~6턴) → 10~15랜드 4~5턴 (보스 단독은 5턴 주기 · 3하트 최대 15턴!)
-    const baseTurns = base.atkTurns || 5;
+    // 15~20턴 호흡에 맞춘 단계적 공격 템포:
+    // - 1랜드: 5턴(입문) · 2~4랜드: 1S 5턴 / 2~3S 4~5턴 · 5~15랜드: 일반 4턴 고정
+    // - 보스 단독전: 1~9랜드 5턴 주기 / 10~15랜드(3~4슬롯) 4턴 주기
     let atkTurns;
     if (isBoss) {
+      atkTurns = landIdx >= 9 ? 4 : 5;
+    } else if (landIdx === 0) {
       atkTurns = 5;
-    } else if (landIdx >= 9) {
-      atkTurns = countInWave >= 2
-        ? (((baseTurns + slotIndex + sub) % 2 === 0) ? 5 : 4)
-        : (sub >= 3 ? 4 : 5);
-    } else if (landIdx >= 4) {
-      atkTurns = countInWave >= 2
-        ? (((baseTurns + slotIndex) % 3 === 0) ? 6 : 5)
-        : (sub >= 3 ? 5 : (baseTurns <= 4 ? 5 : 6));
+    } else if (landIdx <= 3) {
+      if (sub === 1) atkTurns = 5;
+      else atkTurns = (countInWave >= 2 && (slotIndex % 2 === 1)) ? 5 : 4;
     } else {
-      atkTurns = countInWave >= 2
-        ? (((baseTurns + slotIndex) % 2 === 0) ? 6 : 5)
-        : (sub <= 2 ? 6 : (baseTurns <= 4 ? 5 : 6));
+      atkTurns = 4;
     }
 
     const atkDmg = 1; // 피격 횟수 단위 체력: 1회 공격당 ❤️ -1
@@ -2529,6 +2552,9 @@
         return arr;
       };
       const resolveType = (sp) => {
+        if (sp === 'bomb_or_rocket') {
+          return Math.random() < 0.5 ? 'bomb' : (Math.random() < 0.5 ? 'rocket_h' : 'rocket_v');
+        }
         if (sp === 'random') {
           const r = Math.random();
           if (r < 1 / 3) return 'bomb';
@@ -5502,18 +5528,18 @@
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb', 'rocket']));
         this.addScore(580);
       } else if (sid === 'treasure_hunting') {
-        // 지롬 - 트레져헌팅: 무작위 20칸 파괴 -> 불 속성 피해 -> 파괴한 곳 중 랜덤 부스터 2개 생성
+        // 지롬 - 트레져헌팅: 무작위 20칸 파괴 -> 불 속성 피해 -> 파괴한 곳 중 폭탄, 폭죽 무작위 2개 생성
         this.sound.playArcane();
         this.sound.playFireball();
         this.triggerHitstop(0.105, 0.44, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '💎 트레져헌팅!! (랜덤 부스터×2)', '#ff9aa2', 1.36);
+        this.spawnPopup(c + 0.5, r + 0.5, '💎 트레져헌팅!! (💣/🚀×2)', '#ff9aa2', 1.36);
         this.spawnShockwave(c + 0.5, r + 0.5, 4.4, '#ff4757');
         const destroyedPts = pickRandomCells(20);
         for (const p of destroyedPts) {
           this.spawnBeam(c, r, p.cc, p.rr, '#ff9aa2');
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['random', 'random']));
+        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb_or_rocket', 'bomb_or_rocket']));
         this.addScore(620);
       } else if (sid === 'shining_road') {
         // 베롯 - 샤이닝 로드: 세로 20칸 파괴 -> 빛 속성 피해 -> 파괴한 곳 중 폭탄 2개 생성
@@ -5552,16 +5578,16 @@
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['rocket']));
         this.addScore(680);
       } else if (sid === 'pirate_sword') {
-        // 피오립 - 파이럿 소드: 가로 25칸 파괴 -> 어둠 속성 피해 -> 파괴한 곳 중 무지개 1개 생성
+        // 피오립 - 파이럿 소드: 가로 25칸 파괴 -> 어둠 속성 피해 -> 파괴한 곳 중 폭탄 1개 생성
         this.sound.playSlash();
         this.sound.playArcane();
         this.triggerHitstop(0.105, 0.44, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '🗡 파이럿 소드!! (🌈×1)', '#ddb8ff', 1.38);
+        this.spawnPopup(c + 0.5, r + 0.5, '🗡 파이럿 소드!! (💣×1)', '#ddb8ff', 1.38);
         const destroyedPts = runHorizontalRows(25, '#a855f7', '#ddb8ff');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['rainbow']));
+        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb']));
         this.addScore(680);
       } else if (sid === 'engineering') {
         // 에이엘 - 엔지니어링: 무작위 25칸 파괴 -> 풀 속성 피해 -> 파괴한 곳 중 폭죽 1개 생성
@@ -5591,29 +5617,29 @@
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb']));
         this.addScore(680);
       } else if (sid === 'bind_whip') {
-        // 메루올 - 바인드 휩: 대각선 4방향 25칸 반사 파괴 -> 물 속성 피해 -> 파괴한 곳 중 랜덤 부스터 2개 생성
+        // 메루올 - 바인드 휩: 대각선 4방향 25칸 반사 파괴 -> 물 속성 피해 -> 파괴한 곳 중 폭탄, 폭죽 무작위 2개 생성
         this.sound.playSplash();
         this.sound.playSlash();
         this.triggerHitstop(0.115, 0.5, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '❄️ 바인드 휩!! (랜덤 부스터×2)', '#bae6fd', 1.42);
+        this.spawnPopup(c + 0.5, r + 0.5, '❄️ 바인드 휩!! (💣/🚀×2)', '#bae6fd', 1.42);
         this.spawnShockwave(c + 0.5, r + 0.5, 5.0, '#38bdf8');
         const destroyedPts = runDiagonalBounce(25, '#38bdf8', '#bae6fd');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['random', 'random']));
+        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb_or_rocket', 'bomb_or_rocket']));
         this.addScore(750);
       } else if (sid === 'blue_qi_fist') {
-        // 치룬 - 청기혈권: 무작위 세 곳에 폭발점을 두어 총 30칸 파괴 -> 물 속성 피해 -> 파괴한 곳 중 무지개 1개 생성
+        // 치룬 - 청기혈권: 무작위 세 곳에 폭발점을 두어 총 30칸 파괴 -> 물 속성 피해 -> 파괴한 곳 중 폭탄, 폭죽 무작위 1개 생성
         this.sound.playSplash();
         this.sound.playSlash();
         this.triggerHitstop(0.115, 0.5, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '🤜 청기혈권!! (🌈×1)', '#7dd3fc', 1.42);
+        this.spawnPopup(c + 0.5, r + 0.5, '🤜 청기혈권!! (💣/🚀×1)', '#7dd3fc', 1.42);
         const destroyedPts = runMultiExplosions(3, 30, '#0ea5e9', '#7dd3fc');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['rainbow']));
+        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb_or_rocket']));
         this.addScore(780);
       } else if (sid === 'sling_spear') {
         // 린오 - 슬링 스피어: 세로 30칸 파괴 -> 불 속성 피해 -> 파괴한 곳 중 폭죽 1개 생성
@@ -5629,18 +5655,18 @@
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['rocket']));
         this.addScore(780);
       } else if (sid === 'soul_ascension') {
-        // 세이루스 - 혼의 성불: 무작위 30칸 파괴 -> 어둠 속성 피해 -> 파괴한 곳 중 무지개 2개 생성
+        // 세이루스 - 혼의 성불: 무작위 30칸 파괴 -> 어둠 속성 피해 -> 파괴한 곳 중 폭탄 1개, 폭죽 1개 생성
         this.sound.playArcane();
         this.sound.playSlash();
         this.triggerHitstop(0.085, 0.45, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '☁️ 혼의 성불!! (🌈×2)', '#c4b5fd', 1.42);
+        this.spawnPopup(c + 0.5, r + 0.5, '☁️ 혼의 성불!! (💣+🚀)', '#c4b5fd', 1.42);
         this.spawnShockwave(c + 0.5, r + 0.5, 5.2, '#7c3aed');
         const destroyedPts = pickRandomCells(30);
         for (const p of destroyedPts) {
           this.spawnBeam(c, r, p.cc, p.rr, '#c4b5fd');
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['rainbow', 'rainbow']));
+        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb', 'rocket']));
         this.addScore(820);
       } else if (sid === 'crossbow_shot') {
         // 비로쉬 - 크로스보우 샷: 세로 30칸 파괴 -> 풀 속성 피해 -> 파괴한 곳 중 폭죽 1개 생성
@@ -10982,7 +11008,7 @@
               <h3>퍼즐온리 블라스트 가이드</h3>
               <p style="font-size:11.5px;color:#fff6b3;font-weight:800;margin-bottom:6px;">리수 답장을 기다리는 틈새 시간에 톡톡 즐기는 4색 퍼즐 RPG!</p>
               <div class="mp-tut-box">
-                <div class="mp-tut-row"><strong>❤️ 3하트 체력 &amp; 교대 공격:</strong> 체력은 <b>피격 가능 횟수(3회)</b>로 하트 안에 표시되며 1회 피격마다 <b>1씩 감소</b>합니다! 몬스터들은 중앙 배너 순서대로 <b>5~6턴(후반 4~5턴)마다 교대 공격</b>(보스 단독전은 <b>5턴 주기 · 최대 15턴</b>)하며, 0턴 전 처치 시 <b>공격을 저지</b>할 수 있어요!</div>
+                <div class="mp-tut-row"><strong>❤️ 3하트 체력 &amp; 교대 공격:</strong> 체력은 <b>피격 가능 횟수(3회)</b>로 하트 안에 표시되며 1회 피격마다 <b>1씩 감소</b>합니다! 몬스터들은 중앙 배너 순서대로 <b>4~5턴마다 교대 공격</b>(보스 단독전은 <b>4~5턴 주기</b>)하며, 0턴 전 처치 시 <b>공격을 저지</b>할 수 있어요!</div>
                 <div class="mp-tut-row"><strong>💬 답장 알림 &amp; 부스터 이용권:</strong> 리수 채팅에 메시지를 입력하면 <b>💣 폭탄 · 🚀 폭죽 · 🌈 무지개 이용권 중 랜덤 1장</b>이 지급되며, AI 답장이 도착하면 상단 알림 배지가 반짝여 알려줍니다! 스테이지 진입 시 보드 위에서 원하는 이용권을 골라 바로 배치하세요!</div>
                 <div class="mp-tut-row"><strong>🤝 동료 동행 &amp; 동적 4색 보드:</strong> <b>동료 영입 &amp; 강화</b>에서 원하는 동료와 동행할 수 있으며, 보드가 <b>동행 동료 속성 → 적 약점 → 기타</b> 순의 <b>4색</b>으로 자동 구성됩니다!</div>
                 <div class="mp-tut-row"><strong>🧩 연타 퍼즐 &amp; 특수 아이템:</strong> 같은 색 블록 <b>2개 이상</b>을 연타해 터트리세요! <b>5개(폭죽) · 7개(폭탄) · 9개(무지개)</b> 이상 묶으면 아이템이 생성되며 웨이브가 넘어가도 유지됩니다!</div>
@@ -14413,7 +14439,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.29.8 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.29.9 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
