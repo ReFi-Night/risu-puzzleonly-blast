@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.29.14
+//@version 0.29.15
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.29.14
+//@display-name 퍼즐온리 블라스트 0.29.15
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.29.14)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.29.15)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -1698,21 +1698,21 @@
 
   let nextMonsterId = 1;
 
-  // v0.29.10 15랜드 정밀 밸런스 공식 (스킬 1턴 소모 전환 · 전 랜드 보스 5턴 주기 · 목표 클리어률 ~40% · 15~20턴 호흡)
+  // v0.29.15 15랜드 완만 난이도 & 5턴 1웨이브 컷 밸런스 공식 (스킬 1턴 소모 · 전 랜드 5턴 주기 · 1웨이브 경량화 + 랜드 상승폭 완화)
   const STAGE_DIFF_CFG = {
-    waveBaseHp: [29, 33, 38],
-    bossBaseHp: 52,
-    landHpStep: 0.085,
-    lateLandHpAccel: 0.025,
-    postLand5HpStep: 0.062,
-    subHpStep: 0.075,
-    postLand5SubHpStep: 0.055,
-    bossPreWaveScale: 0.78,   // 보스 스테이지 1~2웨이브(2·3마리) 체력 경량화로 보스 단독전 긴장감 집중
+    waveBaseHp: [25, 40, 54],
+    bossBaseHp: 56,
+    landHpStep: 0.036,
+    lateLandHpAccel: 0.0,
+    postLand5HpStep: 0.028,
+    subHpStep: 0.045,
+    postLand5SubHpStep: 0.038,
+    bossPreWaveScale: 0.80,   // 보스 스테이지 1~2웨이브(2·3마리) 체력 경량화로 보스 단독전 긴장감 집중
     companionSlotHpMult: {
       1: 1.00, // 칠리 사막 ~ 민트 해변
-      2: 1.12, // 후르츠 아일랜드 ~ 시나몬 광산
-      3: 1.18, // 소다 해협 ~ 증기의 숲
-      4: 1.24, // 고스트 포레스트 ~ 버번 협곡
+      2: 1.05, // 후르츠 아일랜드 ~ 시나몬 광산
+      3: 1.10, // 소다 해협 ~ 증기의 숲
+      4: 1.15, // 고스트 포레스트 ~ 버번 협곡
     },
     nightmarePumpkinHpMult: 0.90,
     stoneEaterHpMult: 0.60,
@@ -1720,23 +1720,23 @@
     giantBearHpMult: 0.60,
     ulroofHpMult: 0.48,
     roaringFlameHpMult: 1.25,
-    // 스킬 1턴 소모 + 전 랜드 공격 주기 5턴 통일 기준 보정 테이블 (1~4랜드 ~60% · 5~15랜드 ~50%)
+    // 스킬 1턴 소모 + 전 랜드 5턴 통일 + 1웨이브 5턴 컷 가능 체력 & 완만한 랜드 상승폭 보정 테이블
     landBalance: {
-      chili_desert:        { norm: 1.44, boss: 1.32 }, // 1~4랜드 입문 구간 (~60% 승률)
-      lemon_cave:          { norm: 1.42, boss: 1.22 },
-      pistachio_forest:    { norm: 1.32, boss: 1.18 },
-      mint_beach:          { norm: 1.25, boss: 1.13 },
-      fruit_island:        { norm: 1.75, boss: 0.91 }, // 5~15랜드 (~50% 승률)
-      catad_catacombs:     { norm: 1.24, boss: 0.78 },
-      blackpepper_pyramid: { norm: 1.56, boss: 0.90 },
-      shineberry_garden:   { norm: 1.16, boss: 0.64 },
-      cinnamon_mine:       { norm: 1.64, boss: 1.20 },
-      soda_strait:         { norm: 1.17, boss: 0.60 },
-      honeydduk_forest:    { norm: 1.19, boss: 1.52 },
-      yogurt_mountain:     { norm: 1.05, boss: 0.59 },
-      steam_forest:        { norm: 1.03, boss: 0.78 },
-      ghost_forest:        { norm: 1.47, boss: 0.55 },
-      bourbon_canyon:      { norm: 1.85, boss: 0.72 },
+      chili_desert:        { norm: 1.19, boss: 1.24 }, // 1~4랜드 입문 구간 (2S 1W 300~330 · ~60~65% 승률)
+      lemon_cave:          { norm: 1.18, boss: 1.18 },
+      pistachio_forest:    { norm: 1.16, boss: 1.20 },
+      mint_beach:          { norm: 1.15, boss: 1.16 },
+      fruit_island:        { norm: 1.38, boss: 1.48 }, // 5~15랜드 완만 상승 (2S 1W 380~500 · 일반 ~60~75% / 보스 ~50~60%)
+      catad_catacombs:     { norm: 1.22, boss: 1.16 },
+      blackpepper_pyramid: { norm: 1.38, boss: 1.32 },
+      shineberry_garden:   { norm: 1.14, boss: 0.88 },
+      cinnamon_mine:       { norm: 1.42, boss: 2.02 },
+      soda_strait:         { norm: 1.14, boss: 1.08 },
+      honeydduk_forest:    { norm: 1.16, boss: 2.52 },
+      yogurt_mountain:     { norm: 1.06, boss: 0.94 },
+      steam_forest:        { norm: 1.12, boss: 1.24 },
+      ghost_forest:        { norm: 1.04, boss: 1.02 },
+      bourbon_canyon:      { norm: 1.18, boss: 1.16 },
     },
   };
 
@@ -14600,7 +14600,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.29.14 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.29.15 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
