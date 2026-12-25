@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.29.6
+//@version 0.29.7
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.29.6
+//@display-name 퍼즐온리 블라스트 0.29.7
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.29.6)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.29.7)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -9712,7 +9712,48 @@
         display: none; align-items: center; justify-content: center; padding: 14px;
       }
       .mp-modal.show { display: flex; }
-      #mp-unlock-modal { z-index: 35; }
+      #mp-unlock-modal { z-index: 74; }
+      .mp-unlock-cards {
+        display: flex; flex-direction: column; gap: 8px; width: 100%;
+        margin: 8px 0 6px; max-height: 290px; overflow-y: auto;
+      }
+      .mp-unlock-showcase {
+        display: flex; align-items: center; gap: 10px; text-align: left;
+        padding: 9px 10px; border-radius: 14px; cursor: pointer;
+        border: 1.5px solid rgba(253, 224, 71, 0.48);
+        background: linear-gradient(135deg, rgba(255, 251, 235, 0.12), rgba(15, 23, 54, 0.78));
+        transition: transform 0.12s ease, border-color 0.12s ease;
+      }
+      .mp-unlock-showcase:hover { transform: translateY(-1px); border-color: #fde047; }
+      .mp-unlock-sd-wrap {
+        position: relative; width: 66px; height: 66px; flex-shrink: 0; border-radius: 14px;
+        display: flex; align-items: center; justify-content: center;
+        border: 1.5px solid rgba(253, 224, 71, 0.55);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      }
+      .mp-unlock-sd-img {
+        width: 60px; height: 60px; object-fit: contain;
+        filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.65));
+        animation: mpRecruitSdFloat 2.4s ease-in-out infinite;
+      }
+      .mp-unlock-sd-ico {
+        position: absolute; right: -4px; bottom: -4px;
+        width: 22px; height: 22px; border-radius: 999px;
+        display: flex; align-items: center; justify-content: center; font-size: 12px;
+        background: rgba(15, 23, 54, 0.92); border: 1.5px solid #fde047;
+      }
+      .mp-unlock-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+      .mp-unlock-name-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+      .mp-unlock-name { font-size: 14px; font-weight: 900; color: #fffbeb; }
+      .mp-unlock-price {
+        font-size: 10.5px; font-weight: 900; padding: 2px 7px; border-radius: 999px; white-space: nowrap;
+        background: rgba(253, 224, 71, 0.18); border: 1px solid rgba(253, 224, 71, 0.6); color: #fef08a;
+      }
+      .mp-unlock-price.afford {
+        background: rgba(34, 197, 94, 0.24); border-color: rgba(134, 239, 172, 0.8); color: #bbf7d0;
+      }
+      .mp-unlock-sk { font-size: 11px; font-weight: 800; color: #fde68a; }
+      .mp-unlock-desc-txt { font-size: 10.5px; color: #dbeafe; line-height: 1.35; }
       #mp-basic-tut-modal { z-index: 38; }
       .mp-card.victory {
         border-color: #fde047;
@@ -10872,15 +10913,19 @@
             </div>
           </div>
 
-          <!-- Skill Unlock Popup Modal -->
+          <!-- Skill Unlock Popup Modal (v0.29.7 SD Showcase) -->
           <div class="mp-modal" id="mp-unlock-modal">
-            <div class="mp-card" style="max-width:356px;">
-              <h3 id="mp-unlock-title">🎉 새 동료 합류/해금!</h3>
-              <p id="mp-unlock-desc" style="font-size:12.5px;color:#fff6b3;font-weight:800;margin-bottom:4px;"></p>
-              <div class="mp-unlock-chips" id="mp-unlock-chips"></div>
-              <div class="mp-modal-actions">
-                <button class="mp-btn" id="mp-unlock-shop">🤝 동료 영입 & 강화</button>
-                <button class="mp-btn mp-btn-gold" id="mp-unlock-close">확인</button>
+            <div class="mp-card mp-recruit-card" style="max-width:368px !important;">
+              <div class="mp-recruit-sunburst"></div>
+              <div class="mp-recruit-body" style="width:100%;">
+                <div class="mp-recruit-ribbon">🔓 NEW COMPANION UNLOCKED · 동료 해금! 🔓</div>
+                <div class="mp-slot-unlock-stage" id="mp-unlock-title">🎉 새로운 동료가 해금되었습니다!</div>
+                <p id="mp-unlock-desc" style="font-size:11.5px;color:#fef08a;font-weight:800;margin:4px 0 2px;"></p>
+                <div class="mp-unlock-cards" id="mp-unlock-chips"></div>
+                <div class="mp-modal-actions" style="margin-top:6px;width:100%;display:grid;grid-template-columns:1.35fr 0.85fr;gap:8px;">
+                  <button class="mp-btn mp-btn-gold" id="mp-unlock-shop" style="padding:9px 10px;font-size:12.5px;">🤝 영입하러 가기!</button>
+                  <button class="mp-btn" id="mp-unlock-close" style="padding:9px 10px;font-size:12.5px;">나중에</button>
+                </div>
               </div>
             </div>
           </div>
@@ -11791,13 +11836,18 @@
 
     let returnModalAfterShop = null;
     let returnModalAfterStage = null;
-    const openShop = (returnModalId = null) => {
+    const openShop = (returnModalId = null, focusSkillId = null) => {
       returnModalAfterShop = returnModalId;
-      const curEq = game ? game.getEquippedSkills() : (Array.isArray(saveData?.equippedSkills) ? saveData.equippedSkills : []);
-      if (curEq[0]) shopCarouselSelectedId = curEq[0];
+      if (focusSkillId) {
+        shopCarouselSelectedId = focusSkillId;
+      } else {
+        const curEq = game ? game.getEquippedSkills() : (Array.isArray(saveData?.equippedSkills) ? saveData.equippedSkills : []);
+        if (curEq[0]) shopCarouselSelectedId = curEq[0];
+      }
       renderShopModal();
       document.getElementById('mp-shop-modal').classList.add('show');
     };
+    openShopHandler = openShop;
     const openStageSelectModalSafe = (returnModalId = null) => {
       returnModalAfterStage = returnModalId;
       expandedLandId = undefined;
@@ -11821,11 +11871,14 @@
     });
     document.getElementById('mp-unlock-close').addEventListener('click', () => {
       document.getElementById('mp-unlock-modal').classList.remove('show');
+      if (sound && typeof sound.playPop === 'function') sound.playPop(1, 2, false);
       flushPendingGimmickTutorial();
     });
     document.getElementById('mp-unlock-shop').addEventListener('click', () => {
       document.getElementById('mp-unlock-modal').classList.remove('show');
-      openShop(null);
+      const clearOpen = document.getElementById('mp-clear-modal')?.classList.contains('show');
+      if (clearOpen) document.getElementById('mp-clear-modal')?.classList.remove('show');
+      openShop(clearOpen ? 'mp-clear-modal' : null, lastUnlockedCompanionId || null);
     });
     document.getElementById('mp-recruit-equip')?.addEventListener('click', async () => {
       await handleRecruitModalChoice(true);
@@ -13778,23 +13831,77 @@
     });
   }
 
+  let lastUnlockedCompanionId = null;
+  let openShopHandler = null;
+
   function showSkillUnlockModal(skills, reachedWave) {
-    if (!skills || skills.length === 0) return;
+    if (!Array.isArray(skills) || skills.length === 0) return;
+    lastUnlockedCompanionId = skills[0]?.id || null;
     const titleEl = document.getElementById('mp-unlock-title');
     const descEl = document.getElementById('mp-unlock-desc');
     const chipsEl = document.getElementById('mp-unlock-chips');
+    const shopBtn = document.getElementById('mp-unlock-shop');
     const headTxt = typeof reachedWave === 'string' ? reachedWave : `WAVE ${reachedWave} 도달`;
-    if (titleEl) titleEl.textContent = `🎉 ${headTxt}! 새 동료 합류/해금`;
-    if (descEl) descEl.textContent = formatUnlockSummary(skills);
+    const coins = saveData?.coins || 0;
+    const anyAffordable = skills.some((sk) => (sk.cost || 0) <= coins);
+
+    if (titleEl) titleEl.textContent = `🎉 ${headTxt}!`;
+    if (descEl) {
+      const objParticle = skills.length === 1 ? (pickKoreanWaGwa(skills[0].name) === '과' ? '을' : '를') : '';
+      descEl.textContent = skills.length === 1
+        ? `새로운 동료 ${skills[0].name}${objParticle} 영입할 수 있습니다! (보유 🪙${coins.toLocaleString()})`
+        : `새로운 동료 ${skills.length}명을 영입할 수 있습니다! (보유 🪙${coins.toLocaleString()})`;
+    }
     if (chipsEl) {
       chipsEl.innerHTML = skills
         .map((sk) => {
-          const priceTag = (sk.autoRecruit || !sk.cost) ? '자동 영입' : `🪙${sk.cost.toLocaleString()}`;
-          const nameTxt = sk.skillName && sk.skillName !== sk.name ? `${sk.name} · ${sk.skillName}` : sk.name;
-          return `<span class="mp-unlock-chip">${sk.icon} ${nameTxt} (${priceTag})</span>`;
+          const portrait = getCompanionPortrait(sk);
+          const bg = `radial-gradient(circle at 50% 42%, rgba(255, 251, 235, 0.36) 0%, ${sk.color || '#f59e0b'}88 60%, rgba(15, 23, 54, 0.94) 100%)`;
+          const sdHtml = portrait
+            ? `<img class="mp-unlock-sd-img" src="${portrait}" alt="${sk.name}" />`
+            : `<span style="font-size:30px;">${sk.icon}</span>`;
+          const reqBlk = BLOCKS[sk.reqColor];
+          const elTag = reqBlk ? `${reqBlk.emoji}${reqBlk.name}` : sk.icon;
+          const costNum = Number(sk.cost) || 0;
+          const canAfford = costNum > 0 && coins >= costNum;
+          const priceTxt = (sk.autoRecruit || !costNum)
+            ? '자동 합류'
+            : (canAfford ? `✨ 🪙${costNum.toLocaleString()} 영입 가능!` : `🪙${costNum.toLocaleString()}`);
+          const skTitle = sk.skillName && sk.skillName !== sk.name ? `${sk.icon || '⚡'} ${sk.skillName}` : `${sk.icon || '⚡'} ${sk.name}`;
+          return `
+            <div class="mp-unlock-showcase" data-unlock-jump="${sk.id}" title="클릭해 ${sk.name} 영입하러 가기">
+              <div class="mp-unlock-sd-wrap" style="background:${bg};">
+                ${sdHtml}
+                <span class="mp-unlock-sd-ico">${sk.icon}</span>
+              </div>
+              <div class="mp-unlock-info">
+                <div class="mp-unlock-name-row">
+                  <span class="mp-unlock-name">${sk.name} <span style="font-size:10.5px;color:#93c5fd;font-weight:800;">${elTag}</span></span>
+                  <span class="mp-unlock-price ${canAfford ? 'afford' : ''}">${priceTxt}</span>
+                </div>
+                <div class="mp-unlock-sk">${skTitle} · ${sk.reqLabel}</div>
+                <div class="mp-unlock-desc-txt">${sk.desc}</div>
+              </div>
+            </div>`;
         })
         .join('');
+      chipsEl.querySelectorAll('[data-unlock-jump]').forEach((card) => {
+        card.addEventListener('click', () => {
+          const sid = card.dataset.unlockJump;
+          if (sid) lastUnlockedCompanionId = sid;
+          document.getElementById('mp-unlock-modal')?.classList.remove('show');
+          const clearOpen = document.getElementById('mp-clear-modal')?.classList.contains('show');
+          if (clearOpen) document.getElementById('mp-clear-modal')?.classList.remove('show');
+          if (typeof openShopHandler === 'function') {
+            openShopHandler(clearOpen ? 'mp-clear-modal' : null, sid || null);
+          }
+        });
+      });
     }
+    if (shopBtn) {
+      shopBtn.textContent = anyAffordable ? '🤝 바로 영입하러 가기!' : '🤝 동료 살펴보기!';
+    }
+    if (sound && typeof sound.playRecruitFanfare === 'function') sound.playRecruitFanfare();
     const modal = document.getElementById('mp-unlock-modal');
     if (modal) modal.classList.add('show');
   }
@@ -13925,6 +14032,19 @@
     modal.classList.add('show');
     if (Array.isArray(info.autoRecruited) && info.autoRecruited.length > 0) {
       showCompanionRecruitModal(info.autoRecruited);
+    }
+    const autoRecruitedIds = new Set(
+      (Array.isArray(info.autoRecruited) ? info.autoRecruited : [])
+        .map((e) => e?.skill?.id)
+        .filter(Boolean)
+    );
+    const ownedSkillSet = new Set(Array.isArray(saveData?.unlockedSkills) ? saveData.unlockedSkills : []);
+    const shopNewlyUnlocked = (Array.isArray(info.newlyUnlockedSkills) ? info.newlyUnlockedSkills : []).filter(
+      (sk) => sk && !autoRecruitedIds.has(sk.id) && !ownedSkillSet.has(sk.id)
+    );
+    if (shopNewlyUnlocked.length > 0) {
+      const unlockStageLabel = isLand ? `${stIcon} ${stName} 완주` : `${stIcon} ${stName} ${subNum}스테이지 클리어`;
+      showSkillUnlockModal(shopNewlyUnlocked, unlockStageLabel);
     }
     if (info.companionSlotUnlock) {
       showCompanionSlotUnlockModal(info.companionSlotUnlock);
@@ -14291,7 +14411,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.29.6 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.29.7 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
