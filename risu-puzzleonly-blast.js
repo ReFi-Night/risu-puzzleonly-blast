@@ -1,21 +1,21 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.30.1
+//@version 0.30.2
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.30.1
+//@display-name 퍼즐온리 블라스트 0.30.2
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.1)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.2)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
  * - 중앙 적 공격 카운트다운(교대 공격 · 보스 단독 5턴 주기 & 선처치 공격 저지) + 스테이지 진행 비례 난이도 상승
  * - 웨이브 구성: 일반 스테이지(1→1→2마리) · 보스 스테이지(2→3→보스 단독 1마리)
- * - 동료 22인 체계 & 진행도 연동 동행 슬롯 해금(영입 축하 팝업 및 동행 확장 축하 팝업 지원)
+ * - 동료 22인 체계 & 진행도 연동 동행 슬롯 해금(1→2→최대 3명 · 영입 축하 팝업 및 동행 확장 축하 팝업 지원)
  * - RisuAI 채팅 메시지 입력 시 🎟️ 부스터 이용권(💣 폭탄 · 🚀 폭죽 · 🌈 무지개) 중 랜덤 1장 지급, 스테이지 진입 시 보드 오버레이에서 자유 선택 사용!
- * - 동적 4색 보드(동행 동료 속성 최우선 → 적 약점 우선 → 기타 랜덤) + 연타 가능한 쾌속 구체/입력 버퍼링!
+ * - 동적 4색 보드(보스 약점 최우선 → 동행 동료 최대 3인 속성 → 일반 적 약점 → 기타 랜덤) + 연타 가능한 쾌속 구체/입력 버퍼링!
  * - 16개 랜드 × 3~5스테이지 × 3웨이브 · 총 59종 몬스터(일반 45 · 보스 14)!
  * - 스테이지 공식 기믹 12종 + 3단계 라이브 튜토리얼 & 기믹 도감
  *
@@ -38,7 +38,7 @@
   const MAX_WAVE = 3;
   const BOARD_COLOR_COUNT = 4;
   const MAX_OBSTACLE_ON_BOARD = 16;
-  const MAX_EQUIPPED_SKILLS = 4;
+  const MAX_EQUIPPED_SKILLS = 3;
   const BOOSTER_TICKET_TYPES = [
     { id: 'bomb', name: '폭탄 이용권', shortName: '폭탄', icon: '💣', booster: 'bomb', desc: '시작 시 보드에 💣 폭탄 1개 배치' },
     { id: 'rocket', name: '폭죽 이용권', shortName: '폭죽', icon: '🚀', booster: 'rocket', desc: '시작 시 보드에 🚀 폭죽(로켓) 1개 배치' },
@@ -58,13 +58,13 @@
   // =========================================================================
 
   // =========================================================================
-  // 15 Lands: Starter 4 Lands × 3 Sub-Stages + Remaining 11 Lands × 5 Sub-Stages (67 Stages Total)
+  // 16 Lands: Starter 4 Lands × 3 Sub-Stages + Remaining 12 Lands × 5 Sub-Stages (72 Stages Total)
   // =========================================================================
 
   const STAGE_WAVE_COUNT = 3;
   const STARTER_STAGE_IDS = ['chili_desert', 'lemon_cave', 'pistachio_forest', 'mint_beach'];
   const STARTER_SUBSTAGE_COUNT = 3; // 칠리 사막·레몬 동굴·피스타치오 숲·민트 해변: 3스테이지(3S 보스)
-  const NORMAL_SUBSTAGE_COUNT = 5;  // 나머지 11랜드(후르츠 아일랜드~): 5스테이지(5S 보스)
+  const NORMAL_SUBSTAGE_COUNT = 5;  // 나머지 12랜드(후르츠 아일랜드~버려진 실험실): 5스테이지(5S 보스)
   const LAND_SUBSTAGE_COUNT = NORMAL_SUBSTAGE_COUNT; // 기본 상한(5)
 
   function getLandSubStageCount(stageOrId) {
@@ -86,36 +86,21 @@
   const DYNAMITE_POP_THRESHOLD = 15;
   const MOLE_POP_THRESHOLD = 15;
   const SODA_FOUNTAIN_CHARGE_MAX = 10;
-  const BASE_EXP_MAX = 75;
-  const EXP_GROWTH_RATE = 1.09;
-  const BASE_STAGE_T0_EXP = 6;
-  const BASE_STAGE_T1_EXP = 19;
-  const STAGE_EXP_TIER_RATIO = 1.396;
+  const BASE_EXP_MAX = 75; // 레거시 세이브 호환용 상수
 
-  function calcHeroExpMax(lv) {
-    const n = Math.max(1, Math.floor(Number(lv) || 1));
-    return Math.round(BASE_EXP_MAX * Math.pow(EXP_GROWTH_RATE, n - 1));
-  }
-
-  function calcStageNormalExp(tier) {
-    const t = Math.max(0, tier || 0);
-    if (t === 0) return BASE_STAGE_T0_EXP;
-    return Math.round(BASE_STAGE_T1_EXP * Math.pow(STAGE_EXP_TIER_RATIO, t - 1));
-  }
-
-  function calcSubStageClearExp(tier, subStage = NORMAL_SUBSTAGE_COUNT, stageOrId = null) {
-    const maxSub = stageOrId ? getLandSubStageCount(stageOrId) : ((Number(tier) || 0) < 1 ? STARTER_SUBSTAGE_COUNT : NORMAL_SUBSTAGE_COUNT);
-    const s = Math.max(1, Math.min(maxSub, Math.floor(Number(subStage) || 1)));
-    const mult = s >= maxSub ? 2.5 : 1.5;
-    return Math.round(calcStageNormalExp(tier) * mult);
+  function calcHeroExpMax() {
+    return BASE_EXP_MAX;
   }
 
   function calcStageFirstClearBonus(tier, subStage = NORMAL_SUBSTAGE_COUNT, stageOrId = null) {
-    // 후르츠 아일랜드(tier >= 1)부터 일반 1~4스테이지 각 150코인, 5스테이지(보스) 400코인 (랜드 완주 합계 1,000코인 유지!)
-    if ((Number(tier) || 0) < 1) return 0;
-    const maxSub = stageOrId ? getLandSubStageCount(stageOrId) : NORMAL_SUBSTAGE_COUNT;
+    // 1~4랜드(tier < 1, 각 3스테이지): 일반 1~2S 100코인 · 보스 3S 250코인 (랜드 완주 450코인 · 4랜드 총 1,800코인)
+    // 5~16랜드(tier >= 1, 각 5스테이지): 일반 1~4S 200코인 · 보스 5S 500코인 (랜드 완주 1,300코인)
+    const maxSub = stageOrId ? getLandSubStageCount(stageOrId) : ((Number(tier) || 0) < 1 ? STARTER_SUBSTAGE_COUNT : NORMAL_SUBSTAGE_COUNT);
     const s = Math.max(1, Math.min(maxSub, Math.floor(Number(subStage) || 1)));
-    return s >= maxSub ? 400 : 150;
+    if ((Number(tier) || 0) < 1) {
+      return s >= maxSub ? 250 : 100;
+    }
+    return s >= maxSub ? 500 : 200;
   }
 
   function getSubStageClearedCount(data, stageId) {
@@ -147,8 +132,6 @@
       name: '칠리 사막',
       icon: '🌶️',
       tier: 0,
-      hpScale: 0.83,
-      dmgScale: 0.80,
       gimmick: null,
       reqStages: [],
       bossKey: 'peppergolem',
@@ -166,8 +149,6 @@
       name: '레몬 동굴',
       icon: '🍋',
       tier: 0,
-      hpScale: 1.13,
-      dmgScale: 1.05,
       gimmick: null,
       reqStages: ['chili_desert'],
       bossKey: 'sourzestgolem',
@@ -185,8 +166,6 @@
       name: '피스타치오 숲',
       icon: '🌿',
       tier: 0,
-      hpScale: 1.46,
-      dmgScale: 1.36,
       gimmick: null,
       reqStages: ['lemon_cave'],
       bossKey: 'savorynutsgolem',
@@ -204,8 +183,6 @@
       name: '민트 해변',
       icon: '🏖️',
       tier: 0,
-      hpScale: 1.66,
-      dmgScale: 1.52,
       gimmick: null,
       reqStages: ['pistachio_forest'],
       bossKey: 'chillingsodagolem',
@@ -223,8 +200,6 @@
       name: '후르츠 아일랜드',
       icon: '🍇',
       tier: 1,
-      hpScale: 1.32,
-      dmgScale: 1.19,
       gimmick: 'grape_bomb',
       reqStages: ['mint_beach'],
       bossKey: 'sweetfruitsgolem',
@@ -242,8 +217,6 @@
       name: '망자의 카타콤',
       icon: '👻',
       tier: 2,
-      hpScale: 1.11,
-      dmgScale: 1.02,
       gimmick: 'soul',
       reqStages: ['fruit_island'],
       bossKey: 'catadknight',
@@ -261,8 +234,6 @@
       name: '블랙페퍼 피라미드',
       icon: '🧻',
       tier: 3,
-      hpScale: 0.89,
-      dmgScale: 0.85,
       gimmick: 'treasure_chest',
       reqStages: ['catad_catacombs'],
       bossKey: 'giantmummy',
@@ -280,8 +251,6 @@
       name: '샤인베리 정원',
       icon: '✨',
       tier: 4,
-      hpScale: 1.04,
-      dmgScale: 1.00,
       gimmick: 'light_prison',
       reqStages: ['blackpepper_pyramid'],
       bossKey: 'nightmarepumpkin',
@@ -299,8 +268,6 @@
       name: '시나몬 광산',
       icon: '🧨',
       tier: 5,
-      hpScale: 1.17,
-      dmgScale: 1.09,
       gimmick: 'mole',
       reqStages: ['shineberry_garden'],
       bossKey: 'stoneeater',
@@ -318,8 +285,6 @@
       name: '소다 해협',
       icon: '⛲',
       tier: 6,
-      hpScale: 0.86,
-      dmgScale: 0.84,
       gimmick: 'shell_block',
       reqStages: ['cinnamon_mine'],
       bossKey: 'jetbird',
@@ -337,8 +302,6 @@
       name: '꿀떡 숲',
       icon: '🍯',
       tier: 7,
-      hpScale: 0.95,
-      dmgScale: 0.92,
       gimmick: 'honey_pot',
       reqStages: ['soda_strait'],
       bossKey: 'giantbear',
@@ -356,8 +319,6 @@
       name: '요거트 설산',
       icon: '🏔️',
       tier: 8,
-      hpScale: 0.74,
-      dmgScale: 0.74,
       gimmick: 'hard_ice',
       reqStages: ['honeydduk_forest'],
       bossKey: 'taebaekho',
@@ -375,8 +336,6 @@
       name: '증기의 숲',
       icon: '🎋',
       tier: 9,
-      hpScale: 0.84,
-      dmgScale: 0.84,
       gimmick: 'bamboo',
       reqStages: ['yogurt_mountain'],
       bossKey: 'ulroof',
@@ -394,8 +353,6 @@
       name: '고스트 포레스트',
       icon: '🏮',
       tier: 10,
-      hpScale: 0.81,
-      dmgScale: 0.78,
       gimmick: 'ghost_lamp',
       reqStages: ['steam_forest'],
       bossKey: 'ruinedknight',
@@ -413,8 +370,6 @@
       name: '버번 협곡',
       icon: '🥃',
       tier: 11,
-      hpScale: 1.17,
-      dmgScale: 1.08,
       gimmick: 'rockfall',
       reqStages: ['ghost_forest'],
       bossKey: 'roaringflame',
@@ -432,8 +387,6 @@
       name: '버려진 실험실',
       icon: '🧪',
       tier: 12,
-      hpScale: 1.24,
-      dmgScale: 1.12,
       gimmick: 'slime_block',
       reqStages: ['bourbon_canyon'],
       bossKey: 'cultslime',
@@ -452,14 +405,13 @@
     return STAGES.find((st) => st.id === stageId) || STAGES[0];
   }
 
-  // 내부 난이도(HP) 보정용 스테이지 구간 티어 (동료 슬롯 해금 시점에 맞춘 점진적 HP 보정)
+  // 내부 난이도(HP) 보정용 스테이지 구간 티어 (동료 슬롯 해금 시점에 맞춘 점진적 HP 보정 · 최대 3명)
   function getStageDifficultySlotTier(stageOrId) {
     const id = typeof stageOrId === 'string' ? stageOrId : stageOrId?.id;
     const landIdx = STAGES.findIndex((st) => st.id === id);
     if (landIdx < 0 || landIdx <= 3) return 1;
     if (landIdx <= 8) return 2;
-    if (landIdx <= 12) return 3;
-    return 4;
+    return 3;
   }
 
   function isStageUnlocked(stageOrId, data) {
@@ -470,21 +422,18 @@
     return st.reqStages.every((reqId) => cleared.has(reqId));
   }
 
-  // v0.29.1: 진행도 연동 영구 동행 인원 해금
+  // v0.30.2: 진행도 연동 영구 동행 인원 해금 (최대 3명 제한)
   // - 기본: 1명
   // - 후르츠 아일랜드 해금 시: 2명 영구 해금
-  // - 소다 해협 해금 시: 3명 영구 해금
-  // - 고스트 포레스트 해금 시: 4명 영구 해금
+  // - 소다 해협 해금 시: 3명 영구 해금 (최대)
   function getUnlockedCompanionSlots(data) {
-    if (isStageUnlocked('ghost_forest', data)) return 4;
     if (isStageUnlocked('soda_strait', data)) return 3;
     if (isStageUnlocked('fruit_island', data)) return 2;
     return 1;
   }
 
   function getCompanionSlotUnlockStage(slotCount) {
-    if (slotCount >= 4) return getStageById('ghost_forest');
-    if (slotCount === 3) return getStageById('soda_strait');
+    if (slotCount >= 3) return getStageById('soda_strait');
     if (slotCount === 2) return getStageById('fruit_island');
     return null;
   }
@@ -1769,10 +1718,9 @@
     postLand5SubHpStep: 0.038,
     bossPreWaveScale: 0.80,   // 보스 스테이지 1~2웨이브(2·3마리) 체력 경량화로 보스 단독전 긴장감 집중
     companionSlotHpMult: {
-      1: 1.00, // 칠리 사막 ~ 민트 해변
-      2: 1.05, // 후르츠 아일랜드 ~ 시나몬 광산
-      3: 1.10, // 소다 해협 ~ 증기의 숲
-      4: 1.15, // 고스트 포레스트 ~ 버번 협곡
+      1: 1.00, // 칠리 사막 ~ 민트 해변 (1명)
+      2: 1.05, // 후르츠 아일랜드 ~ 시나몬 광산 (2명)
+      3: 1.10, // 소다 해협 ~ 버려진 실험실 (최대 3명)
     },
     nightmarePumpkinHpMult: 0.90,
     stoneEaterHpMult: 0.60,
@@ -1780,24 +1728,24 @@
     giantBearHpMult: 0.60,
     ulroofHpMult: 0.48,
     roaringFlameHpMult: 1.25,
-    // 스킬 1턴 소모 + 전 랜드 5턴 통일 + 1웨이브 5턴 컷 가능 체력 & 완만한 랜드 상승폭 보정 테이블
+    // v0.30.2: 최대 동행 3명 + 보스 약점 최우선 + 기믹 보스 개편 + 0티켓 기준 16랜드 정밀 보정 (1~4랜드 ~60% / 5~16랜드 ~55~60%)
     landBalance: {
-      chili_desert:        { norm: 1.19, boss: 1.24 }, // 1~4랜드 입문 구간 (2S 1W 300~330 · ~60~65% 승률)
-      lemon_cave:          { norm: 1.18, boss: 1.18 },
-      pistachio_forest:    { norm: 1.16, boss: 1.20 },
-      mint_beach:          { norm: 1.15, boss: 1.16 },
-      fruit_island:        { norm: 1.38, boss: 1.48 }, // 5~15랜드 완만 상승 (2S 1W 380~500 · 일반 ~60~75% / 보스 ~50~60%)
-      catad_catacombs:     { norm: 1.22, boss: 1.16 },
-      blackpepper_pyramid: { norm: 1.38, boss: 1.32 },
-      shineberry_garden:   { norm: 1.14, boss: 0.88 },
-      cinnamon_mine:       { norm: 1.42, boss: 2.02 },
-      soda_strait:         { norm: 1.14, boss: 1.08 },
-      honeydduk_forest:    { norm: 1.16, boss: 2.52 },
-      yogurt_mountain:     { norm: 1.06, boss: 0.94 },
-      steam_forest:        { norm: 1.12, boss: 1.24 },
-      ghost_forest:        { norm: 1.08, boss: 1.18 },
-      bourbon_canyon:      { norm: 1.18, boss: 1.16 },
-      abandoned_lab:       { norm: 1.12, boss: 1.24 },
+      chili_desert:        { norm: 1.20, boss: 1.26 },
+      lemon_cave:          { norm: 1.14, boss: 1.26 },
+      pistachio_forest:    { norm: 1.12, boss: 1.22 },
+      mint_beach:          { norm: 1.06, boss: 1.14 },
+      fruit_island:        { norm: 1.36, boss: 1.42 },
+      catad_catacombs:     { norm: 1.19, boss: 1.13 },
+      blackpepper_pyramid: { norm: 1.36, boss: 1.35 },
+      shineberry_garden:   { norm: 1.10, boss: 1.08 },
+      cinnamon_mine:       { norm: 1.36, boss: 2.04 },
+      soda_strait:         { norm: 1.03, boss: 0.98 },
+      honeydduk_forest:    { norm: 1.12, boss: 1.52 },
+      yogurt_mountain:     { norm: 1.03, boss: 0.94 },
+      steam_forest:        { norm: 1.03, boss: 1.78 },
+      ghost_forest:        { norm: 1.09, boss: 0.99 },
+      bourbon_canyon:      { norm: 1.10, boss: 1.40 },
+      abandoned_lab:       { norm: 1.14, boss: 1.18 },
     },
   };
 
@@ -2315,10 +2263,10 @@
       shortBadge: '🍯약점',
       badgeLabel: '🍯 꿀 블록 약점 보스',
       title: '🐻 자이언트 베어 등장!',
-      summary: '약점은 🍯 꿀 묻은 블록! 꿀 블록이 포함된 턴의 공격은 1배(100%), 그 외 모든 공격은 1/3 피해만 입습니다.',
+      summary: '약점은 🍯 꿀 묻은 블록! 꿀이 묻은 블록 타격은 1배(100% + 꿀 보너스), 꿀이 없는 블록 공격은 1/3 피해만 입습니다.',
       spawnRule: '보스전에는 🍯 꿀통 3개가 배치되며, 꿀통 주변 블록을 터트릴 때마다 무작위 3칸에 꿀이 도포됩니다.',
-      damageRule: '자이언트 베어는 속성 약점 대신 🍯 꿀 묻은 블록이 약점입니다! 꿀이 발라진 블록이 1개 이상 함께 터진 턴에는 같이 터진 모든 블록이 1배(100%) 피해를 입히고, 그 외 모든 공격은 1/3 피해만 적용됩니다.',
-      tip: '꿀통 주변을 터트려 꿀을 퍼뜨린 뒤, 꿀 블록과 함께 큰 덩어리나 스킬·부스터를 터트리면 폭딜이 들어갑니다!',
+      damageRule: '자이언트 베어는 속성 약점 대신 🍯 꿀 묻은 블록 자체가 약점입니다! 꿀이 발라진 블록의 타격은 1배(100% + 꿀 보너스 +2) 피해를 입히고, 꿀이 묻지 않은 일반·스킬 블록은 1/3 피해만 적용됩니다.',
+      tip: '꿀통 3개 주변을 자주 터트려 보드에 꿀을 넓게 퍼뜨린 뒤, 꿀이 묻은 블록을 집중적으로 터트리세요!',
     },
     ulroof: {
       key: 'ulroof',
@@ -2329,10 +2277,10 @@
       shortBadge: '🎋약점',
       badgeLabel: '🎋 대나무 약점 보스',
       title: '🎋 울루프(보스) 등장!',
-      summary: '약점은 🎋 대나무 공격! 대나무가 맨 위칸을 뚫고 가하는 공격은 1배(100%), 그 외 모든 공격은 1/3 피해만 입습니다.',
+      summary: '약점은 🎋 대나무 공격! 대나무 돌파 공격은 보스 특효(×25블록 분량), 그 외 모든 공격은 1/3 피해만 입습니다.',
       spawnRule: '증기의 숲 보스전 시작 시 보드 맨 아래 끝(8번째 칸) 2곳에 🎋 대나무가 배치됩니다.',
-      damageRule: '보스 울루프는 속성 약점 대신 🎋 대나무 공격이 약점입니다! 대나무를 맨 위칸까지 성장시켜 돌파시키면 블록 10칸 만큼의 1배(100%) 피해를 입히고, 그 외 모든 일반·스킬 공격은 1/3 피해만 적용됩니다.',
-      tip: '두 줄의 대나무 옆을 번갈아 매칭하거나 광역 스킬로 빠르게 성장시켜 맨 위칸까지 돌파시키면 큰 피해를 입힐 수 있습니다!',
+      damageRule: '보스 울루프는 속성 약점 대신 🎋 대나무 공격이 약점입니다! 대나무를 맨 위칸까지 성장시켜 돌파시키면 보스 약점 특효(블록 25칸 분량) 1배 피해를 입히고, 그 외 모든 일반·스킬 공격은 1/3 피해만 적용됩니다.',
+      tip: '두 줄의 대나무 옆을 번갈아 매칭하거나 광역 스킬로 빠르게 성장시켜 맨 위칸까지 반복 돌파시키면 큰 피해를 입힐 수 있습니다!',
     },
     roaringflame: {
       key: 'roaringflame',
@@ -2343,9 +2291,9 @@
       shortBadge: '🪨약점',
       badgeLabel: '🪨 낙석 약점 보스',
       title: '🪨 포효하는 불꽃 등장!',
-      summary: '약점은 🪨 낙석 공격! 낙석을 보드 맨 아래까지 떨어뜨려 가하는 공격은 1배(100%), 그 외 모든 공격은 1/3 피해만 입습니다.',
+      summary: '약점은 🪨 낙석 공격! 낙석 바닥 낙하 공격은 보스 특효(×25블록 분량), 그 외 모든 공격은 1/3 피해만 입습니다.',
       spawnRule: '버번 협곡 보스전 시작 시 맨 위 가로줄에 🪨 낙석 2개가 배치되며, 블록 20개를 터트릴 때마다 1개씩 추가 임시 생성(⏳)됩니다.',
-      damageRule: '포효하는 불꽃은 속성 약점 대신 🪨 낙석 공격이 약점입니다! 낙석 블록 아래를 터트려 맨 바닥(8행)으로 떨어뜨리면 블록 10칸 만큼의 1배(100%) 피해를 입히고, 그 외 모든 일반·스킬 공격은 1/3 피해만 적용됩니다.',
+      damageRule: '포효하는 불꽃은 속성 약점 대신 🪨 낙석 공격이 약점입니다! 낙석 블록 아래를 터트려 맨 바닥(8행)으로 떨어뜨리면 보스 약점 특효(블록 25칸 분량) 1배 피해를 입히고, 그 외 모든 일반·스킬 공격은 1/3 피해만 적용됩니다.',
       tip: '낙석 블록 아래쪽 블록이나 세로 폭죽·스킬을 집중적으로 터트려 낙석을 연속 낙하시키는 것이 핵심 공략입니다!',
     },
   };
@@ -2357,10 +2305,10 @@
     roaringflame: '🪨',
   };
 
-  function isGimmickAttackHit(monster, hit, turnHasHoney) {
+  function isGimmickAttackHit(monster, hit) {
     if (!monster || !monster.isBoss) return false;
     if (monster.key === 'stoneeater') return Boolean(hit && (hit.fromDynamite || hit.fromMole));
-    if (monster.key === 'giantbear') return Boolean(turnHasHoney);
+    if (monster.key === 'giantbear') return Boolean(hit && ((hit.honeyCount || 0) > 0 || hit.hasHoney));
     if (monster.key === 'ulroof') return Boolean(hit && hit.fromBamboo);
     if (monster.key === 'roaringflame') return Boolean(hit && hit.fromRockfall);
     return false;
@@ -3170,20 +3118,21 @@
           chosen.push(cid);
         }
       };
-      // 1순위: 현재 스테이지에서 동행 중인 동료들(최대 1~4명)의 요구 속성 최우선 포함
+      const list = Array.isArray(monsters) ? monsters : [];
+      // 1순위: 속성 약점 보스가 필드에 있으면 보스 약점 색상을 최우선 보장 (약점 잠금 방지!)
+      for (const m of list) {
+        if (m && m.isBoss && !SPECIAL_GIMMICK_BOSSES[m.key]) addColor(m.weakness);
+      }
+      // 2순위: 동행 중인 동료들(최대 1~3명)의 요구 속성 포함 (보스 1색 + 동료 최대 3색 <= 4색 완벽 보장)
       for (const sid of this.getEquippedSkills()) {
         const sk = HERO_SKILLS[sid];
         if (sk && typeof sk.reqColor === 'number' && sk.reqColor >= 0) addColor(sk.reqColor);
       }
-      // 2순위: 현재 필드에 있는 적들의 약점 (속성 약점 보스 우선, 이후 일반 적 약점 — 기믹 약점 보스는 속성 약점 없음)
-      const list = Array.isArray(monsters) ? monsters : [];
-      for (const m of list) {
-        if (m && m.isBoss && !SPECIAL_GIMMICK_BOSSES[m.key]) addColor(m.weakness);
-      }
+      // 3순위: 일반 적들의 약점 포함
       for (const m of list) {
         if (m && !m.isBoss) addColor(m.weakness);
       }
-      // 3순위: 남은 칸은 기타 속성 중 랜덤 선택 (총 4색 유지)
+      // 4순위: 남은 칸은 기타 속성 중 랜덤 선택 (총 4색 유지)
       const rest = [];
       for (let i = 0; i < BLOCKS.length; i++) {
         if (!chosen.includes(i)) rest.push(i);
@@ -4875,7 +4824,6 @@
       const aliveStart = this.getAliveMonsters();
       if (aliveStart.length === 0) return;
 
-      const turnHasHoney = orbHits.some((h) => Boolean(h.hasHoney));
       const specialHits = orbHits
         .filter((h) => Boolean(h.fromDynamite || h.fromMole || h.fromSodaFountain || h.fromBamboo || h.fromRockfall))
         .map((h) => ({
@@ -4953,28 +4901,44 @@
 
         const isImmune = false;
         const isGimmickBossTarget = Boolean(target.isBoss && SPECIAL_GIMMICK_BOSSES[target.key]);
-        const isGimmickHit = isGimmickBossTarget && isGimmickAttackHit(target, h, turnHasHoney);
+        const isGimmickHit = isGimmickBossTarget && isGimmickAttackHit(target, h);
         const isWeak = isGimmickBossTarget ? isGimmickHit : (target.weakness === h.colorId);
-        const baseSum = this.getHeroAtkForColor(h.colorId) * mult + HONEY_ATK_BONUS * honeyCount;
+        const heroAtk = this.getHeroAtkForColor(h.colorId);
+        const baseSum = heroAtk * mult + HONEY_ATK_BONUS * honeyCount;
         const ghostLampMult = this.hasUnlitGhostLamp() ? (2 / 3) : 1;
         // 보스 피해 규칙:
         // - 속성 약점 보스: 약점 속성 공격 1배, 그 외 모든 공격 1/3
-        // - 기믹 약점 보스(스톤 이터·자이언트 베어·울루프·포효하는 불꽃): 약점이 기믹! 기믹 공격 1배, 그 외 모든 공격 1/3
+        // - 기믹 약점 보스:
+        //   · 스톤 이터(🐹): 두더쥐 공격 1배, 그 외 1/3
+        //   · 자이언트 베어(🍯): 꿀이 묻은 블록 자체는 1배(+꿀 보너스), 꿀 없는 블록은 1/3
+        //   · 울루프(🎋)·포효하는 불꽃(🪨): 대나무/낙석 공격 2.5배 특효(×25블록 분량), 그 외 1/3
         // - 일반 몬스터: 약점 2배, 그 외 1배
-        let attrMult = 1;
+        let dmg = 0;
         let isBossResisted = false;
         if (target.isBoss) {
           if (isGimmickBossTarget) {
-            attrMult = isGimmickHit ? 1 : (1 / 3);
-            isBossResisted = !isGimmickHit;
+            if (target.key === 'giantbear') {
+              const honeyBlocks = Math.min(mult, honeyCount);
+              const plainBlocks = Math.max(0, mult - honeyBlocks);
+              const honeyDmg = honeyBlocks * (heroAtk + HONEY_ATK_BONUS);
+              const plainDmg = plainBlocks * heroAtk * (1 / 3);
+              dmg = +((honeyDmg + plainDmg) * ghostLampMult).toFixed(1);
+              isBossResisted = honeyBlocks === 0;
+            } else {
+              const gimmickBossBonus = isGimmickHit && (target.key === 'ulroof' || target.key === 'roaringflame') ? 2.5 : 1;
+              const attrMult = isGimmickHit ? gimmickBossBonus : (1 / 3);
+              dmg = +(baseSum * attrMult * ghostLampMult).toFixed(1);
+              isBossResisted = !isGimmickHit;
+            }
           } else {
-            attrMult = isWeak ? 1 : (1 / 3);
+            const attrMult = isWeak ? 1 : (1 / 3);
+            dmg = +(baseSum * attrMult * ghostLampMult).toFixed(1);
             isBossResisted = !isWeak;
           }
         } else {
-          attrMult = isWeak ? 2 : 1;
+          const attrMult = isWeak ? 2 : 1;
+          dmg = +(baseSum * attrMult * ghostLampMult).toFixed(1);
         }
-        const dmg = +(baseSum * attrMult * ghostLampMult).toFixed(1);
         simHp.set(target.id, Math.max(0, +((simHp.get(target.id) || 0) - dmg).toFixed(1)));
         plan.push({ r: h.r, c: h.c, colorId: h.colorId, target, dmg, isWeak, isImmune, isBossResisted });
       }
@@ -11376,7 +11340,7 @@
               <div class="mp-tut-box">
                 <div class="mp-tut-row"><strong>❤️ 3하트 체력 &amp; 교대 공격:</strong> 체력은 <b>피격 가능 횟수(3회)</b>로 하트 안에 표시되며 1회 피격마다 <b>1씩 감소</b>합니다! 몬스터들은 중앙 배너 순서대로 <b>5턴마다 교대 공격</b>(3하트 · 기본 15턴 마지노선)하며, 0턴 전 처치 시 <b>공격을 저지</b>할 수 있어요!</div>
                 <div class="mp-tut-row"><strong>💬 답장 알림 &amp; 부스터 이용권:</strong> 리수 채팅에 메시지를 입력하면 <b>💣 폭탄 · 🚀 폭죽 · 🌈 무지개 이용권 중 랜덤 1장</b>이 지급되며, AI 답장이 도착하면 상단 알림 배지가 반짝여 알려줍니다! 스테이지 진입 시 보드 위에서 원하는 이용권을 골라 바로 배치하세요!</div>
-                <div class="mp-tut-row"><strong>🤝 동료 동행 &amp; 동적 4색 보드:</strong> <b>동료 영입 &amp; 강화</b>에서 원하는 동료와 동행할 수 있으며, 보드가 <b>동행 동료 속성 → 적 약점 → 기타</b> 순의 <b>4색</b>으로 자동 구성됩니다!</div>
+                <div class="mp-tut-row"><strong>🤝 동료 동행 &amp; 동적 4색 보드:</strong> <b>동료 영입 &amp; 강화</b>에서 최대 3명까지 동행할 수 있으며, 보드가 <b>보스 약점 최우선 → 동행 동료 속성 → 일반 적 약점 → 기타</b> 순의 <b>4색</b>으로 자동 구성됩니다!</div>
                 <div class="mp-tut-row"><strong>🧩 연타 퍼즐 &amp; 특수 아이템:</strong> 같은 색 블록 <b>2개 이상</b>을 연타해 터트리세요! <b>5개(폭죽) · 7개(폭탄) · 9개(무지개)</b> 이상 묶으면 아이템이 생성되며 웨이브가 넘어가도 유지됩니다!</div>
                 <div class="mp-tut-row"><strong>👑 보스 약점 &amp; 기믹 마크:</strong> 보스는 <b>약점 피해를 1배로 받고 그 외 피해는 1/3</b>만 받습니다! 기믹 약점 보스(🐹·🍯·🎋·🪨)는 <b>기믹 자체가 약점</b>이라 <b>기믹 공격 1배 · 그 외 모든 공격 1/3</b>이 적용되며, 보스의 <b>공격 턴 옆 마크</b>가 약점의 힌트입니다. 초반 4개 랜드는 <b>3스테이지(3S 보스)</b>, 이후 랜드는 <b>5스테이지(5S 보스)</b>로 구성돼요!</div>
                 <div class="mp-tut-row"><strong>⚡ 동료 스킬 블록 &amp; 코인 강화:</strong> 게이지가 가득 차면 보드 위에 <b>동료 스킬 블록</b>이 등장하며, 터치 시 <b>1턴을 사용해 고유 스킬을 외치며 발동</b>됩니다. 1~4랜드 1스테이지 클리어 시 초반 동료가 자동 영입되며, 이후 코인으로 새 동료 영입·강화를 할 수 있어요!</div>
@@ -11861,7 +11825,7 @@
     let dbgSlotPreviewIdx = 0;
     document.getElementById('mp-dbg-pop-slot')?.addEventListener('click', () => {
       closeDebugModal();
-      const tiers = [2, 3, 4];
+      const tiers = [2, 3];
       const to = tiers[dbgSlotPreviewIdx % tiers.length];
       dbgSlotPreviewIdx += 1;
       showCompanionSlotUnlockModal({ from: to - 1, to, stage: getCompanionSlotUnlockStage(to), isPreview: true });
@@ -11883,7 +11847,7 @@
         subStage: landSubCount,
         isLandClear: true,
         nextSubStage: null,
-        clearExpBonus: calcSubStageClearExp(st.tier || 0, landSubCount, st),
+        clearExpBonus: 0,
         allStagesCleared: false,
         firstClearBonus: calcStageFirstClearBonus(st.tier || 0, landSubCount, st),
         newlyOpenedStages: STAGES.slice(5, 6),
@@ -14892,7 +14856,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.1 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.2 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
