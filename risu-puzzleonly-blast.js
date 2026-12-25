@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.29.12
+//@version 0.29.13
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.29.12
+//@display-name 퍼즐온리 블라스트 0.29.13
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.29.12)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.29.13)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -1720,23 +1720,23 @@
     giantBearHpMult: 0.60,
     ulroofHpMult: 0.48,
     roaringFlameHpMult: 1.25,
-    // 스킬 1턴 소모 기준 랜드별 기믹(도우미 vs 방해) 및 진행도별 동료 전력 보정 테이블 (1~4랜드 ~60% · 5~15랜드 ~40%)
+    // 스킬 1턴 소모 + 전 랜드 공격 주기 5턴 통일 기준 보정 테이블 (1~4랜드 ~60% · 5~15랜드 ~40%)
     landBalance: {
-      chili_desert:        { norm: 1.44, boss: 1.32 }, // 1~4랜드 입문 구간 (~60% 승률 · 5턴 통일)
+      chili_desert:        { norm: 1.44, boss: 1.32 }, // 1~4랜드 입문 구간 (~60% 승률)
       lemon_cave:          { norm: 1.42, boss: 1.22 },
       pistachio_forest:    { norm: 1.32, boss: 1.18 },
       mint_beach:          { norm: 1.25, boss: 1.13 },
-      fruit_island:        { norm: 1.36, boss: 0.94 }, // 도우미(포도 폭탄) + 2슬롯 보정
-      catad_catacombs:     { norm: 0.99, boss: 0.80 }, // 방해(영혼 블록) 보정
-      blackpepper_pyramid: { norm: 1.26, boss: 0.92 }, // 도우미(보물 상자) 보정
-      shineberry_garden:   { norm: 0.91, boss: 0.68 }, // 방해(빛의 감옥) 보정
-      cinnamon_mine:       { norm: 1.34, boss: 1.25 }, // 도우미(두더쥐) + 기믹 보스 보정
-      soda_strait:         { norm: 0.87, boss: 0.68 }, // 방해(조개 블록) + 3슬롯 보정
-      honeydduk_forest:    { norm: 0.95, boss: 1.43 }, // 도우미(꿀통) + 기믹 보스 보정
-      yogurt_mountain:     { norm: 0.84, boss: 0.56 }, // 방해(단단한 얼음) 보정
-      steam_forest:        { norm: 0.81, boss: 0.78 }, // 도우미(대나무) + 기믹 보스 보정
-      ghost_forest:        { norm: 0.92, boss: 0.54 }, // 방해(유령 램프) + 4슬롯 보정
-      bourbon_canyon:      { norm: 1.15, boss: 0.72 }, // 도우미(낙석) + 4슬롯 최종 보스 보정
+      fruit_island:        { norm: 1.88, boss: 1.05 }, // 도우미(포도 폭탄) + 2슬롯 보정
+      catad_catacombs:     { norm: 1.31, boss: 0.83 }, // 방해(영혼 블록) 보정
+      blackpepper_pyramid: { norm: 1.71, boss: 0.90 }, // 도우미(보물 상자) 보정
+      shineberry_garden:   { norm: 1.23, boss: 0.72 }, // 방해(빛의 감옥) 보정
+      cinnamon_mine:       { norm: 1.78, boss: 1.24 }, // 도우미(두더쥐) + 기믹 보스 보정
+      soda_strait:         { norm: 1.24, boss: 0.65 }, // 방해(조개 블록) + 3슬롯 보정
+      honeydduk_forest:    { norm: 1.26, boss: 1.73 }, // 도우미(꿀통) + 기믹 보스 보정
+      yogurt_mountain:     { norm: 1.09, boss: 0.66 }, // 방해(단단한 얼음) 보정
+      steam_forest:        { norm: 1.11, boss: 0.87 }, // 도우미(대나무) + 기믹 보스 보정
+      ghost_forest:        { norm: 1.47, boss: 0.58 }, // 방해(유령 램프) + 4슬롯 보정
+      bourbon_canyon:      { norm: 1.83, boss: 0.78 }, // 도우미(낙석) + 4슬롯 최종 보스 보정
     },
   };
 
@@ -1785,17 +1785,8 @@
     const rawMaxHp = Math.max(15, Math.round(baseRawHp * landTuneMult));
     const maxHp = rawMaxHp * STAT_SCALE;
 
-    // 15~20턴 호흡 + 스킬 1턴 소모에 맞춘 공격 템포:
-    // - 1~4랜드(입문): 5턴 통일 (~60% 승률) · 5~15랜드(본격): 일반 4턴 고정 (~40% 승률)
-    // - 보스 단독전: 전 랜드 5턴 주기 통일 (3하트 = 15턴 마지노선)
-    let atkTurns;
-    if (isBoss) {
-      atkTurns = 5;
-    } else if (landIdx <= 3) {
-      atkTurns = 5;
-    } else {
-      atkTurns = 4;
-    }
+    // 전 랜드(일반·보스 모두) 공격 주기 5턴 통일 (3하트 = 15턴 마지노선)
+    const atkTurns = 5;
 
     const atkDmg = 1; // 피격 횟수 단위 체력: 1회 공격당 ❤️ -1
 
@@ -11102,7 +11093,7 @@
               <h3>퍼즐온리 블라스트 가이드</h3>
               <p style="font-size:11.5px;color:#fff6b3;font-weight:800;margin-bottom:6px;">리수 답장을 기다리는 틈새 시간에 톡톡 즐기는 4색 퍼즐 RPG!</p>
               <div class="mp-tut-box">
-                <div class="mp-tut-row"><strong>❤️ 3하트 체력 &amp; 교대 공격:</strong> 체력은 <b>피격 가능 횟수(3회)</b>로 하트 안에 표시되며 1회 피격마다 <b>1씩 감소</b>합니다! 몬스터들은 중앙 배너 순서대로 <b>4~5턴마다 교대 공격</b>(보스 단독전은 <b>5턴 주기 · 최대 15턴</b>)하며, 0턴 전 처치 시 <b>공격을 저지</b>할 수 있어요!</div>
+                <div class="mp-tut-row"><strong>❤️ 3하트 체력 &amp; 교대 공격:</strong> 체력은 <b>피격 가능 횟수(3회)</b>로 하트 안에 표시되며 1회 피격마다 <b>1씩 감소</b>합니다! 몬스터들은 중앙 배너 순서대로 <b>5턴마다 교대 공격</b>(3하트 · 기본 15턴 마지노선)하며, 0턴 전 처치 시 <b>공격을 저지</b>할 수 있어요!</div>
                 <div class="mp-tut-row"><strong>💬 답장 알림 &amp; 부스터 이용권:</strong> 리수 채팅에 메시지를 입력하면 <b>💣 폭탄 · 🚀 폭죽 · 🌈 무지개 이용권 중 랜덤 1장</b>이 지급되며, AI 답장이 도착하면 상단 알림 배지가 반짝여 알려줍니다! 스테이지 진입 시 보드 위에서 원하는 이용권을 골라 바로 배치하세요!</div>
                 <div class="mp-tut-row"><strong>🤝 동료 동행 &amp; 동적 4색 보드:</strong> <b>동료 영입 &amp; 강화</b>에서 원하는 동료와 동행할 수 있으며, 보드가 <b>동행 동료 속성 → 적 약점 → 기타</b> 순의 <b>4색</b>으로 자동 구성됩니다!</div>
                 <div class="mp-tut-row"><strong>🧩 연타 퍼즐 &amp; 특수 아이템:</strong> 같은 색 블록 <b>2개 이상</b>을 연타해 터트리세요! <b>5개(폭죽) · 7개(폭탄) · 9개(무지개)</b> 이상 묶으면 아이템이 생성되며 웨이브가 넘어가도 유지됩니다!</div>
@@ -14609,7 +14600,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.29.12 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.29.13 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
