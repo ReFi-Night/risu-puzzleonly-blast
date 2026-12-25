@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.29.13
+//@version 0.29.14
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.29.13
+//@display-name 퍼즐온리 블라스트 0.29.14
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.29.13)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.29.14)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -1720,23 +1720,23 @@
     giantBearHpMult: 0.60,
     ulroofHpMult: 0.48,
     roaringFlameHpMult: 1.25,
-    // 스킬 1턴 소모 + 전 랜드 공격 주기 5턴 통일 기준 보정 테이블 (1~4랜드 ~60% · 5~15랜드 ~40%)
+    // 스킬 1턴 소모 + 전 랜드 공격 주기 5턴 통일 기준 보정 테이블 (1~4랜드 ~60% · 5~15랜드 ~50%)
     landBalance: {
       chili_desert:        { norm: 1.44, boss: 1.32 }, // 1~4랜드 입문 구간 (~60% 승률)
       lemon_cave:          { norm: 1.42, boss: 1.22 },
       pistachio_forest:    { norm: 1.32, boss: 1.18 },
       mint_beach:          { norm: 1.25, boss: 1.13 },
-      fruit_island:        { norm: 1.88, boss: 1.05 }, // 도우미(포도 폭탄) + 2슬롯 보정
-      catad_catacombs:     { norm: 1.31, boss: 0.83 }, // 방해(영혼 블록) 보정
-      blackpepper_pyramid: { norm: 1.71, boss: 0.90 }, // 도우미(보물 상자) 보정
-      shineberry_garden:   { norm: 1.23, boss: 0.72 }, // 방해(빛의 감옥) 보정
-      cinnamon_mine:       { norm: 1.78, boss: 1.24 }, // 도우미(두더쥐) + 기믹 보스 보정
-      soda_strait:         { norm: 1.24, boss: 0.65 }, // 방해(조개 블록) + 3슬롯 보정
-      honeydduk_forest:    { norm: 1.26, boss: 1.73 }, // 도우미(꿀통) + 기믹 보스 보정
-      yogurt_mountain:     { norm: 1.09, boss: 0.66 }, // 방해(단단한 얼음) 보정
-      steam_forest:        { norm: 1.11, boss: 0.87 }, // 도우미(대나무) + 기믹 보스 보정
-      ghost_forest:        { norm: 1.47, boss: 0.58 }, // 방해(유령 램프) + 4슬롯 보정
-      bourbon_canyon:      { norm: 1.83, boss: 0.78 }, // 도우미(낙석) + 4슬롯 최종 보스 보정
+      fruit_island:        { norm: 1.75, boss: 0.91 }, // 5~15랜드 (~50% 승률)
+      catad_catacombs:     { norm: 1.24, boss: 0.78 },
+      blackpepper_pyramid: { norm: 1.56, boss: 0.90 },
+      shineberry_garden:   { norm: 1.16, boss: 0.64 },
+      cinnamon_mine:       { norm: 1.64, boss: 1.20 },
+      soda_strait:         { norm: 1.17, boss: 0.60 },
+      honeydduk_forest:    { norm: 1.19, boss: 1.52 },
+      yogurt_mountain:     { norm: 1.05, boss: 0.59 },
+      steam_forest:        { norm: 1.03, boss: 0.78 },
+      ghost_forest:        { norm: 1.47, boss: 0.55 },
+      bourbon_canyon:      { norm: 1.85, boss: 0.72 },
     },
   };
 
@@ -14600,7 +14600,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.29.13 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.29.14 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
