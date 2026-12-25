@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.29.10
+//@version 0.29.11
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.29.10
+//@display-name 퍼즐온리 블라스트 0.29.11
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.29.10)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.29.11)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -10523,6 +10523,96 @@
         50% { opacity: 0.42; transform: scale(0.8); }
       }
 
+      /* Chat-input booster ticket reward toast (v0.29.11) */
+      .mp-ticket-toast {
+        display: none;
+        position: absolute;
+        top: 56px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 95;
+        width: calc(100% - 24px);
+        max-width: 348px;
+        padding: 10px 13px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, rgba(30, 27, 75, 0.97) 0%, rgba(49, 46, 129, 0.96) 55%, rgba(120, 53, 15, 0.95) 100%);
+        border: 2px solid rgba(253, 224, 71, 0.88);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.58), 0 0 18px rgba(250, 204, 21, 0.32);
+        color: #fffef5;
+        cursor: pointer;
+        text-align: center;
+        user-select: none;
+      }
+      .mp-ticket-toast.show {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        animation: mpTicketToastIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .mp-ticket-toast-head {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        width: 100%;
+        font-size: 11px;
+        font-weight: 900;
+        color: #fef08a;
+        letter-spacing: 0.01em;
+      }
+      .mp-ticket-toast-close {
+        position: absolute;
+        top: 7px;
+        right: 9px;
+        font-size: 11px;
+        font-weight: 900;
+        color: rgba(254, 240, 138, 0.78);
+        line-height: 1;
+      }
+      .mp-ticket-toast-pills {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+      .mp-ticket-toast-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 900;
+        color: #fffef5;
+        background: linear-gradient(180deg, rgba(250, 204, 21, 0.28), rgba(234, 88, 12, 0.28));
+        border: 1.5px solid rgba(253, 224, 71, 0.85);
+        box-shadow: 0 2px 10px rgba(250, 204, 21, 0.25);
+      }
+      .mp-ticket-toast-pill.tk-bomb {
+        background: linear-gradient(180deg, rgba(249, 115, 22, 0.42), rgba(185, 28, 28, 0.45));
+        border-color: #fdba74;
+      }
+      .mp-ticket-toast-pill.tk-rocket {
+        background: linear-gradient(180deg, rgba(56, 189, 248, 0.42), rgba(29, 78, 216, 0.45));
+        border-color: #7dd3fc;
+      }
+      .mp-ticket-toast-pill.tk-rainbow {
+        background: linear-gradient(135deg, rgba(236, 72, 153, 0.45), rgba(168, 85, 247, 0.48), rgba(56, 189, 248, 0.45));
+        border-color: #f5d0fe;
+      }
+      .mp-ticket-toast-inv {
+        font-size: 10.5px;
+        font-weight: 800;
+        color: #dbeafe;
+        opacity: 0.92;
+      }
+      @keyframes mpTicketToastIn {
+        0% { opacity: 0; transform: translate(-50%, -14px) scale(0.92); }
+        100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      }
+
       .mp-turn0-bar {
         display: none; position: absolute; inset: 0; z-index: 8;
         align-items: center; justify-content: center; padding: 14px;
@@ -10768,6 +10858,13 @@
             <span class="mp-reply-text" id="mp-reply-text">⏳ 답장 생성 중...</span>
             <span class="mp-reply-cta" id="mp-reply-cta">채팅으로 →</span>
           </button>
+
+          <div class="mp-ticket-toast" id="mp-ticket-toast" role="status" aria-live="polite" title="터치하면 닫힙니다">
+            <span class="mp-ticket-toast-close">✕</span>
+            <div class="mp-ticket-toast-head" id="mp-ticket-toast-head">🎟️ 채팅 입력 보상! 이용권 획득</div>
+            <div class="mp-ticket-toast-pills" id="mp-ticket-toast-pills"></div>
+            <div class="mp-ticket-toast-inv" id="mp-ticket-toast-inv"></div>
+          </div>
 
           <div class="mp-hero-bar" id="mp-hero-bar">
             <div class="mp-sub-stats" style="flex:1;justify-content:flex-start;gap:8px;flex-wrap:wrap;">
@@ -11328,6 +11425,7 @@
     });
     document.getElementById('mp-close-btn').addEventListener('click', closeGame);
     document.getElementById('mp-reply-banner')?.addEventListener('click', closeGame);
+    document.getElementById('mp-ticket-toast')?.addEventListener('click', () => hideTicketRewardToast());
     document.getElementById('mp-backdrop').addEventListener('click', (e) => {
       if (e.target.id === 'mp-backdrop') closeGame();
     });
@@ -14140,6 +14238,73 @@
     }
   }
 
+  let ticketToastTimer = null;
+  let ticketToastDelayTimer = null;
+
+  function hideTicketRewardToast() {
+    if (ticketToastTimer) {
+      clearTimeout(ticketToastTimer);
+      ticketToastTimer = null;
+    }
+    const toast = document.getElementById('mp-ticket-toast');
+    if (toast) toast.classList.remove('show');
+  }
+
+  function showTicketRewardToast(ticketIds, { fromChatReturn = false } = {}) {
+    if (!Array.isArray(ticketIds) || ticketIds.length === 0) return;
+    const toast = document.getElementById('mp-ticket-toast');
+    const headEl = document.getElementById('mp-ticket-toast-head');
+    const pillsEl = document.getElementById('mp-ticket-toast-pills');
+    const invEl = document.getElementById('mp-ticket-toast-inv');
+    if (!toast || !pillsEl) return;
+
+    const counts = {};
+    let totalNew = 0;
+    for (const id of ticketIds) {
+      if (BOOSTER_TICKET_MAP[id]) {
+        counts[id] = (counts[id] || 0) + 1;
+        totalNew += 1;
+      }
+    }
+    if (totalNew === 0) return;
+
+    const ordered = BOOSTER_TICKET_TYPES.filter((t) => (counts[t.id] || 0) > 0);
+    if (headEl) {
+      headEl.textContent = fromChatReturn
+        ? (totalNew === 1 ? '💬 채팅 입력 보상 · 이용권 획득!' : `💬 채팅 입력 보상 · 이용권 ${totalNew}장 획득!`)
+        : '💬 메시지 입력 완료 · 이용권 획득!';
+    }
+    pillsEl.innerHTML = ordered
+      .map((t) => {
+        const n = counts[t.id];
+        const label = ordered.length === 1
+          ? `${t.icon} ${t.name} ${n > 1 ? `×${n}` : '+1'}`
+          : `${t.icon} ${t.shortName} ${n > 1 ? `×${n}` : '+1'}`;
+        return `<span class="mp-ticket-toast-pill tk-${t.id}">${label}</span>`;
+      })
+      .join('');
+
+    if (invEl && saveData) {
+      const owned = normalizeBoosterTickets(saveData.boosterTickets);
+      invEl.textContent = `보유: 💣 ${owned.bomb} · 🚀 ${owned.rocket} · 🌈 ${owned.rainbow}  (터치해 닫기)`;
+    }
+
+    if (ticketToastTimer) {
+      clearTimeout(ticketToastTimer);
+      ticketToastTimer = null;
+    }
+    toast.classList.remove('show');
+    void toast.offsetWidth;
+    toast.classList.add('show');
+    if (sound && typeof sound.playBoosterCreate === 'function') {
+      sound.playBoosterCreate();
+    }
+    ticketToastTimer = setTimeout(() => {
+      ticketToastTimer = null;
+      toast.classList.remove('show');
+    }, 4800);
+  }
+
   async function awardInputTicket(sig = '', force = false) {
     if (!saveData) return null;
     const now = Date.now();
@@ -14157,6 +14322,7 @@
     if (isOpen) {
       renderReplyBanner();
       renderAllTicketPickers();
+      showTicketRewardToast([picked.id], { fromChatReturn: false });
       if (game && (game.status === 'playing' || game.status === 'animating')) {
         game.spawnPopup(
           GRID_SIZE / 2,
@@ -14268,14 +14434,7 @@
     if (!saveData || !Array.isArray(saveData.pendingTicketNotices) || saveData.pendingTicketNotices.length === 0) return;
     const notices = saveData.pendingTicketNotices.splice(0, saveData.pendingTicketNotices.length);
     saveGameData(saveData);
-    const counts = {};
-    for (const id of notices) {
-      if (BOOSTER_TICKET_MAP[id]) counts[id] = (counts[id] || 0) + 1;
-    }
-    const parts = Object.entries(counts).map(([id, n]) => `${BOOSTER_TICKET_MAP[id].icon}${BOOSTER_TICKET_MAP[id].shortName}×${n}`);
-    if (parts.length > 0 && game && (game.status === 'playing' || game.status === 'animating')) {
-      game.spawnPopup(GRID_SIZE / 2, 1.4, `🎟️ 채팅 보너스! ${parts.join(' ')}`, '#fde047', 1.18);
-    }
+    showTicketRewardToast(notices, { fromChatReturn: true });
   }
 
   async function openGame() {
@@ -14302,7 +14461,6 @@
     renderReplyBanner();
     renderHud();
     renderAllTicketPickers();
-    flushPendingTicketNotices();
     if (!saveData.basicTutorialSeen && coachStep === 0) {
       startInteractiveTutorial();
     } else {
@@ -14323,11 +14481,24 @@
     if (scheduleFitFn) scheduleFitFn();
     if (game) game.startLoop();
     startChatPolling();
+    if (ticketToastDelayTimer) {
+      clearTimeout(ticketToastDelayTimer);
+      ticketToastDelayTimer = null;
+    }
+    ticketToastDelayTimer = setTimeout(() => {
+      ticketToastDelayTimer = null;
+      if (isOpen) flushPendingTicketNotices();
+    }, 160);
   }
 
   async function closeGame() {
     isOpen = false;
     stopChatPolling();
+    if (ticketToastDelayTimer) {
+      clearTimeout(ticketToastDelayTimer);
+      ticketToastDelayTimer = null;
+    }
+    hideTicketRewardToast();
     if (replyStatus === 'arrived') {
       replyStatus = 'idle';
       replyLastTicket = null;
@@ -14430,6 +14601,8 @@
           for (const t of modalGuardTimers.values()) clearTimeout(t);
           modalGuardTimers.clear();
           if (coachGuardTimer) { clearTimeout(coachGuardTimer); coachGuardTimer = null; }
+          if (ticketToastDelayTimer) { clearTimeout(ticketToastDelayTimer); ticketToastDelayTimer = null; }
+          hideTicketRewardToast();
           if (onKeyDownFn) window.removeEventListener('keydown', onKeyDownFn);
           if (game) { game.destroy(); game = null; }
           if (sound) sound.close();
@@ -14439,7 +14612,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.29.10 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.29.11 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
