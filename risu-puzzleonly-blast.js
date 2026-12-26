@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.30.6
+//@version 0.30.7
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.30.6
+//@display-name 퍼즐온리 블라스트 0.30.7
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.6)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.7)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -403,15 +403,6 @@
 
   function getStageById(stageId) {
     return STAGES.find((st) => st.id === stageId) || STAGES[0];
-  }
-
-  // 내부 난이도(HP) 보정용 스테이지 구간 티어 (동료 슬롯 해금 시점에 맞춘 점진적 HP 보정 · 최대 3명)
-  function getStageDifficultySlotTier(stageOrId) {
-    const id = typeof stageOrId === 'string' ? stageOrId : stageOrId?.id;
-    const landIdx = STAGES.findIndex((st) => st.id === id);
-    if (landIdx < 0 || landIdx <= 3) return 1;
-    if (landIdx <= 8) return 2;
-    return 3;
   }
 
   function isStageUnlocked(stageOrId, data) {
@@ -1749,45 +1740,29 @@
 
   let nextMonsterId = 1;
 
-  // v0.29.15 15랜드 완만 난이도 & 5턴 1웨이브 컷 밸런스 공식 (스킬 1턴 소모 · 전 랜드 5턴 주기 · 1웨이브 경량화 + 랜드 상승폭 완화)
+  // v0.30.7: 엑셀 [밸런싱] 시트 직접 반영 (16개 랜드별 1웨이브 기준 몬스터 체력 & 보스 체력 직관 테이블)
   const STAGE_DIFF_CFG = {
-    waveBaseHp: [25, 40, 54],
-    bossBaseHp: 56,
-    landHpStep: 0.036,
-    lateLandHpAccel: 0.0,
-    postLand5HpStep: 0.028,
-    subHpStep: 0.045,
-    postLand5SubHpStep: 0.038,
-    bossPreWaveScale: 0.80,   // 보스 스테이지 1~2웨이브(2·3마리) 체력 경량화로 보스 단독전 긴장감 집중
-    companionSlotHpMult: {
-      1: 1.00, // 칠리 사막 ~ 민트 해변 (1명)
-      2: 1.05, // 후르츠 아일랜드 ~ 시나몬 광산 (2명)
-      3: 1.10, // 소다 해협 ~ 버려진 실험실 (최대 3명)
-    },
-    nightmarePumpkinHpMult: 0.90,
-    stoneEaterHpMult: 0.60,
-    jetbirdHpMult: 1.00,
-    giantBearHpMult: 0.60,
-    ulroofHpMult: 0.48,
-    roaringFlameHpMult: 1.25,
-    // v0.30.2: 최대 동행 3명 + 보스 약점 최우선 + 기믹 보스 개편 + 0티켓 기준 16랜드 정밀 보정 (1~4랜드 ~60% / 5~16랜드 ~55~60%)
-    landBalance: {
-      chili_desert:        { norm: 1.20, boss: 1.26 },
-      lemon_cave:          { norm: 1.14, boss: 1.26 },
-      pistachio_forest:    { norm: 1.12, boss: 1.22 },
-      mint_beach:          { norm: 1.06, boss: 1.14 },
-      fruit_island:        { norm: 1.36, boss: 1.42 },
-      catad_catacombs:     { norm: 1.19, boss: 1.13 },
-      blackpepper_pyramid: { norm: 1.36, boss: 1.35 },
-      shineberry_garden:   { norm: 1.10, boss: 1.08 },
-      cinnamon_mine:       { norm: 1.36, boss: 2.04 },
-      soda_strait:         { norm: 1.03, boss: 0.98 },
-      honeydduk_forest:    { norm: 1.12, boss: 1.52 },
-      yogurt_mountain:     { norm: 1.03, boss: 0.94 },
-      steam_forest:        { norm: 1.03, boss: 1.78 },
-      ghost_forest:        { norm: 1.09, boss: 0.99 },
-      bourbon_canyon:      { norm: 1.10, boss: 1.40 },
-      abandoned_lab:       { norm: 1.14, boss: 1.18 },
+    waveHpMult: [1.0, 1.6, 2.16], // 1W 기준(1.00) · 2W(1.60) · 3W(2.16 × 2마리 보정 0.72)
+    subHpStep: 0.045,             // 1~5랜드 서브 스테이지당 체력 상승폭
+    postLand5SubHpStep: 0.038,    // 6~16랜드 서브 스테이지당 체력 상승폭
+    bossPreWaveScale: 0.80,       // 보스 스테이지 1~2웨이브(2·3마리) 체력 경량화로 보스 단독전 긴장감 집중
+    landHpTable: {
+      chili_desert:        { norm: 250, boss: 600 },
+      lemon_cave:          { norm: 250, boss: 600 },
+      pistachio_forest:    { norm: 250, boss: 600 },
+      mint_beach:          { norm: 250, boss: 600 },
+      fruit_island:        { norm: 350, boss: 850 },
+      catad_catacombs:     { norm: 310, boss: 680 },
+      blackpepper_pyramid: { norm: 380, boss: 860 },
+      shineberry_garden:   { norm: 290, boss: 600 },
+      cinnamon_mine:       { norm: 390, boss: 800 },
+      soda_strait:         { norm: 310, boss: 670 },
+      honeydduk_forest:    { norm: 330, boss: 630 },
+      yogurt_mountain:     { norm: 310, boss: 680 },
+      steam_forest:        { norm: 320, boss: 610 },
+      ghost_forest:        { norm: 320, boss: 750 },
+      bourbon_canyon:      { norm: 370, boss: 870 },
+      abandoned_lab:       { norm: 390, boss: 950 },
     },
   };
 
@@ -1797,44 +1772,20 @@
     const sub = Math.max(1, Math.min(landSubCount, Math.floor(Number(subStage) || 1)));
     const isBossStage = sub === landSubCount;
     const wIdx = Math.max(0, Math.min(STAGE_WAVE_COUNT - 1, Math.floor(Number(waveInStage) || 1) - 1));
-    const slotLimit = getStageDifficultySlotTier(stage);
-    const slotHpMult = STAGE_DIFF_CFG.companionSlotHpMult[slotLimit] || 1.0;
-    const land5Base = 1 + 4 * STAGE_DIFF_CFG.landHpStep + STAGE_DIFF_CFG.lateLandHpAccel;
-    const landGrowth = landIdx <= 4
-      ? 1 + landIdx * STAGE_DIFF_CFG.landHpStep + Math.max(0, landIdx - 3) * STAGE_DIFF_CFG.lateLandHpAccel
-      : land5Base + (landIdx - 4) * STAGE_DIFF_CFG.postLand5HpStep;
-    const landFactor = landGrowth * slotHpMult;
     const activeSubStep = landIdx >= 5 ? STAGE_DIFF_CFG.postLand5SubHpStep : STAGE_DIFF_CFG.subHpStep;
     const subFactor = 1 + (sub - 1) * activeSubStep;
     const countScale = countInWave >= 3 ? 0.56 : countInWave === 2 ? 0.72 : 1.0;
+    const hpSpec = STAGE_DIFF_CFG.landHpTable[stage?.id] || { norm: 250, boss: 600 };
 
-    const bossGimmickMult = !isBoss
-      ? 1.0
-      : base.key === 'nightmarepumpkin'
-        ? STAGE_DIFF_CFG.nightmarePumpkinHpMult
-        : base.key === 'stoneeater'
-          ? STAGE_DIFF_CFG.stoneEaterHpMult
-          : base.key === 'jetbird'
-            ? STAGE_DIFF_CFG.jetbirdHpMult
-            : base.key === 'giantbear'
-              ? STAGE_DIFF_CFG.giantBearHpMult
-              : base.key === 'ulroof'
-                ? STAGE_DIFF_CFG.ulroofHpMult
-                : base.key === 'roaringflame'
-                  ? STAGE_DIFF_CFG.roaringFlameHpMult
-                  : 1.0;
-
-    const lb = STAGE_DIFF_CFG.landBalance[stage?.id] || { norm: 1.0, boss: 1.0 };
-    const landTuneMult = isBoss
-      ? lb.boss
-      : (isBossStage ? lb.norm * STAGE_DIFF_CFG.bossPreWaveScale : lb.norm);
-
-    const baseNormHp = STAGE_DIFF_CFG.waveBaseHp[wIdx] || 33;
-    const baseRawHp = isBoss
-      ? Math.max(24, Math.round(STAGE_DIFF_CFG.bossBaseHp * landFactor * bossGimmickMult))
-      : Math.max(18, Math.round(baseNormHp * landFactor * subFactor * countScale));
-    const rawMaxHp = Math.max(15, Math.round(baseRawHp * landTuneMult));
-    const maxHp = rawMaxHp * STAT_SCALE;
+    let maxHp;
+    if (isBoss) {
+      maxHp = Math.max(150, Math.round(hpSpec.boss / STAT_SCALE) * STAT_SCALE);
+    } else {
+      const waveScale = STAGE_DIFF_CFG.waveHpMult[wIdx] || 1.0;
+      const bossPreScale = isBossStage ? STAGE_DIFF_CFG.bossPreWaveScale : 1.0;
+      const rawMaxHp = Math.max(15, Math.round((hpSpec.norm / STAT_SCALE) * waveScale * subFactor * countScale * bossPreScale));
+      maxHp = rawMaxHp * STAT_SCALE;
+    }
 
     // 전 랜드(일반·보스 모두) 공격 주기 5턴 통일 (3하트 = 15턴 마지노선)
     const atkTurns = 5;
@@ -15259,7 +15210,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.6 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.7 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
