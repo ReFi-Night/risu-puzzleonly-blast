@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.30.2
+//@version 0.30.3
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.30.2
+//@display-name 퍼즐온리 블라스트 0.30.3
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.2)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.3)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -502,6 +502,8 @@
       seenMonsters: [],
       seenGimmicks: [],
       basicTutorialSeen: false,
+      bossWeaknessTutorialSeen: false,
+      shopTutorialSeen: false,
       welcomeTicketGranted: false,
       seenCompanionSlotMax: 1,
       activeRun: null,
@@ -556,6 +558,7 @@
       if (!Array.isArray(merged.seenGimmicks)) merged.seenGimmicks = [];
       if (typeof merged.basicTutorialSeen !== 'boolean') merged.basicTutorialSeen = false;
       if (typeof merged.bossWeaknessTutorialSeen !== 'boolean') merged.bossWeaknessTutorialSeen = false;
+      if (typeof merged.shopTutorialSeen !== 'boolean') merged.shopTutorialSeen = false;
       if (typeof merged.welcomeTicketGranted !== 'boolean') merged.welcomeTicketGranted = false;
       merged.heroLv = Math.max(1, Math.floor(Number(merged.heroLv) || 1));
       merged.heroExpMax = calcHeroExpMax(merged.heroLv);
@@ -1032,11 +1035,12 @@
       reqColor: 0, // 불
       reqLabel: '🔥 불 블록 25개',
       chargeMax: 25,
+      baseDestroy: 15,
       cost: 0,
       autoRecruit: true,
       element: 0,
       unlockSubClear: { stageId: 'chili_desert', subStage: 1 },
-      desc: '십자 방향으로 모든 블록 파괴(14칸) → 🔥 불 속성 피해.',
+      desc: '이 위치와 무작위 구간들 세로 15칸 파괴 → 🔥 불 속성 피해.',
     },
     plasma_dash: {
       id: 'plasma_dash',
@@ -1047,11 +1051,12 @@
       reqColor: 1, // 빛
       reqLabel: '✨ 빛 블록 25개',
       chargeMax: 25,
+      baseDestroy: 15,
       cost: 0,
       autoRecruit: true,
       element: 1,
       unlockSubClear: { stageId: 'lemon_cave', subStage: 1 },
-      desc: '대각선 네 방향으로 튕겨가며 14칸 파괴 → ✨ 빛 속성 피해.',
+      desc: '대각선 네 방향으로 튕겨가며 15칸 파괴 → ✨ 빛 속성 피해.',
     },
     grass_arrow: {
       id: 'grass_arrow',
@@ -1062,11 +1067,12 @@
       reqColor: 2, // 풀
       reqLabel: '🍃 풀 블록 25개',
       chargeMax: 25,
+      baseDestroy: 15,
       cost: 0,
       autoRecruit: true,
       element: 2,
       unlockSubClear: { stageId: 'pistachio_forest', subStage: 1 },
-      desc: '십자 방향으로 모든 블록 파괴(14칸) → 🍃 풀 속성 피해.',
+      desc: '이 위치와 무작위 구간들 가로 15칸 파괴 → 🍃 풀 속성 피해.',
     },
     aqua_ball: {
       id: 'aqua_ball',
@@ -1077,11 +1083,12 @@
       reqColor: 3, // 물
       reqLabel: '💧 물 블록 25개',
       chargeMax: 25,
+      baseDestroy: 15,
       cost: 0,
       autoRecruit: true,
       element: 3,
       unlockSubClear: { stageId: 'mint_beach', subStage: 1 },
-      desc: '주변 14칸 파괴 → 💧 물 속성 피해.',
+      desc: '주변 15칸 파괴 → 💧 물 속성 피해.',
     },
     block_convert: {
       id: 'block_convert',
@@ -1092,6 +1099,7 @@
       reqColor: 4, // 어둠
       reqLabel: '🌙 어둠 블록 30개',
       chargeMax: 30,
+      baseDestroy: 20,
       cost: 1500,
       element: 4,
       unlockSubClear: { stageId: 'fruit_island', subStage: 1 },
@@ -1106,6 +1114,7 @@
       reqColor: 1, // 빛
       reqLabel: '✨ 빛 블록 30개',
       chargeMax: 30,
+      baseDestroy: 20,
       cost: 2000,
       element: 1,
       unlockSubClear: { stageId: 'catad_catacombs', subStage: 1 },
@@ -1120,6 +1129,7 @@
       reqColor: 0, // 불
       reqLabel: '🔥 불 블록 30개',
       chargeMax: 30,
+      baseDestroy: 20,
       cost: 2000,
       element: 0,
       unlockSubClear: { stageId: 'blackpepper_pyramid', subStage: 1 },
@@ -1134,6 +1144,7 @@
       reqColor: 1, // 빛
       reqLabel: '✨ 빛 블록 30개',
       chargeMax: 30,
+      baseDestroy: 20,
       cost: 2000,
       element: 1,
       unlockSubClear: { stageId: 'shineberry_garden', subStage: 1 },
@@ -1148,6 +1159,7 @@
       reqColor: 2, // 풀
       reqLabel: '🍃 풀 블록 30개',
       chargeMax: 30,
+      baseDestroy: 20,
       cost: 1500,
       element: 2, // 풀 속성 피해
       unlockSubClear: { stageId: 'cinnamon_mine', subStage: 1 },
@@ -1162,6 +1174,7 @@
       reqColor: 3, // 물
       reqLabel: '💧 물 블록 30개',
       chargeMax: 30,
+      baseDestroy: 25,
       cost: 1500,
       element: 3,
       unlockSubClear: { stageId: 'soda_strait', subStage: 1 },
@@ -1172,10 +1185,11 @@
       name: '피오립',
       skillName: '파이럿 소드',
       icon: '🗡',
-      color: '#7c3aed',
+      color: '#a855f7',
       reqColor: 4, // 어둠
       reqLabel: '🌙 어둠 블록 30개',
       chargeMax: 30,
+      baseDestroy: 25,
       cost: 1500,
       element: 4,
       unlockSubClear: { stageId: 'soda_strait', subStage: 1 },
@@ -1190,6 +1204,7 @@
       reqColor: 2, // 풀
       reqLabel: '🍃 풀 블록 30개',
       chargeMax: 30,
+      baseDestroy: 25,
       cost: 1500,
       element: 2,
       unlockSubClear: { stageId: 'honeydduk_forest', subStage: 1 },
@@ -1204,6 +1219,7 @@
       reqColor: 0, // 불
       reqLabel: '🔥 불 블록 30개',
       chargeMax: 30,
+      baseDestroy: 25,
       cost: 1500,
       element: 0,
       unlockSubClear: { stageId: 'honeydduk_forest', subStage: 1 },
@@ -1218,6 +1234,7 @@
       reqColor: 3, // 물
       reqLabel: '💧 물 블록 30개',
       chargeMax: 30,
+      baseDestroy: 25,
       cost: 2000,
       element: 3,
       unlockSubClear: { stageId: 'yogurt_mountain', subStage: 1 },
@@ -1232,6 +1249,7 @@
       reqColor: 3, // 물
       reqLabel: '💧 물 블록 30개',
       chargeMax: 30,
+      baseDestroy: 30,
       cost: 1500,
       element: 3,
       unlockSubClear: { stageId: 'steam_forest', subStage: 1 },
@@ -1246,6 +1264,7 @@
       reqColor: 0, // 불
       reqLabel: '🔥 불 블록 30개',
       chargeMax: 30,
+      baseDestroy: 30,
       cost: 1500,
       element: 0,
       unlockSubClear: { stageId: 'steam_forest', subStage: 1 },
@@ -1260,6 +1279,7 @@
       reqColor: 2, // 풀
       reqLabel: '🍃 풀 블록 30개',
       chargeMax: 30,
+      baseDestroy: 20,
       cost: 1500,
       element: 2,
       unlockSubClear: { stageId: 'fruit_island', subStage: 1 },
@@ -1274,6 +1294,7 @@
       reqColor: 4, // 어둠
       reqLabel: '🌙 어둠 블록 30개',
       chargeMax: 30,
+      baseDestroy: 30,
       cost: 2000,
       element: 4,
       unlockSubClear: { stageId: 'ghost_forest', subStage: 1 },
@@ -1288,6 +1309,7 @@
       reqColor: 2, // 풀
       reqLabel: '🍃 풀 블록 30개',
       chargeMax: 30,
+      baseDestroy: 30,
       cost: 1500,
       element: 2,
       unlockSubClear: { stageId: 'bourbon_canyon', subStage: 1 },
@@ -1302,6 +1324,7 @@
       reqColor: 1, // 빛
       reqLabel: '✨ 빛 블록 30개',
       chargeMax: 30,
+      baseDestroy: 30,
       cost: 1500,
       element: 1,
       unlockSubClear: { stageId: 'bourbon_canyon', subStage: 1 },
@@ -1316,6 +1339,7 @@
       reqColor: 0, // 불
       reqLabel: '🔥 불 블록 30개',
       chargeMax: 30,
+      baseDestroy: 20,
       cost: 1500,
       element: 0,
       unlockSubClear: { stageId: 'cinnamon_mine', subStage: 1 },
@@ -1330,6 +1354,7 @@
       reqColor: 1, // 빛
       reqLabel: '✨ 빛 블록 30개',
       chargeMax: 30,
+      baseDestroy: 35,
       cost: 2000,
       element: 1,
       unlockSubClear: { stageId: 'abandoned_lab', subStage: 1 },
@@ -1397,6 +1422,23 @@
     const steps = getSkillUpgradeSteps(sk);
     const step = steps[lv - 1];
     return step ? step.chargeMax : sk.chargeMax;
+  }
+
+  function getEffectiveSkillDestroyCount(skillOrId, data) {
+    const sk = resolveSkillObj(skillOrId);
+    if (!sk) return 20;
+    const base = Math.max(1, Math.floor(Number(sk.baseDestroy) || 20));
+    const lv = getSkillLevel(sk, data);
+    return Math.min(GRID_SIZE * GRID_SIZE - 1, base + lv);
+  }
+
+  function getEffectiveSkillDesc(skillOrId, data) {
+    const sk = resolveSkillObj(skillOrId);
+    if (!sk) return '';
+    const lv = getSkillLevel(sk, data);
+    if (lv <= 0 || !sk.baseDestroy) return sk.desc;
+    const effDestroy = getEffectiveSkillDestroyCount(sk, data);
+    return String(sk.desc || '').replace(`${sk.baseDestroy}칸`, `${effDestroy}칸`);
   }
 
   function getNextSkillUpgrade(skillOrId, data) {
@@ -5559,46 +5601,46 @@
         return targets;
       };
 
+      const destroyCount = getEffectiveSkillDestroyCount(sid, this.saveData);
+
       if (sid === 'burning_crash') {
-        // 블레인 - 버닝 크래쉬: 십자 14칸 파괴 -> 불 속성 피해
+        // 블레인 - 버닝 크래쉬: 이 위치와 무작위 구간들 세로 15(+강화)칸 파괴 -> 불 속성 피해
         this.sound.playFireball();
         this.spawnPopup(c + 0.5, r + 0.5, '🔥 버닝 크래쉬!!', '#ff9aa2', 1.32);
-        this.spawnLineBeam(r, c, true, '#ff4757');
-        this.spawnLineBeam(r, c, false, '#ff4757');
-        for (let col = 0; col < GRID_SIZE; col++) if (col !== c) this.blastCell(r, col, chainQueue);
-        for (let row = 0; row < GRID_SIZE; row++) if (row !== r) this.blastCell(row, c, chainQueue);
+        for (const p of runVerticalCols(destroyCount, '#ff4757', '#ff9aa2')) {
+          this.blastCell(p.rr, p.cc, chainQueue);
+        }
         this.addScore(420);
       } else if (sid === 'plasma_dash') {
-        // 일레스 - 플라즈마 대쉬: 대각선 4방향 14칸 반사 파괴 -> 빛 속성 피해
+        // 일레스 - 플라즈마 대쉬: 대각선 4방향 15(+강화)칸 반사 파괴 -> 빛 속성 피해
         this.sound.playArcane();
         this.spawnPopup(c + 0.5, r + 0.5, '⚡ 플라즈마 대쉬!!', '#fff28c', 1.32);
-        for (const p of runDiagonalBounce(14, '#ffc312', '#fef08a')) {
+        for (const p of runDiagonalBounce(destroyCount, '#ffc312', '#fef08a')) {
           this.blastCell(p.rr, p.cc, chainQueue);
         }
         this.addScore(420);
       } else if (sid === 'grass_arrow') {
-        // 리플론 - 그래스 애로우: 십자 14칸 파괴 -> 풀 속성 피해
+        // 리플론 - 그래스 애로우: 이 위치와 무작위 구간들 가로 15(+강화)칸 파괴 -> 풀 속성 피해
         this.sound.playSlash();
         this.spawnPopup(c + 0.5, r + 0.5, '🍀 그래스 애로우!!', '#93f5b4', 1.32);
-        this.spawnLineBeam(r, c, true, '#26c963');
-        this.spawnLineBeam(r, c, false, '#26c963');
-        for (let col = 0; col < GRID_SIZE; col++) if (col !== c) this.blastCell(r, col, chainQueue);
-        for (let row = 0; row < GRID_SIZE; row++) if (row !== r) this.blastCell(row, c, chainQueue);
-        this.addScore(400);
+        for (const p of runHorizontalRows(destroyCount, '#26c963', '#93f5b4')) {
+          this.blastCell(p.rr, p.cc, chainQueue);
+        }
+        this.addScore(420);
       } else if (sid === 'aqua_ball') {
-        // 아클란 - 아쿠아볼: 주변 14칸 파괴 -> 물 속성 피해
+        // 아클란 - 아쿠아볼: 주변 15(+강화)칸 파괴 -> 물 속성 피해
         this.sound.playSplash();
         this.spawnPopup(c + 0.5, r + 0.5, '💧 아쿠아볼!!', '#96d4ff', 1.32);
         this.spawnShockwave(c + 0.5, r + 0.5, 3.1, '#258fff');
-        for (const p of pickNearestCells(14)) {
+        for (const p of pickNearestCells(destroyCount)) {
           this.blastCell(p.rr, p.cc, chainQueue);
         }
         this.addScore(420);
       } else if (sid === 'block_convert') {
-        // 그레트 - 어둠의 연금술: 무작위 20칸 파괴 -> 어둠 속성 피해 -> 파괴한 곳 중 폭탄 1개 생성
+        // 그레트 - 어둠의 연금술: 무작위 20(+강화)칸 파괴 -> 어둠 속성 피해 -> 파괴한 곳 중 폭탄 1개 생성
         this.sound.playArcane();
         this.spawnPopup(c + 0.5, r + 0.5, '🧬 어둠의 연금술!! (💣×1)', '#ddb8ff', 1.32);
-        const destroyedPts = pickRandomCells(20);
+        const destroyedPts = pickRandomCells(destroyCount);
         for (const p of destroyedPts) {
           this.spawnBeam(c, r, p.cc, p.rr, '#ddb8ff');
           this.blastCell(p.rr, p.cc, chainQueue, true);
@@ -5606,24 +5648,24 @@
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb']));
         this.addScore(520);
       } else if (sid === 'coconut_chakram') {
-        // 루뱃 - 코코넛 차크람: 대각선 4방향 20칸 반사 파괴 -> 풀 속성 피해 -> 파괴한 곳 중 폭죽 1개 생성
+        // 루뱃 - 코코넛 차크람: 대각선 4방향 20(+강화)칸 반사 파괴 -> 풀 속성 피해 -> 파괴한 곳 중 폭죽 1개 생성
         this.sound.playSlash();
         this.sound.playArcane();
         this.triggerHitstop(0.105, 0.44, true);
         this.spawnPopup(c + 0.5, r + 0.5, '🥥 코코넛 차크람!! (🚀×1)', '#86efac', 1.36);
         this.spawnShockwave(c + 0.5, r + 0.5, 4.2, '#26c963');
-        const destroyedPts = runDiagonalBounce(20, '#26c963', '#86efac');
+        const destroyedPts = runDiagonalBounce(destroyCount, '#26c963', '#86efac');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['rocket']));
         this.addScore(560);
       } else if (sid === 'healing_light') {
-        // 세빌트 - 수호의 빛: 무작위 20칸 파괴 -> 빛 속성 피해 -> 파괴한 곳 중 폭탄 1개, 폭죽 1개 생성
+        // 세빌트 - 수호의 빛: 무작위 20(+강화)칸 파괴 -> 빛 속성 피해 -> 파괴한 곳 중 폭탄 1개, 폭죽 1개 생성
         this.sound.playArcane();
         this.spawnPopup(c + 0.5, r + 0.5, '⚜️ 수호의 빛!! (💣+🚀)', '#fef08a', 1.34);
         this.spawnShockwave(c + 0.5, r + 0.5, 3.4, '#fde047');
-        const destroyedPts = pickRandomCells(20);
+        const destroyedPts = pickRandomCells(destroyCount);
         for (const p of destroyedPts) {
           this.spawnBeam(c, r, p.cc, p.rr, '#fde047');
           this.blastCell(p.rr, p.cc, chainQueue, true);
@@ -5631,13 +5673,13 @@
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb', 'rocket']));
         this.addScore(580);
       } else if (sid === 'treasure_hunting') {
-        // 지롬 - 트레져헌팅: 무작위 20칸 파괴 -> 불 속성 피해 -> 파괴한 곳 중 폭탄, 폭죽 무작위 2개 생성
+        // 지롬 - 트레져헌팅: 무작위 20(+강화)칸 파괴 -> 불 속성 피해 -> 파괴한 곳 중 폭탄, 폭죽 무작위 2개 생성
         this.sound.playArcane();
         this.sound.playFireball();
         this.triggerHitstop(0.105, 0.44, true);
         this.spawnPopup(c + 0.5, r + 0.5, '💎 트레져헌팅!! (💣/🚀×2)', '#ff9aa2', 1.36);
         this.spawnShockwave(c + 0.5, r + 0.5, 4.4, '#ff4757');
-        const destroyedPts = pickRandomCells(20);
+        const destroyedPts = pickRandomCells(destroyCount);
         for (const p of destroyedPts) {
           this.spawnBeam(c, r, p.cc, p.rr, '#ff9aa2');
           this.blastCell(p.rr, p.cc, chainQueue, true);
@@ -5645,62 +5687,62 @@
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb_or_rocket', 'bomb_or_rocket']));
         this.addScore(620);
       } else if (sid === 'shining_road') {
-        // 베롯 - 샤이닝 로드: 세로 20칸 파괴 -> 빛 속성 피해 -> 파괴한 곳 중 폭탄 2개 생성
+        // 베롯 - 샤이닝 로드: 세로 20(+강화)칸 파괴 -> 빛 속성 피해 -> 파괴한 곳 중 폭탄 2개 생성
         this.sound.playSlash();
         this.triggerHitstop(0.105, 0.42, true);
         this.spawnPopup(c + 0.5, r + 0.5, '🌟 샤이닝 로드!! (💣×2)', '#fef08a', 1.38);
-        const destroyedPts = runVerticalCols(20, '#ffc312', '#fef08a');
+        const destroyedPts = runVerticalCols(destroyCount, '#ffc312', '#fef08a');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb', 'bomb']));
         this.addScore(620);
       } else if (sid === 'heavy_dynamite') {
-        // 마기오 - 헤비 픽스액스: 대각선 4방향 20칸 반사 파괴 -> 풀 속성 피해 -> 파괴한 곳 중 폭탄 1개 생성
+        // 마기오 - 헤비 픽스액스: 대각선 4방향 20(+강화)칸 반사 파괴 -> 풀 속성 피해 -> 파괴한 곳 중 폭탄 1개 생성
         this.sound.playSlash();
         this.sound.playFireball();
         this.triggerHitstop(0.105, 0.44, true);
         this.spawnPopup(c + 0.5, r + 0.5, '⛏️ 헤비 픽스액스!! (🍃·💣×1)', '#86efac', 1.36);
         this.spawnShockwave(c + 0.5, r + 0.5, 3.6, '#22c55e');
-        const destroyedPts = runDiagonalBounce(20, '#22c55e', '#86efac');
+        const destroyedPts = runDiagonalBounce(destroyCount, '#22c55e', '#86efac');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb']));
         this.addScore(580);
       } else if (sid === 'marine_screw') {
-        // 마론 - 마린 스크류: 세로 25칸 파괴 -> 물 속성 피해 -> 파괴한 곳 중 폭죽 1개 생성
+        // 마론 - 마린 스크류: 세로 25(+강화)칸 파괴 -> 물 속성 피해 -> 파괴한 곳 중 폭죽 1개 생성
         this.sound.playSplash();
         this.sound.playSlash();
         this.triggerHitstop(0.105, 0.44, true);
         this.spawnPopup(c + 0.5, r + 0.5, '⚓️ 마린 스크류!! (🚀×1)', '#96d4ff', 1.38);
         this.spawnShockwave(c + 0.5, r + 0.5, 4.4, '#0ea5e9');
-        const destroyedPts = runVerticalCols(25, '#0ea5e9', '#7dd3fc');
+        const destroyedPts = runVerticalCols(destroyCount, '#0ea5e9', '#7dd3fc');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['rocket']));
         this.addScore(680);
       } else if (sid === 'pirate_sword') {
-        // 피오립 - 파이럿 소드: 가로 25칸 파괴 -> 어둠 속성 피해 -> 파괴한 곳 중 폭탄 1개 생성
+        // 피오립 - 파이럿 소드: 가로 25(+강화)칸 파괴 -> 어둠 속성 피해 -> 파괴한 곳 중 폭탄 1개 생성
         this.sound.playSlash();
         this.sound.playArcane();
         this.triggerHitstop(0.105, 0.44, true);
         this.spawnPopup(c + 0.5, r + 0.5, '🗡 파이럿 소드!! (💣×1)', '#ddb8ff', 1.38);
-        const destroyedPts = runHorizontalRows(25, '#a855f7', '#ddb8ff');
+        const destroyedPts = runHorizontalRows(destroyCount, '#a855f7', '#ddb8ff');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb']));
         this.addScore(680);
       } else if (sid === 'engineering') {
-        // 에이엘 - 엔지니어링: 무작위 25칸 파괴 -> 풀 속성 피해 -> 파괴한 곳 중 폭죽 1개 생성
+        // 에이엘 - 엔지니어링: 무작위 25(+강화)칸 파괴 -> 풀 속성 피해 -> 파괴한 곳 중 폭죽 1개 생성
         this.sound.playArcane();
         this.sound.playSlash();
         this.triggerHitstop(0.105, 0.45, true);
         this.spawnPopup(c + 0.5, r + 0.5, '🔧 엔지니어링!! (🚀×1)', '#93f5b4', 1.38);
         this.spawnShockwave(c + 0.5, r + 0.5, 4.8, '#26c963');
-        const destroyedPts = pickRandomCells(25);
+        const destroyedPts = pickRandomCells(destroyCount);
         for (const p of destroyedPts) {
           this.spawnBeam(c, r, p.cc, p.rr, '#93f5b4');
           this.blastCell(p.rr, p.cc, chainQueue, true);
@@ -5708,64 +5750,64 @@
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['rocket']));
         this.addScore(680);
       } else if (sid === 'hammer_smash') {
-        // 니엘 - 해머 내려찍기: 주변 25칸 파괴 -> 불 속성 피해 -> 파괴한 곳 중 폭탄 1개 생성
+        // 니엘 - 해머 내려찍기: 주변 25(+강화)칸 파괴 -> 불 속성 피해 -> 파괴한 곳 중 폭탄 1개 생성
         this.sound.playFireball();
         this.sound.playSlash();
         this.triggerHitstop(0.11, 0.48, true);
         this.spawnPopup(c + 0.5, r + 0.5, '🔨 해머 내려찍기!! (💣×1)', '#fca5a5', 1.40);
         this.spawnShockwave(c + 0.5, r + 0.5, 4.8, '#ef4444');
-        const destroyedPts = pickNearestCells(25);
+        const destroyedPts = pickNearestCells(destroyCount);
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb']));
         this.addScore(680);
       } else if (sid === 'bind_whip') {
-        // 메루올 - 바인드 휩: 대각선 4방향 25칸 반사 파괴 -> 물 속성 피해 -> 파괴한 곳 중 폭탄, 폭죽 무작위 2개 생성
+        // 메루올 - 바인드 휩: 대각선 4방향 25(+강화)칸 반사 파괴 -> 물 속성 피해 -> 파괴한 곳 중 폭탄, 폭죽 무작위 2개 생성
         this.sound.playSplash();
         this.sound.playSlash();
         this.triggerHitstop(0.115, 0.5, true);
         this.spawnPopup(c + 0.5, r + 0.5, '❄️ 바인드 휩!! (💣/🚀×2)', '#bae6fd', 1.42);
         this.spawnShockwave(c + 0.5, r + 0.5, 5.0, '#38bdf8');
-        const destroyedPts = runDiagonalBounce(25, '#38bdf8', '#bae6fd');
+        const destroyedPts = runDiagonalBounce(destroyCount, '#38bdf8', '#bae6fd');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb_or_rocket', 'bomb_or_rocket']));
         this.addScore(750);
       } else if (sid === 'blue_qi_fist') {
-        // 치룬 - 청기혈권: 무작위 세 곳에 폭발점을 두어 총 30칸 파괴 -> 물 속성 피해 -> 파괴한 곳 중 폭탄, 폭죽 무작위 1개 생성
+        // 치룬 - 청기혈권: 무작위 세 곳에 폭발점을 두어 총 30(+강화)칸 파괴 -> 물 속성 피해 -> 파괴한 곳 중 폭탄, 폭죽 무작위 1개 생성
         this.sound.playSplash();
         this.sound.playSlash();
         this.triggerHitstop(0.115, 0.5, true);
         this.spawnPopup(c + 0.5, r + 0.5, '🤜 청기혈권!! (💣/🚀×1)', '#7dd3fc', 1.42);
-        const destroyedPts = runMultiExplosions(3, 30, '#0ea5e9', '#7dd3fc');
+        const destroyedPts = runMultiExplosions(3, destroyCount, '#0ea5e9', '#7dd3fc');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb_or_rocket']));
         this.addScore(780);
       } else if (sid === 'sling_spear') {
-        // 린오 - 슬링 스피어: 세로 30칸 파괴 -> 불 속성 피해 -> 파괴한 곳 중 폭죽 1개 생성
+        // 린오 - 슬링 스피어: 세로 30(+강화)칸 파괴 -> 불 속성 피해 -> 파괴한 곳 중 폭죽 1개 생성
         this.sound.playFireball();
         this.sound.playSlash();
         this.triggerHitstop(0.115, 0.5, true);
         this.spawnPopup(c + 0.5, r + 0.5, '📍 슬링 스피어!! (🚀×1)', '#fdba74', 1.42);
         this.spawnShockwave(c + 0.5, r + 0.5, 5.0, '#f97316');
-        const destroyedPts = runVerticalCols(30, '#f97316', '#fed7aa');
+        const destroyedPts = runVerticalCols(destroyCount, '#f97316', '#fed7aa');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['rocket']));
         this.addScore(780);
       } else if (sid === 'soul_ascension') {
-        // 세이루스 - 혼의 성불: 무작위 30칸 파괴 -> 어둠 속성 피해 -> 파괴한 곳 중 폭탄 1개, 폭죽 1개 생성
+        // 세이루스 - 혼의 성불: 무작위 30(+강화)칸 파괴 -> 어둠 속성 피해 -> 파괴한 곳 중 폭탄 1개, 폭죽 1개 생성
         this.sound.playArcane();
         this.sound.playSlash();
         this.triggerHitstop(0.085, 0.45, true);
         this.spawnPopup(c + 0.5, r + 0.5, '☁️ 혼의 성불!! (💣+🚀)', '#c4b5fd', 1.42);
         this.spawnShockwave(c + 0.5, r + 0.5, 5.2, '#7c3aed');
-        const destroyedPts = pickRandomCells(30);
+        const destroyedPts = pickRandomCells(destroyCount);
         for (const p of destroyedPts) {
           this.spawnBeam(c, r, p.cc, p.rr, '#c4b5fd');
           this.blastCell(p.rr, p.cc, chainQueue, true);
@@ -5773,39 +5815,39 @@
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb', 'rocket']));
         this.addScore(820);
       } else if (sid === 'crossbow_shot') {
-        // 비로쉬 - 크로스보우 샷: 세로 30칸 파괴 -> 풀 속성 피해 -> 파괴한 곳 중 폭죽 1개 생성
+        // 비로쉬 - 크로스보우 샷: 세로 30(+강화)칸 파괴 -> 풀 속성 피해 -> 파괴한 곳 중 폭죽 1개 생성
         this.sound.playArcane();
         this.sound.playSlash();
         this.triggerHitstop(0.115, 0.5, true);
         this.spawnPopup(c + 0.5, r + 0.5, '🎯 크로스보우 샷!! (🚀×1)', '#93f5b4', 1.42);
         this.spawnShockwave(c + 0.5, r + 0.5, 5.0, '#26c963');
-        const destroyedPts = runVerticalCols(30, '#26c963', '#93f5b4');
+        const destroyedPts = runVerticalCols(destroyCount, '#26c963', '#93f5b4');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['rocket']));
         this.addScore(780);
       } else if (sid === 'axe_bite') {
-        // 바크 - 액스바이트: 가로 30칸 파괴 -> 빛 속성 피해 -> 파괴한 곳 중 폭탄 1개 생성
+        // 바크 - 액스바이트: 가로 30(+강화)칸 파괴 -> 빛 속성 피해 -> 파괴한 곳 중 폭탄 1개 생성
         this.sound.playSlash();
         this.sound.playFireball();
         this.triggerHitstop(0.115, 0.52, true);
         this.spawnPopup(c + 0.5, r + 0.5, '🪓 액스바이트!! (💣×1)', '#fef08a', 1.44);
         this.spawnShockwave(c + 0.5, r + 0.5, 5.2, '#ffc312');
-        const destroyedPts = runHorizontalRows(30, '#ffc312', '#fef08a');
+        const destroyedPts = runHorizontalRows(destroyCount, '#ffc312', '#fef08a');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb']));
         this.addScore(780);
       } else if (sid === 'magma_jewel') {
-        // 카르츠 - 마그마 쥬얼: 무작위 20칸 파괴 -> 불 속성 피해 -> 파괴한 곳 중 폭죽 1개 생성
+        // 카르츠 - 마그마 쥬얼: 무작위 20(+강화)칸 파괴 -> 불 속성 피해 -> 파괴한 곳 중 폭죽 1개 생성
         this.sound.playFireball();
         this.sound.playArcane();
         this.triggerHitstop(0.105, 0.44, true);
         this.spawnPopup(c + 0.5, r + 0.5, '💍 마그마 쥬얼!! (🚀×1)', '#fca5a5', 1.36);
         this.spawnShockwave(c + 0.5, r + 0.5, 4.4, '#ef4444');
-        const destroyedPts = pickRandomCells(20);
+        const destroyedPts = pickRandomCells(destroyCount);
         for (const p of destroyedPts) {
           this.spawnBeam(c, r, p.cc, p.rr, '#fca5a5');
           this.blastCell(p.rr, p.cc, chainQueue, true);
@@ -5813,13 +5855,13 @@
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['rocket']));
         this.addScore(580);
       } else if (sid === 'spark_shot') {
-        // 로덴 - 스파크 샷: 이 위치와 무작위 구간들 세로 35칸 파괴 -> 빛 속성 피해 -> 파괴한 곳 중 폭죽 2개 생성
+        // 로덴 - 스파크 샷: 이 위치와 무작위 구간들 세로 35(+강화)칸 파괴 -> 빛 속성 피해 -> 파괴한 곳 중 폭죽 2개 생성
         this.sound.playArcane();
         this.sound.playSlash();
         this.triggerHitstop(0.12, 0.54, true);
         this.spawnPopup(c + 0.5, r + 0.5, '💉 스파크 샷!! (🚀×2)', '#fef08a', 1.44);
         this.spawnShockwave(c + 0.5, r + 0.5, 5.4, '#facc15');
-        const destroyedPts = runVerticalCols(35, '#facc15', '#fef08a');
+        const destroyedPts = runVerticalCols(destroyCount, '#facc15', '#fef08a');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
@@ -9281,6 +9323,7 @@
     'mp-gimmick-modal',
     'mp-boss-warn-modal',
     'mp-basic-tut-modal',
+    'mp-shop-tut-modal',
   ]);
   const modalGuardUntil = new Map();
   const modalGuardTimers = new Map();
@@ -10184,6 +10227,26 @@
       }
       #mp-shop-modal .mp-card { padding: 12px 14px 12px; }
       #mp-shop-modal h3 { margin-bottom: 4px; }
+      .mp-shop-head-row { display: flex; align-items: center; justify-content: center; gap: 6px; position: relative; margin-bottom: 4px; }
+      .mp-shop-head-row h3 { margin: 0; }
+      .mp-shop-help-btn {
+        position: absolute; right: 0; top: 50%; transform: translateY(-50%);
+        border: 1px solid rgba(253,224,71,0.55); border-radius: 999px;
+        background: rgba(253,224,71,0.14); color: #fef08a;
+        font-size: 10.5px; font-weight: 900; padding: 3px 8px; cursor: pointer;
+        transition: transform 0.1s, background 0.12s;
+      }
+      .mp-shop-help-btn:hover { background: rgba(253,224,71,0.24); }
+      .mp-shop-help-btn:active { transform: translateY(-50%) scale(0.94); }
+      #mp-shop-tut-modal { z-index: 82; }
+      .mp-shop-tut-chips {
+        display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin: 6px 0 9px;
+      }
+      .mp-shop-tut-chip {
+        font-size: 10.5px; font-weight: 900; color: #fef08a;
+        background: rgba(253,224,71,0.14); border: 1px solid rgba(253,224,71,0.45);
+        border-radius: 999px; padding: 3px 8px; white-space: nowrap;
+      }
       #mp-shop-modal .mp-cur-strip { margin-bottom: 6px; padding: 4px 8px; }
       .mp-shop-list {
         margin-bottom: 7px; text-align: center;
@@ -11220,13 +11283,38 @@
           <!-- Companion Recruit & Upgrade Modal -->
           <div class="mp-modal" id="mp-shop-modal">
             <div class="mp-card" style="max-width:396px;">
-              <h3>🤝 동료 영입 & 강화</h3>
+              <div class="mp-shop-head-row">
+                <h3>🤝 동료 영입 & 강화</h3>
+                <button type="button" class="mp-shop-help-btn" id="mp-shop-help-btn" title="동료 동행 및 강화 가이드 보기">❔ 가이드</button>
+              </div>
               <p id="mp-shop-desc" style="margin-bottom:8px;">동료는 1명까지 동행 가능하며 영입한 동료는 코인을 이용하여 강화할 수 있습니다.</p>
               <div class="mp-cur-strip" id="mp-shop-coins">🪙 보유 코인: 0 · 동행 중인 동료 없음</div>
               <div class="mp-shop-party-bar" id="mp-shop-party-bar" style="display:none;"></div>
               <div class="mp-shop-list" id="mp-shop-list"></div>
               <div class="mp-modal-actions">
                 <button class="mp-btn mp-btn-gold" id="mp-shop-close">닫기</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Companion Recruit & Upgrade Tutorial Modal -->
+          <div class="mp-modal" id="mp-shop-tut-modal">
+            <div class="mp-card" style="max-width:368px;">
+              <div class="mp-tut-badge">COMPANION GUIDE</div>
+              <h3>🤝 동료 동행 &amp; 강화 가이드</h3>
+              <div class="mp-shop-tut-chips">
+                <span class="mp-shop-tut-chip">🤝 동행 최대 3명</span>
+                <span class="mp-shop-tut-chip">⬆️ 파괴 +1칸 · 필요 -1개</span>
+                <span class="mp-shop-tut-chip">⚡ 터치 1턴 발동</span>
+              </div>
+              <div class="mp-tut-box">
+                <div class="mp-tut-row"><strong>🤝 영입 &amp; 동행 편성:</strong> 1~4랜드 1S 클리어 시 초반 동료가 자동 합류하고, 이후 랜드 1S를 클리어하면 새 동료가 해금되어 코인으로 영입할 수 있습니다. 카드를 <b>좌우로 슬라이드</b>해 원하는 동료를 골라 <b>동행하기</b>로 편성하세요!</div>
+                <div class="mp-tut-row"><strong>👥 동행 슬롯 확장 &amp; 4색 보드:</strong> 모험이 진행되면 동행 가능 인원이 <b>1명 → 2명(후르츠 아일랜드) → 최대 3명(소다 해협)</b>으로 확장됩니다. 보드는 <b>보스 약점 최우선 → 동행 동료 속성</b> 순의 4색으로 자동 구성돼요!</div>
+                <div class="mp-tut-row"><strong>⬆️ 코인 강화 (최대 +5강):</strong> 영입한 동료는 코인으로 <b>+5강</b>까지 강화할 수 있습니다. <b>1강화마다 파괴 칸이 +1칸 증가</b>하고 <b>스킬 충전 필요 블록이 -1개 감소</b>해 회전율과 화력이 함께 올라갑니다! (기본·1,500코인 동료 100~500 / 2,000코인 동료 110~550코인)</div>
+                <div class="mp-tut-row"><strong>⚡ 전투 활용 팁:</strong> 동행 동료 속성 블록을 터트려 게이지를 채우면 보드에 <b>스킬 블록</b>이 등장하며, 터치 시 <b>1턴</b>을 사용해 고유 스킬을 발동합니다. 후반 동료는 파괴한 자리에 <b>💣폭탄·🚀폭죽</b>까지 생성해요!</div>
+              </div>
+              <div class="mp-modal-actions">
+                <button class="mp-btn mp-btn-gold" id="mp-shop-tut-close">확인 · 동료 보기</button>
               </div>
             </div>
           </div>
@@ -12195,6 +12283,9 @@
 
     let returnModalAfterShop = null;
     let returnModalAfterStage = null;
+    const openShopTutorial = () => {
+      document.getElementById('mp-shop-tut-modal')?.classList.add('show');
+    };
     const openShop = (returnModalId = null, focusSkillId = null) => {
       returnModalAfterShop = returnModalId;
       if (focusSkillId) {
@@ -12205,8 +12296,23 @@
       }
       renderShopModal();
       document.getElementById('mp-shop-modal').classList.add('show');
+      if (saveData && !saveData.shopTutorialSeen) {
+        openShopTutorial();
+      }
     };
     openShopHandler = openShop;
+    document.getElementById('mp-shop-help-btn')?.addEventListener('click', () => {
+      if (sound && typeof sound.playPop === 'function') sound.playPop(1, 2, false);
+      openShopTutorial();
+    });
+    document.getElementById('mp-shop-tut-close')?.addEventListener('click', () => {
+      document.getElementById('mp-shop-tut-modal')?.classList.remove('show');
+      if (sound && typeof sound.playPop === 'function') sound.playPop(1, 2, false);
+      if (saveData && !saveData.shopTutorialSeen) {
+        saveData.shopTutorialSeen = true;
+        saveGameData(saveData);
+      }
+    });
     const openStageSelectModalSafe = (returnModalId = null) => {
       returnModalAfterStage = returnModalId;
       expandedLandId = undefined;
@@ -12763,7 +12869,7 @@
   function startInteractiveTutorial() {
     for (const id of [
       'mp-stage-modal', 'mp-clear-modal', 'mp-boss-warn-modal', 'mp-codex-modal',
-      'mp-shop-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal',
+      'mp-shop-modal', 'mp-shop-tut-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal',
       'mp-gimmick-modal', 'mp-basic-tut-modal', 'mp-recruit-modal', 'mp-slot-unlock-modal', 'mp-debug-modal',
     ]) {
       document.getElementById(id)?.classList.remove('show');
@@ -13041,7 +13147,7 @@
       bossCoachState = null;
       renderCoachBar();
     }
-    for (const id of ['mp-stage-modal', 'mp-clear-modal', 'mp-boss-warn-modal', 'mp-codex-modal', 'mp-shop-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal', 'mp-recruit-modal', 'mp-slot-unlock-modal', 'mp-gimmick-modal', 'mp-basic-tut-modal']) {
+    for (const id of ['mp-stage-modal', 'mp-clear-modal', 'mp-boss-warn-modal', 'mp-codex-modal', 'mp-shop-modal', 'mp-shop-tut-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal', 'mp-recruit-modal', 'mp-slot-unlock-modal', 'mp-gimmick-modal', 'mp-basic-tut-modal']) {
       const m = document.getElementById(id);
       if (m) m.classList.remove('show');
     }
@@ -14045,10 +14151,12 @@
       : (reqBlk ? `${reqBlk.emoji} ${reqBlk.name}` : sk.icon);
     const lvBadge = lv > 0 ? `<span class="mp-shop-lv">+${lv}</span>` : '';
     const skNameHtml = sk.skillName && sk.skillName !== sk.name ? `<span class="mp-shop-skname">${sk.icon || '⚡'} ${sk.skillName}</span>` : '';
+    const effDestroy = isOwned ? getEffectiveSkillDestroyCount(sk, saveData) : (sk.baseDestroy || 20);
+    const effDesc = isOwned ? getEffectiveSkillDesc(sk, saveData) : sk.desc;
     const upgInfoHtml = isOwned && maxLv > 0
       ? (nextUpg
-        ? `<div class="mp-shop-upg-info">⬆️ +${nextUpg.level} 강화 시 필요 블록 ${effMax}개 → ${nextUpg.chargeMax}개</div>`
-        : `<div class="mp-shop-upg-info max">✨ 최대 강화 달성 (+${maxLv} · ${sk.chargeMax}개 → ${effMax}개)</div>`)
+        ? `<div class="mp-shop-upg-info">⬆️ +${nextUpg.level} 강화 시 파괴 ${effDestroy}칸 → ${effDestroy + 1}칸 · 필요 블록 ${effMax}개 → ${nextUpg.chargeMax}개</div>`
+        : `<div class="mp-shop-upg-info max">✨ 최대 강화 달성 (+${maxLv} · 파괴 ${sk.baseDestroy || 20}→${effDestroy}칸 · 필요 ${sk.chargeMax}→${effMax}개)</div>`)
       : '';
     const reqTag = !isOwned && unlockTxt ? `<div class="mp-shop-unlock">🔓 영입 조건: ${unlockTxt}</div>` : '';
 
@@ -14089,7 +14197,7 @@
         <div class="mp-shop-divider"></div>
 
         <div class="mp-shop-desc-box">
-          <div class="mp-shop-desc">${sk.desc}</div>
+          <div class="mp-shop-desc">${effDesc}</div>
           ${upgInfoHtml}
           ${reqTag}
         </div>
@@ -14856,7 +14964,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.2 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.3 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
