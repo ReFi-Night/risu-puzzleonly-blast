@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.30.8
+//@version 0.30.9
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.30.8
+//@display-name 퍼즐온리 블라스트 0.30.9
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.8)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.9)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -2180,9 +2180,9 @@
       name: '대나무',
       isHelpful: true,
       accent: '#10b981',
-      summary: '맨 아래에서 위로 자라 맨 위칸을 돌파하면 적 하나에게 블록 10칸 피해를 입히는 도우미 기믹!',
+      summary: '맨 아래에서 위로 자라 맨 위칸을 돌파하면 적 하나에게 블록 20칸 피해를 입히는 도우미 기믹!',
       spawnRule: '증기의 숲 스테이지 시작 시 맨 아래 끝(8번째 칸) 2곳 생성 (웨이브 간 유지)',
-      effectRule: '인접 블록이 터지거나 부스터·스킬에 맞으면 대나무가 위로 2칸 자랍니다. 맨 위칸을 뚫으면 부서지며 적 하나에게 블록 10칸 만큼의 데미지를 입히고 다시 1칸부터 자랍니다. 보스 울루프는 약점이 대나무 공격이며, 대나무 공격에 1배(100%), 그 외 모든 공격에는 1/3 피해를 입습니다!',
+      effectRule: '인접 블록이 터지거나 부스터·스킬에 맞으면 대나무가 위로 2칸 자랍니다. 맨 위칸을 뚫으면 부서지며 적 하나에게 블록 20칸 만큼의 데미지를 입히고 다시 1칸부터 자랍니다. 보스 울루프는 약점이 대나무 공격이며, 대나무 공격에 1배(100%), 그 외 모든 공격에는 1/3 피해를 입습니다!',
       tip: '대나무 옆 블록을 매칭하거나 광역 스킬로 대나무를 빠르게 키워 맨 위칸까지 돌파시키세요!',
     },
     {
@@ -2210,9 +2210,9 @@
       name: '낙석',
       isHelpful: true,
       accent: '#d97706',
-      summary: '맨 위 가로줄에서 생성된 낙석 블록을 맨 아래까지 떨어뜨리면 적에게 블록 10칸만큼의 피해를 입히는 도우미 기믹!',
+      summary: '맨 위 가로줄에서 생성된 낙석 블록을 맨 아래까지 떨어뜨리면 적에게 블록 20칸만큼의 피해를 입히는 도우미 기믹!',
       spawnRule: '매 웨이브 시작 시 맨 위 가로줄에 2개 생성 · 블록 20개를 터트릴 때마다 1개 생성 (웨이브 간 유지)',
-      effectRule: '다른 블록을 터트려 낙석 블록을 보드 맨 아래 칸(8행)까지 떨어뜨리면, 그 낙석이 적에게 날아가 블록 10개 분량의 강력한 피해를 입힙니다. 보스 포효하는 불꽃은 약점이 낙석 공격이며, 낙석 공격에 1배(100%), 그 외 모든 공격에는 1/3 피해를 입습니다!',
+      effectRule: '다른 블록을 터트려 낙석 블록을 보드 맨 아래 칸(8행)까지 떨어뜨리면, 그 낙석이 적에게 날아가 블록 20개 분량의 강력한 피해를 입힙니다. 보스 포효하는 불꽃은 약점이 낙석 공격이며, 낙석 공격에 1배(100%), 그 외 모든 공격에는 1/3 피해를 입습니다!',
       tip: '낙석 아래쪽 블록을 집중적으로 터트리거나 세로 폭죽·스킬로 길을 열어 낙석을 빠르게 바닥까지 떨어뜨리세요!',
     },
     {
@@ -2270,9 +2270,9 @@
       shortBadge: '🎋약점',
       badgeLabel: '🎋 대나무 약점 보스',
       title: '🎋 울루프(보스) 등장!',
-      summary: '약점은 🎋 대나무 공격! 대나무 돌파 공격은 보스 특효(×25블록 분량), 그 외 모든 공격은 1/3 피해만 입습니다.',
-      spawnRule: '증기의 숲 보스전 시작 시 보드 맨 아래 끝(8번째 칸) 2곳에 🎋 대나무가 배치됩니다.',
-      damageRule: '보스 울루프는 속성 약점 대신 🎋 대나무 공격이 약점입니다! 대나무를 맨 위칸까지 성장시켜 돌파시키면 보스 약점 특효(블록 25칸 분량) 1배 피해를 입히고, 그 외 모든 일반·스킬 공격은 1/3 피해만 적용됩니다.',
+      summary: '약점은 🎋 대나무 공격! 대나무 돌파 공격은 1배(×20블록 분량), 그 외 모든 공격은 1/3 피해만 입습니다.',
+      spawnRule: '증기의 숲 보드 맨 아래 끝(8번째 칸) 2곳의 🎋 대나무가 웨이브 간 유지됩니다.',
+      damageRule: '보스 울루프는 속성 약점 대신 🎋 대나무 공격이 약점입니다! 대나무를 맨 위칸까지 성장시켜 돌파시키면 블록 20칸 분량의 1배 피해를 입히고, 그 외 모든 일반·스킬 공격은 1/3 피해만 적용됩니다.',
       tip: '두 줄의 대나무 옆을 번갈아 매칭하거나 광역 스킬로 빠르게 성장시켜 맨 위칸까지 반복 돌파시키면 큰 피해를 입힐 수 있습니다!',
     },
     roaringflame: {
@@ -2284,9 +2284,9 @@
       shortBadge: '🪨약점',
       badgeLabel: '🪨 낙석 약점 보스',
       title: '🪨 포효하는 불꽃 등장!',
-      summary: '약점은 🪨 낙석 공격! 낙석 바닥 낙하 공격은 보스 특효(×25블록 분량), 그 외 모든 공격은 1/3 피해만 입습니다.',
-      spawnRule: '버번 협곡 보스전 시작 시 맨 위 가로줄에 🪨 낙석 2개가 배치되며, 블록 20개를 터트릴 때마다 1개씩 추가 임시 생성(⏳)됩니다.',
-      damageRule: '포효하는 불꽃은 속성 약점 대신 🪨 낙석 공격이 약점입니다! 낙석 블록 아래를 터트려 맨 바닥(8행)으로 떨어뜨리면 보스 약점 특효(블록 25칸 분량) 1배 피해를 입히고, 그 외 모든 일반·스킬 공격은 1/3 피해만 적용됩니다.',
+      summary: '약점은 🪨 낙석 공격! 낙석 바닥 낙하 공격은 1배(×20블록 분량), 그 외 모든 공격은 1/3 피해만 입습니다.',
+      spawnRule: '버번 협곡 매 웨이브 시작 시 맨 위 가로줄에 🪨 낙석 2개가 생성되며, 블록 20개를 터트릴 때마다 1개씩 추가 생성(웨이브 간 유지)됩니다.',
+      damageRule: '포효하는 불꽃은 속성 약점 대신 🪨 낙석 공격이 약점입니다! 낙석 블록 아래를 터트려 맨 바닥(8행)으로 떨어뜨리면 블록 20칸 분량의 1배 피해를 입히고, 그 외 모든 일반·스킬 공격은 1/3 피해만 적용됩니다.',
       tip: '낙석 블록 아래쪽 블록이나 세로 폭죽·스킬을 집중적으로 터트려 낙석을 연속 낙하시키는 것이 핵심 공략입니다!',
     },
   };
@@ -4487,7 +4487,7 @@
       }
 
       // 이미 맨 위칸(row 0)까지 자란 상태에서 한 번 더 성장 -> 맨 위칸 돌파!
-      // 대나무가 부서지며 적 하나에게 블록 10칸 만큼의 데미지를 입히고, 다시 1칸(row 7)부터 성장!
+      // 대나무가 부서지며 적 하나에게 블록 20칸 만큼의 데미지를 입히고, 다시 1칸(row 7)부터 성장!
       for (let r = 0; r < GRID_SIZE - 1; r++) {
         if (this.grid[r]?.[c]?.kind === 'bamboo') {
           this.grid[r][c] = null;
@@ -4506,13 +4506,13 @@
       this.screenShake = Math.max(this.screenShake, 0.25);
       this.spawnLineBeam(0, c, false);
       this.spawnShockwave(c + 0.5, 0.5, 2.8, '#4ade80');
-      this.spawnPopup(c + 0.5, 1.0, '🎋 대나무 돌파! (×10 피해)', '#86efac', 1.28);
+      this.spawnPopup(c + 0.5, 1.0, '🎋 대나무 돌파! (×20 피해)', '#86efac', 1.28);
       if (Array.isArray(this.turnOrbHits)) {
         this.turnOrbHits.push({
           r: 0,
           c,
-          colorId: 2, // 🍃 풀 속성 구체 (블록 10칸 만큼의 데미지)
-          mult: 10,
+          colorId: 2, // 🍃 풀 속성 구체 (블록 20칸 만큼의 데미지)
+          mult: 20,
           hasHoney: false,
           fromBamboo: true,
         });
@@ -4938,7 +4938,7 @@
         // - 기믹 약점 보스:
         //   · 스톤 이터(🐹): 두더쥐 공격 1배, 그 외 1/3
         //   · 자이언트 베어(🍯): 꿀이 묻은 블록 자체는 1배(+꿀 보너스), 꿀 없는 블록은 1/3
-        //   · 울루프(🎋)·포효하는 불꽃(🪨): 대나무/낙석 공격 2.5배 특효(×25블록 분량), 그 외 1/3
+        //   · 울루프(🎋)·포효하는 불꽃(🪨): 대나무/낙석 공격 1배(×20블록 분량), 그 외 1/3
         // - 일반 몬스터: 약점 2배, 그 외 1배
         let dmg = 0;
         let isBossResisted = false;
@@ -4952,8 +4952,7 @@
               dmg = +((honeyDmg + plainDmg) * ghostLampMult).toFixed(1);
               isBossResisted = honeyBlocks === 0;
             } else {
-              const gimmickBossBonus = isGimmickHit && (target.key === 'ulroof' || target.key === 'roaringflame') ? 2.5 : 1;
-              const attrMult = isGimmickHit ? gimmickBossBonus : (1 / 3);
+              const attrMult = isGimmickHit ? 1 : (1 / 3);
               dmg = +(baseSum * attrMult * ghostLampMult).toFixed(1);
               isBossResisted = !isGimmickHit;
             }
@@ -6288,7 +6287,7 @@
 
       settleColumns();
 
-      // 낙석 블록이 맨 아래 칸(8행)에 도달하면 적에게 날아가 블록 10칸 분량 피해!
+      // 낙석 블록이 맨 아래 칸(8행)에 도달하면 적에게 날아가 블록 20칸 분량 피해!
       let guard = 0;
       while (guard < GRID_SIZE) {
         let triggered = false;
@@ -6301,13 +6300,13 @@
             this.screenShake = Math.max(this.screenShake, 0.25);
             this.spawnShockwave(c + 0.5, bottomRow + 0.5, 2.4, '#f59e0b');
             this.spawnBurst(c, bottomRow, '#f59e0b', 12);
-            this.spawnPopup(c + 0.5, bottomRow - 0.4, '🪨 낙석 공격! (×10 피해)', '#fde047', 1.24);
+            this.spawnPopup(c + 0.5, bottomRow - 0.4, '🪨 낙석 공격! (×20 피해)', '#fde047', 1.24);
             if (Array.isArray(this.turnOrbHits)) {
               this.turnOrbHits.push({
                 r: bottomRow,
                 c,
-                colorId: 3, // 💧 물 속성 구체 (블록 10칸 분량 데미지)
-                mult: 10,
+                colorId: 3, // 💧 물 속성 구체 (블록 20칸 분량 데미지)
+                mult: 20,
                 hasHoney: false,
                 fromRockfall: true,
               });
@@ -15244,7 +15243,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.8 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.9 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
