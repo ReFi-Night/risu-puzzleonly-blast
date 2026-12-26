@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.30.10
+//@version 0.30.11
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.30.10
+//@display-name 퍼즐온리 블라스트 0.30.11
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.10)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.11)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -50,7 +50,7 @@
   const HP_PER_LEVEL = 0;
   const BASE_HERO_ATK = 1 * STAT_SCALE;
   const ATK_PER_LEVEL = 0;
-  const HONEY_ATK_BONUS = 0.2 * STAT_SCALE;
+  const HONEY_DMG_MULT = 2; // 꿀 블록 데미지 2배 처리
   function formatAtkDisplay(val) { return (Math.round((Number(val) || 0) * 10) / 10).toFixed(1); }
 
   // =========================================================================
@@ -81,7 +81,7 @@
   }
 
   const GRAPE_BOMB_POP_THRESHOLD = 15;
-  const ROCKFALL_POP_THRESHOLD = 20;
+  const ROCKFALL_POP_THRESHOLD = 30;
   const DYNAMITE_FUSE_MAX = 2;
   const DYNAMITE_POP_THRESHOLD = 15;
   const MOLE_POP_THRESHOLD = 15;
@@ -1740,7 +1740,7 @@
 
   let nextMonsterId = 1;
 
-  // v0.30.10: 엑셀 [밸런싱] 시트 기준 1웨이브 최소치 고정 + 1→2→3웨이브 완만 상승 (서브 스테이지 뻥튀기 제거)
+  // v0.30.11: 엑셀 [밸런싱] 시트 기준 1웨이브 최소치 고정 + 1→2→3웨이브 완만 상승
   const STAGE_DIFF_CFG = {
     waveHpMult: [1.0, 1.10, 1.20],     // 일반 스테이지 개체당 체력: 1W(시트 그대로) → 2W(+10%) → 3W(+20%)
     bossPreWaveMult: [0.75, 0.65],     // 보스 스테이지 전초 웨이브 개체당 보정: 1W(2마리 ×0.75) → 2W(3마리 ×0.65)
@@ -1750,17 +1750,17 @@
       pistachio_forest:    { norm: 250, boss: 600 },
       mint_beach:          { norm: 250, boss: 600 },
       fruit_island:        { norm: 350, boss: 850 },
-      catad_catacombs:     { norm: 310, boss: 680 },
-      blackpepper_pyramid: { norm: 380, boss: 860 },
-      shineberry_garden:   { norm: 290, boss: 600 },
-      cinnamon_mine:       { norm: 390, boss: 800 },
-      soda_strait:         { norm: 310, boss: 670 },
-      honeydduk_forest:    { norm: 330, boss: 630 },
-      yogurt_mountain:     { norm: 310, boss: 680 },
-      steam_forest:        { norm: 320, boss: 610 },
-      ghost_forest:        { norm: 320, boss: 750 },
-      bourbon_canyon:      { norm: 370, boss: 870 },
-      abandoned_lab:       { norm: 390, boss: 950 },
+      catad_catacombs:     { norm: 310, boss: 870 },
+      blackpepper_pyramid: { norm: 380, boss: 890 },
+      shineberry_garden:   { norm: 290, boss: 800 },
+      cinnamon_mine:       { norm: 390, boss: 900 },
+      soda_strait:         { norm: 350, boss: 900 },
+      honeydduk_forest:    { norm: 360, boss: 1080 },
+      yogurt_mountain:     { norm: 370, boss: 950 },
+      steam_forest:        { norm: 380, boss: 1000 },
+      ghost_forest:        { norm: 390, boss: 1100 },
+      bourbon_canyon:      { norm: 400, boss: 1200 },
+      abandoned_lab:       { norm: 410, boss: 1100 },
     },
   };
 
@@ -2102,7 +2102,7 @@
       isHelpful: false,
       accent: '#fde047',
       summary: '블록을 감싸 직접 터치를 막고 1회 파괴를 무효화하는 황금빛 방해 감옥!',
-      spawnRule: '매 웨이브 시작 시 3개 임시 생성(⏳) · 브릴리·로즈바인·선데드·나이트메어 펌킨에게 공격당할 시 2개 영구 생성 (최대 16칸)',
+      spawnRule: '매 웨이브 시작 시 8개 임시 생성(⏳) · 브릴리·로즈바인·선데드·나이트메어 펌킨에게 공격당할 시 2개 영구 생성 (최대 16칸)',
       effectRule: '직접 터치 불가, 블록을 감싸 1회 파괴를 무효화합니다. 첫 타격 시 감옥만 부서지며 피해나 스킬 충전은 발생하지 않습니다.',
       tip: '주변 블록을 1회 터트리거나 부스터·스킬로 타격해 감옥을 먼저 부순 뒤 안쪽 블록을 활용하세요!',
     },
@@ -2132,7 +2132,7 @@
       isHelpful: false,
       accent: '#38bdf8',
       summary: '직접 터치와 인접 매칭으로는 깨지지 않고, 부스터·스킬 타격으로만 파괴되는 단단한 방해 블록!',
-      spawnRule: '매 웨이브 시작 시 2개 임시 생성(⏳) · 적에게 공격당할 시 1개 영구 생성 (최대 16칸)',
+      spawnRule: '매 웨이브 시작 시 8개 임시 생성(⏳) · 적에게 공격당할 시 1개 영구 생성 (최대 16칸)',
       effectRule: '직접 터치 불가, 일반 블록 인접 매칭으로도 파괴되지 않으며 오직 부스터나 동료 스킬 타격으로만 즉시 파괴됩니다.',
       tip: '부스터를 생성하거나 동료 스킬을 활용해 조개 블록이 보드에 쌓이기 전에 정리하세요!',
     },
@@ -2146,9 +2146,9 @@
       name: '꿀통',
       isHelpful: true,
       accent: '#f59e0b',
-      summary: '주변 블록이 터지면 무작위 3곳에 달콤한 꿀을 뿌려 공격력을 강화해 주는 고정 도우미!',
+      summary: '주변 블록이 터지면 무작위 3곳에 달콤한 꿀을 뿌려 데미지를 2배로 강화해 주는 고정 도우미!',
       spawnRule: '꿀떡 숲 매 웨이브 시작 시 2개(5스테이지 보스전 자이언트 베어는 3개) 임시 생성(⏳)',
-      effectRule: '꿀통 인접 블록 파괴 시 무작위 블록 3곳에 꿀이 발리며(공격력 +2), 보스 자이언트 베어는 약점이 꿀 묻은 블록이며 꿀 블록이 포함된 턴의 공격에 1배(100%), 그 외 모든 공격에는 1/3 피해를 입습니다.',
+      effectRule: '꿀통 인접 블록 파괴 시 무작위 블록 3곳에 꿀이 발리며(꿀 블록 데미지 2배), 보스 자이언트 베어는 약점이 꿀 묻은 블록이며 꿀 블록 타격은 2배 피해, 꿀 없는 블록은 1/3 피해를 입습니다.',
       tip: '파괴되지 않는 고정 도우미입니다. 주변 블록이나 스킬로 꿀통을 자극해 꿀을 도포한 뒤 꿀 블록을 포함해 공격하세요!',
     },
     {
@@ -2162,7 +2162,7 @@
       isHelpful: false,
       accent: '#bae6fd',
       summary: '직접 터치 불가, 2회에 걸쳐 깨뜨려야 완전히 파괴되는 빙결 방해 블록!',
-      spawnRule: '매 웨이브 시작 시 3개 임시 생성(⏳) · 쿠킹베어·설산갑·설미호·태백호에게 공격당할 시 2개씩 영구 생성 (최대 16칸)',
+      spawnRule: '매 웨이브 시작 시 5개 임시 생성(⏳) · 쿠킹베어·설산갑·설미호·태백호에게 공격당할 시 2개씩 영구 생성 (최대 16칸)',
       effectRule: '직접 터치할 수 없으며, 인접 블록 파괴나 부스터·스킬 타격 시 1회차에 금이 간 얼음으로 변하고 2회차에 완전히 파괴됩니다.',
       tip: '광역 스킬이나 부스터 연쇄 폭발로 여러 번 타격하면 단단한 얼음을 빠르게 정리할 수 있어요!',
     },
@@ -2176,9 +2176,9 @@
       name: '대나무',
       isHelpful: true,
       accent: '#10b981',
-      summary: '맨 아래에서 위로 자라 맨 위칸을 돌파하면 적 하나에게 블록 20칸 피해를 입히는 도우미 기믹!',
-      spawnRule: '증기의 숲 스테이지 시작 시 맨 아래 끝(8번째 칸) 2곳 생성 (웨이브 간 유지)',
-      effectRule: '인접 블록이 터지거나 부스터·스킬에 맞으면 대나무가 위로 2칸 자랍니다. 맨 위칸을 뚫으면 부서지며 적 하나에게 블록 20칸 만큼의 데미지를 입히고 다시 1칸부터 자랍니다. 보스 울루프는 약점이 대나무 공격이며, 대나무 공격에 1배(100%), 그 외 모든 공격에는 1/3 피해를 입습니다!',
+      summary: '맨 아래에서 위로 자라 맨 위칸을 돌파하면 적 하나에게 블록 30칸 피해를 입히는 도우미 기믹!',
+      spawnRule: '증기의 숲 매 스테이지 시작 시 맨 아래 끝(8번째 칸) 2곳 생성 (웨이브 간 유지)',
+      effectRule: '인접 블록이 터지거나 부스터·스킬에 맞으면 대나무가 위로 2칸 자랍니다. 맨 위칸을 뚫으면 부서지며 적 하나에게 블록 30칸 만큼의 데미지를 입히고 다시 1칸부터 자랍니다. 보스 울루프는 약점이 대나무 공격이며, 대나무 공격에 1배(100%), 그 외 모든 공격에는 1/3 피해를 입습니다!',
       tip: '대나무 옆 블록을 매칭하거나 광역 스킬로 대나무를 빠르게 키워 맨 위칸까지 돌파시키세요!',
     },
     {
@@ -2207,7 +2207,7 @@
       isHelpful: true,
       accent: '#d97706',
       summary: '맨 위 가로줄에서 생성된 낙석 블록을 맨 아래까지 떨어뜨리면 적에게 블록 20칸만큼의 피해를 입히는 도우미 기믹!',
-      spawnRule: '매 웨이브 시작 시 맨 위 가로줄에 2개 생성 · 블록 20개를 터트릴 때마다 1개 생성 (웨이브 간 유지)',
+      spawnRule: '매 스테이지 시작 시 맨 위 가로줄에 2개 생성 · 블록 30개를 터트릴 때마다 1개 생성 (웨이브 간 유지)',
       effectRule: '다른 블록을 터트려 낙석 블록을 보드 맨 아래 칸(8행)까지 떨어뜨리면, 그 낙석이 적에게 날아가 블록 20개 분량의 강력한 피해를 입힙니다. 보스 포효하는 불꽃은 약점이 낙석 공격이며, 낙석 공격에 1배(100%), 그 외 모든 공격에는 1/3 피해를 입습니다!',
       tip: '낙석 아래쪽 블록을 집중적으로 터트리거나 세로 폭죽·스킬로 길을 열어 낙석을 빠르게 바닥까지 떨어뜨리세요!',
     },
@@ -2252,9 +2252,9 @@
       shortBadge: '🍯약점',
       badgeLabel: '🍯 꿀 블록 약점 보스',
       title: '🐻 자이언트 베어 등장!',
-      summary: '약점은 🍯 꿀 묻은 블록! 꿀이 묻은 블록 타격은 1배(100% + 꿀 보너스), 꿀이 없는 블록 공격은 1/3 피해만 입습니다.',
+      summary: '약점은 🍯 꿀 묻은 블록! 꿀이 묻은 블록 타격은 2배 피해, 꿀이 없는 블록 공격은 1/3 피해만 입습니다.',
       spawnRule: '보스전에는 🍯 꿀통 3개가 배치되며, 꿀통 주변 블록을 터트릴 때마다 무작위 3칸에 꿀이 도포됩니다.',
-      damageRule: '자이언트 베어는 속성 약점 대신 🍯 꿀 묻은 블록 자체가 약점입니다! 꿀이 발라진 블록의 타격은 1배(100% + 꿀 보너스 +2) 피해를 입히고, 꿀이 묻지 않은 일반·스킬 블록은 1/3 피해만 적용됩니다.',
+      damageRule: '자이언트 베어는 속성 약점 대신 🍯 꿀 묻은 블록 자체가 약점입니다! 꿀이 발라진 블록의 타격은 2배 피해를 입히고, 꿀이 묻지 않은 일반·스킬 블록은 1/3 피해만 적용됩니다.',
       tip: '꿀통 3개 주변을 자주 터트려 보드에 꿀을 넓게 퍼뜨린 뒤, 꿀이 묻은 블록을 집중적으로 터트리세요!',
     },
     ulroof: {
@@ -2266,9 +2266,9 @@
       shortBadge: '🎋약점',
       badgeLabel: '🎋 대나무 약점 보스',
       title: '🎋 울루프(보스) 등장!',
-      summary: '약점은 🎋 대나무 공격! 대나무 돌파 공격은 1배(×20블록 분량), 그 외 모든 공격은 1/3 피해만 입습니다.',
-      spawnRule: '증기의 숲 보드 맨 아래 끝(8번째 칸) 2곳의 🎋 대나무가 웨이브 간 유지됩니다.',
-      damageRule: '보스 울루프는 속성 약점 대신 🎋 대나무 공격이 약점입니다! 대나무를 맨 위칸까지 성장시켜 돌파시키면 블록 20칸 분량의 1배 피해를 입히고, 그 외 모든 일반·스킬 공격은 1/3 피해만 적용됩니다.',
+      summary: '약점은 🎋 대나무 공격! 대나무 돌파 공격은 1배(×30블록 분량), 그 외 모든 공격은 1/3 피해만 입습니다.',
+      spawnRule: '증기의 숲 매 스테이지 시작 시 보드 맨 아래 끝(8번째 칸) 2곳의 🎋 대나무가 웨이브 간 유지됩니다.',
+      damageRule: '보스 울루프는 속성 약점 대신 🎋 대나무 공격이 약점입니다! 대나무를 맨 위칸까지 성장시켜 돌파시키면 블록 30칸 분량의 1배 피해를 입히고, 그 외 모든 일반·스킬 공격은 1/3 피해만 적용됩니다.',
       tip: '두 줄의 대나무 옆을 번갈아 매칭하거나 광역 스킬로 빠르게 성장시켜 맨 위칸까지 반복 돌파시키면 큰 피해를 입힐 수 있습니다!',
     },
     roaringflame: {
@@ -2281,7 +2281,7 @@
       badgeLabel: '🪨 낙석 약점 보스',
       title: '🪨 포효하는 불꽃 등장!',
       summary: '약점은 🪨 낙석 공격! 낙석 바닥 낙하 공격은 1배(×20블록 분량), 그 외 모든 공격은 1/3 피해만 입습니다.',
-      spawnRule: '버번 협곡 매 웨이브 시작 시 맨 위 가로줄에 🪨 낙석 2개가 생성되며, 블록 20개를 터트릴 때마다 1개씩 추가 생성(웨이브 간 유지)됩니다.',
+      spawnRule: '버번 협곡 매 스테이지 시작 시 맨 위 가로줄에 🪨 낙석 2개가 생성되며, 블록 30개를 터트릴 때마다 1개씩 추가 생성(웨이브 간 유지)됩니다.',
       damageRule: '포효하는 불꽃은 속성 약점 대신 🪨 낙석 공격이 약점입니다! 낙석 블록 아래를 터트려 맨 바닥(8행)으로 떨어뜨리면 블록 20칸 분량의 1배 피해를 입히고, 그 외 모든 일반·스킬 공격은 1/3 피해만 적용됩니다.',
       tip: '낙석 블록 아래쪽 블록이나 세로 폭죽·스킬을 집중적으로 터트려 낙석을 연속 낙하시키는 것이 핵심 공략입니다!',
     },
@@ -4164,20 +4164,20 @@
       } else if (gm === 'mummy') {
         this.spawnGimmickBlocks('mummy', 1, { spreadTurns: 2, waveTemp: false });
       } else if (gm === 'light_prison') {
-        this.spawnLightPrisonGimmick(3, true);
+        this.spawnLightPrisonGimmick(8, true);
       } else if (gm === 'mole') {
         this.spawnGimmickBlocks('mole', 2, { waveTemp: true });
       } else if (gm === 'dynamite') {
         this.spawnGimmickBlocks('dynamite', 1, { waveTemp: true, fuse: DYNAMITE_FUSE_MAX });
       } else if (gm === 'shell_block') {
-        this.spawnGimmickBlocks('shell_block', 2, { waveTemp: true });
+        this.spawnGimmickBlocks('shell_block', 8, { waveTemp: true });
       } else if (gm === 'soda_fountain') {
         this.initWaveSodaFountains();
       } else if (gm === 'honey_pot') {
         const potCount = (this.subStage === getLandSubStageCount(this.currentStage) && waveNum === STAGE_WAVE_COUNT) ? 3 : 2;
         this.spawnGimmickBlocks('honey_pot', potCount, { waveTemp: true });
       } else if (gm === 'hard_ice') {
-        this.spawnGimmickBlocks('hard_ice', 3, { hp: 2, waveTemp: true });
+        this.spawnGimmickBlocks('hard_ice', 5, { hp: 2, waveTemp: true });
       } else if (gm === 'bamboo') {
         this.initWaveBambooStalks(false);
       } else if (gm === 'ghost_lamp') {
@@ -4191,7 +4191,7 @@
         }
         this.spawnGimmickBlocks('ghost_lamp', 2, { waveTemp: true, lampLit: false });
       } else if (gm === 'rockfall') {
-        this.spawnTopRowRockfalls(2, false);
+        if (waveNum === 1) this.spawnTopRowRockfalls(2, false);
       } else if (gm === 'slime_block') {
         this.spawnGimmickBlocks('slime_block', 3, { spreadTurns: 2, waveTemp: true });
       }
@@ -4483,7 +4483,7 @@
       }
 
       // 이미 맨 위칸(row 0)까지 자란 상태에서 한 번 더 성장 -> 맨 위칸 돌파!
-      // 대나무가 부서지며 적 하나에게 블록 20칸 만큼의 데미지를 입히고, 다시 1칸(row 7)부터 성장!
+      // 대나무가 부서지며 적 하나에게 블록 30칸 만큼의 데미지를 입히고, 다시 1칸(row 7)부터 성장!
       for (let r = 0; r < GRID_SIZE - 1; r++) {
         if (this.grid[r]?.[c]?.kind === 'bamboo') {
           this.grid[r][c] = null;
@@ -4502,13 +4502,13 @@
       this.screenShake = Math.max(this.screenShake, 0.25);
       this.spawnLineBeam(0, c, false);
       this.spawnShockwave(c + 0.5, 0.5, 2.8, '#4ade80');
-      this.spawnPopup(c + 0.5, 1.0, '🎋 대나무 돌파! (×20 피해)', '#86efac', 1.28);
+      this.spawnPopup(c + 0.5, 1.0, '🎋 대나무 돌파! (×30 피해)', '#86efac', 1.28);
       if (Array.isArray(this.turnOrbHits)) {
         this.turnOrbHits.push({
           r: 0,
           c,
-          colorId: 2, // 🍃 풀 속성 구체 (블록 20칸 만큼의 데미지)
-          mult: 20,
+          colorId: 2, // 🍃 풀 속성 구체 (블록 30칸 만큼의 데미지)
+          mult: 30,
           hasHoney: false,
           fromBamboo: true,
         });
@@ -4927,23 +4927,24 @@
         const isGimmickHit = isGimmickBossTarget && isGimmickAttackHit(target, h);
         const isWeak = isGimmickBossTarget ? isGimmickHit : (target.weakness === h.colorId);
         const heroAtk = this.getHeroAtkForColor(h.colorId);
-        const baseSum = heroAtk * mult + HONEY_ATK_BONUS * honeyCount;
+        const clampedHoney = Math.min(mult, honeyCount);
+        const baseSum = heroAtk * (mult - clampedHoney) + heroAtk * HONEY_DMG_MULT * clampedHoney;
         const ghostLampMult = this.hasUnlitGhostLamp() ? (2 / 3) : 1;
         // 보스 피해 규칙:
         // - 속성 약점 보스: 약점 속성 공격 1배, 그 외 모든 공격 1/3
         // - 기믹 약점 보스:
         //   · 스톤 이터(🐹): 두더쥐 공격 1배, 그 외 1/3
-        //   · 자이언트 베어(🍯): 꿀이 묻은 블록 자체는 1배(+꿀 보너스), 꿀 없는 블록은 1/3
-        //   · 울루프(🎋)·포효하는 불꽃(🪨): 대나무/낙석 공격 1배(×20블록 분량), 그 외 1/3
-        // - 일반 몬스터: 약점 2배, 그 외 1배
+        //   · 자이언트 베어(🍯): 꿀이 묻은 블록 자체는 2배 피해, 꿀 없는 블록은 1/3
+        //   · 울루프(🎋)·포효하는 불꽃(🪨): 대나무(×30)/낙석(×20) 공격 1배, 그 외 1/3
+        // - 일반 몬스터: 약점 2배, 그 외 1배 (꿀 블록은 2배 처리)
         let dmg = 0;
         let isBossResisted = false;
         if (target.isBoss) {
           if (isGimmickBossTarget) {
             if (target.key === 'giantbear') {
-              const honeyBlocks = Math.min(mult, honeyCount);
+              const honeyBlocks = clampedHoney;
               const plainBlocks = Math.max(0, mult - honeyBlocks);
-              const honeyDmg = honeyBlocks * (heroAtk + HONEY_ATK_BONUS);
+              const honeyDmg = honeyBlocks * heroAtk * HONEY_DMG_MULT;
               const plainDmg = plainBlocks * heroAtk * (1 / 3);
               dmg = +((honeyDmg + plainDmg) * ghostLampMult).toFixed(1);
               isBossResisted = honeyBlocks === 0;
@@ -13600,7 +13601,7 @@
               : info.id === 'light_prison' ? [{ label: '영구 빛의 감옥', opts: { color: 1, waveTemp: false } }, { label: '웨이브 임시(⏳)', opts: { color: 1, waveTemp: true } }]
                 : info.id === 'mole' ? [{ label: '두더쥐(⏳)', opts: { waveTemp: true } }]
                   : info.id === 'shell_block' ? [{ label: '영구 조개 블록', opts: { waveTemp: false } }, { label: '웨이브 임시(⏳)', opts: { waveTemp: true } }]
-                    : info.id === 'honey_pot' ? [{ label: '꿀통(⏳)', opts: { waveTemp: true } }, { label: '꿀 블록(+2)', opts: { honeyBlock: true, color: 0 } }]
+                    : info.id === 'honey_pot' ? [{ label: '꿀통(⏳)', opts: { waveTemp: true } }, { label: '꿀 블록(×2)', opts: { honeyBlock: true, color: 0 } }]
                       : info.id === 'hard_ice' ? [{ label: '단단한 얼음(2회)', opts: { hp: 2, waveTemp: false } }, { label: '금 간 얼음(1회)', opts: { hp: 1, waveTemp: true } }]
                         : info.id === 'bamboo' ? [{ label: '대나무 (유지)', opts: { waveTemp: false } }]
                           : info.id === 'ghost_lamp' ? [{ label: '꺼진 램프(⏳)', opts: { waveTemp: true, lampLit: false } }, { label: '켜진 램프(⏳)', opts: { waveTemp: true, lampLit: true } }]
@@ -15239,7 +15240,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.10 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.11 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
