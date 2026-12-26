@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.30.12
+//@version 0.30.13
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.30.12
+//@display-name 퍼즐온리 블라스트 0.30.13
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.12)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.13)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -10523,6 +10523,48 @@
       /* Companion Recruitment Celebration Modal (v0.25.0 / SD portraits v0.26.0) */
       #mp-recruit-modal { z-index: 75; }
       #mp-slot-unlock-modal { z-index: 80; }
+      #mp-swap-modal { z-index: 84; }
+      .mp-swap-incoming {
+        display: flex; align-items: center; gap: 9px; text-align: left;
+        padding: 8px 10px; margin: 4px 0 8px; border-radius: 13px;
+        background: linear-gradient(135deg, rgba(253, 224, 71, 0.16), rgba(30, 58, 138, 0.55));
+        border: 1.5px solid rgba(253, 224, 71, 0.65);
+      }
+      .mp-swap-list {
+        display: flex; flex-direction: column; gap: 7px; margin: 6px 0 10px;
+      }
+      .mp-swap-item {
+        display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
+        padding: 8px 10px; border-radius: 13px; cursor: pointer;
+        background: rgba(12, 20, 48, 0.78);
+        border: 1.5px solid rgba(148, 163, 184, 0.38);
+        color: #f8fafc;
+        transition: transform 0.1s ease, border-color 0.14s ease, background 0.14s ease;
+      }
+      .mp-swap-item:hover {
+        border-color: #fca5a5;
+        background: rgba(127, 29, 29, 0.42);
+        transform: translateY(-1px);
+      }
+      .mp-swap-item:active { transform: scale(0.98); }
+      .mp-swap-ava {
+        width: 44px; height: 44px; flex-shrink: 0; border-radius: 11px;
+        display: flex; align-items: center; justify-content: center;
+        background: rgba(255, 255, 255, 0.08); border: 1.5px solid rgba(255, 224, 130, 0.45);
+        overflow: hidden; font-size: 22px;
+      }
+      .mp-swap-ava img { width: 40px; height: 40px; object-fit: contain; display: block; }
+      .mp-swap-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+      .mp-swap-name { font-size: 13px; font-weight: 900; color: #fffef5; display: flex; align-items: center; gap: 5px; }
+      .mp-swap-sub { font-size: 10.5px; font-weight: 700; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .mp-swap-act {
+        flex-shrink: 0; padding: 4px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 900;
+        background: rgba(239, 68, 68, 0.24); border: 1px solid rgba(252, 165, 165, 0.72); color: #fecaca;
+      }
+      .mp-swap-in-tag {
+        flex-shrink: 0; padding: 3px 8px; border-radius: 999px; font-size: 10px; font-weight: 900;
+        background: rgba(34, 197, 94, 0.24); border: 1px solid rgba(134, 239, 172, 0.72); color: #bbf7d0;
+      }
       .mp-slot-unlock-stage {
         display: inline-flex; align-items: center; gap: 6px;
         margin: 8px 0 4px; padding: 6px 14px; border-radius: 999px;
@@ -11417,6 +11459,19 @@
                   <button class="mp-btn mp-btn-gold" id="mp-recruit-equip" style="padding:9px 10px;font-size:12.5px;">🤝 동행하기</button>
                   <button class="mp-btn" id="mp-recruit-wait" style="padding:9px 10px;font-size:12.5px;">📋 대기시키기</button>
                 </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Companion Swap Picker Modal (v0.30.13) -->
+          <div class="mp-modal" id="mp-swap-modal">
+            <div class="mp-card" style="max-width:368px;">
+              <h3>🔄 누구와 교체할까요?</h3>
+              <p style="margin-bottom:6px;">동행 인원이 가득 찼습니다. 제외할 기존 동료를 선택해 주세요.</p>
+              <div class="mp-swap-incoming" id="mp-swap-incoming"></div>
+              <div class="mp-swap-list" id="mp-swap-list"></div>
+              <div class="mp-modal-actions">
+                <button type="button" class="mp-btn" id="mp-swap-cancel">취소</button>
               </div>
             </div>
           </div>
@@ -12380,6 +12435,9 @@
     document.getElementById('mp-recruit-wait')?.addEventListener('click', async () => {
       await handleRecruitModalChoice(false);
     });
+    document.getElementById('mp-swap-cancel')?.addEventListener('click', () => {
+      closeCompanionSwapModal(false);
+    });
     document.getElementById('mp-slot-unlock-shop')?.addEventListener('click', () => {
       document.getElementById('mp-slot-unlock-modal')?.classList.remove('show');
       const clearOpen = document.getElementById('mp-clear-modal')?.classList.contains('show');
@@ -13144,7 +13202,7 @@
     for (const id of [
       'mp-stage-modal', 'mp-clear-modal', 'mp-boss-warn-modal', 'mp-codex-modal',
       'mp-shop-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal',
-      'mp-gimmick-modal', 'mp-basic-tut-modal', 'mp-recruit-modal', 'mp-slot-unlock-modal', 'mp-debug-modal',
+      'mp-gimmick-modal', 'mp-basic-tut-modal', 'mp-recruit-modal', 'mp-swap-modal', 'mp-slot-unlock-modal', 'mp-debug-modal',
     ]) {
       document.getElementById(id)?.classList.remove('show');
     }
@@ -13422,7 +13480,7 @@
       renderCoachBar();
     }
     dismissShopCoach(false);
-    for (const id of ['mp-stage-modal', 'mp-clear-modal', 'mp-boss-warn-modal', 'mp-codex-modal', 'mp-shop-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal', 'mp-recruit-modal', 'mp-slot-unlock-modal', 'mp-gimmick-modal', 'mp-basic-tut-modal']) {
+    for (const id of ['mp-stage-modal', 'mp-clear-modal', 'mp-boss-warn-modal', 'mp-codex-modal', 'mp-shop-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal', 'mp-recruit-modal', 'mp-swap-modal', 'mp-slot-unlock-modal', 'mp-gimmick-modal', 'mp-basic-tut-modal']) {
       const m = document.getElementById(id);
       if (m) m.classList.remove('show');
     }
@@ -14091,20 +14149,130 @@
       .slice(0, cap);
   }
 
-  async function equipCompanionWithLimit(sid) {
+  async function equipCompanionWithLimit(sid, replaceSid = null) {
     if (!sid || !HERO_SKILLS[sid] || !Array.isArray(saveData?.unlockedSkills) || !saveData.unlockedSkills.includes(sid)) return false;
     const cap = getCurrentCompanionLimit();
     const curActive = getActivePartyIds();
     if (curActive.includes(sid)) return false;
-    const nextEq = curActive.length < cap
-      ? [...curActive, sid]
-      : [...curActive.slice(0, Math.max(0, cap - 1)), sid];
+    let nextEq;
+    if (curActive.length < cap) {
+      nextEq = [...curActive, sid];
+    } else if (replaceSid && curActive.includes(replaceSid)) {
+      nextEq = curActive.map((id) => (id === replaceSid ? sid : id));
+    } else {
+      nextEq = [...curActive.slice(0, Math.max(0, cap - 1)), sid];
+    }
     saveData.equippedSkills = nextEq;
     saveData.selectedSkill = nextEq[0] || null;
     if (game) game.syncEquippedSkills(nextEq);
     if (game && (game.status === 'playing' || game.status === 'animating')) saveData.activeRun = game.serializeRun();
     await saveGameData(saveData);
     return true;
+  }
+
+  let pendingSwapCallback = null;
+
+  function closeCompanionSwapModal(swapped = false) {
+    document.getElementById('mp-swap-modal')?.classList.remove('show');
+    if (!swapped && sound && typeof sound.playPop === 'function') sound.playPop(1, 2, false);
+    const cb = pendingSwapCallback;
+    pendingSwapCallback = null;
+    if (typeof cb === 'function') cb(swapped);
+  }
+
+  function openCompanionSwapModal(incomingSid, onDone = null) {
+    const modal = document.getElementById('mp-swap-modal');
+    const inEl = document.getElementById('mp-swap-incoming');
+    const listEl = document.getElementById('mp-swap-list');
+    const inSk = HERO_SKILLS[incomingSid];
+    const curActive = getActivePartyIds();
+    if (!modal || !inEl || !listEl || !inSk || curActive.length === 0) {
+      if (typeof onDone === 'function') onDone(false);
+      return;
+    }
+    pendingSwapCallback = onDone;
+
+    const renderAvatarHtml = (sk) => {
+      const portrait = getCompanionPortrait(sk);
+      return portrait
+        ? `<img src="${portrait}" alt="${sk.name}" />`
+        : `<span>${sk.icon || '⚡'}</span>`;
+    };
+    const renderSubMeta = (sk) => {
+      const reqBlk = BLOCKS[sk.reqColor];
+      const elTxt = reqBlk ? `${reqBlk.emoji} ${reqBlk.name}` : (sk.icon || '');
+      const skTxt = sk.skillName && sk.skillName !== sk.name ? `${sk.icon || '⚡'} ${sk.skillName}` : (sk.desc || '');
+      return `${elTxt} · ${skTxt}`;
+    };
+
+    const inLv = getSkillLevel(inSk, saveData);
+    inEl.innerHTML = `
+      <div class="mp-swap-ava">${renderAvatarHtml(inSk)}</div>
+      <div class="mp-swap-meta">
+        <div class="mp-swap-name">${inSk.name} ${inLv > 0 ? `<span class="mp-shop-lv">+${inLv}</span>` : ''}</div>
+        <div class="mp-swap-sub">${renderSubMeta(inSk)}</div>
+      </div>
+      <span class="mp-swap-in-tag">합류 예정</span>
+    `;
+
+    listEl.innerHTML = curActive.map((cid, idx) => {
+      const curSk = HERO_SKILLS[cid];
+      if (!curSk) return '';
+      const lv = getSkillLevel(curSk, saveData);
+      return `
+        <button type="button" class="mp-swap-item" data-swap-remove="${curSk.id}">
+          <div class="mp-swap-ava">${renderAvatarHtml(curSk)}</div>
+          <div class="mp-swap-meta">
+            <div class="mp-swap-name">${idx + 1}번 · ${curSk.name} ${lv > 0 ? `<span class="mp-shop-lv">+${lv}</span>` : ''}</div>
+            <div class="mp-swap-sub">${renderSubMeta(curSk)}</div>
+          </div>
+          <span class="mp-swap-act">제외 · 교체</span>
+        </button>
+      `;
+    }).join('');
+
+    listEl.querySelectorAll('button[data-swap-remove]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const removeId = btn.dataset.swapRemove;
+        const ok = await equipCompanionWithLimit(incomingSid, removeId);
+        if (ok) {
+          if (sound && typeof sound.playPop === 'function') sound.playPop(2, 4, true);
+          if (document.getElementById('mp-shop-modal')?.classList.contains('show')) renderShopModal();
+          renderHud();
+          if (scheduleFitFn) scheduleFitFn();
+        }
+        closeCompanionSwapModal(ok);
+      });
+    });
+
+    if (sound && typeof sound.playPop === 'function') sound.playPop(1, 2, false);
+    modal.classList.add('show');
+  }
+
+  async function requestEquipCompanion(sid, onDone = null) {
+    if (!sid || !HERO_SKILLS[sid] || !Array.isArray(saveData?.unlockedSkills) || !saveData.unlockedSkills.includes(sid)) {
+      if (typeof onDone === 'function') onDone(false);
+      return false;
+    }
+    const cap = getCurrentCompanionLimit();
+    const curActive = getActivePartyIds();
+    if (curActive.includes(sid)) {
+      if (typeof onDone === 'function') onDone(true);
+      return true;
+    }
+    if (curActive.length >= cap && curActive.length > 1) {
+      openCompanionSwapModal(sid, onDone);
+      return true;
+    }
+    const ok = await equipCompanionWithLimit(sid);
+    if (ok) {
+      if (sound && typeof sound.playPop === 'function') sound.playPop(2, 4, true);
+      if (document.getElementById('mp-shop-modal')?.classList.contains('show')) renderShopModal();
+      renderHud();
+      if (scheduleFitFn) scheduleFitFn();
+    }
+    if (typeof onDone === 'function') onDone(ok);
+    return ok;
   }
 
   async function unequipCompanionById(sid) {
@@ -14204,7 +14372,7 @@
       } else if (lastCompanion && lastCompanion.id !== sk.id) {
         statusEl.textContent = cap === 1
           ? `🤝 바로 동행할까요? (현재 동행: ${lastCompanion.icon} ${lastCompanion.name})`
-          : `🤝 동행 인원(${curEqIds.length}/${cap}명) 가득 참 · 동행 시 ${lastCompanion.icon} ${lastCompanion.name} 교체`;
+          : `🤝 동행 인원(${curEqIds.length}/${cap}명) 가득 참 · 동행하기를 누르면 교체할 동료를 선택할 수 있어요!`;
       } else {
         statusEl.textContent = '🤝 새로운 동료가 합류했습니다! 바로 동행할까요?';
       }
@@ -14231,10 +14399,10 @@
     const entry = activeRecruitEntry;
     const sk = entry?.skill;
     if (shouldEquip && sk && !entry.isPreview && Array.isArray(saveData?.unlockedSkills) && saveData.unlockedSkills.includes(sk.id)) {
-      await equipCompanionWithLimit(sk.id);
-      if (sound && typeof sound.playPop === 'function') sound.playPop(2, 4, true);
-      if (document.getElementById('mp-shop-modal')?.classList.contains('show')) renderShopModal();
-      renderHud();
+      await requestEquipCompanion(sk.id, (equipped) => {
+        if (equipped) advanceRecruitModalQueue();
+      });
+      return;
     } else if (!shouldEquip && sound && typeof sound.playPop === 'function') {
       sound.playPop(1, 2, false);
     }
@@ -14393,7 +14561,7 @@
       } else if (maxSlots === 1) {
         btnHtml = `<button data-act="equip" data-sid="${sk.id}" title="이 동료로 교체 동행하기">🔄 동행 교체</button>`;
       } else {
-        btnHtml = `<button data-act="equip" data-sid="${sk.id}" title="동행 인원 가득 참 · 마지막 슬롯 동료와 교체하거나 상단 ✕ 버튼으로 원하는 동료를 해제하세요">🔄 마지막 교체</button>`;
+        btnHtml = `<button data-act="equip" data-sid="${sk.id}" title="동행 인원 가득 참 · 교체할 기존 동료를 선택합니다">🔄 동행 교체</button>`;
       }
     } else {
       btnHtml = `<button class="buy" data-act="buy" data-sid="${sk.id}" ${canBuy ? '' : 'disabled'}>🤝 영입 🪙${sk.cost.toLocaleString()}</button>`;
@@ -14568,11 +14736,7 @@
           renderHud();
         } else if (act === 'equip') {
           if (!saveData.unlockedSkills.includes(sid)) return;
-          await equipCompanionWithLimit(sid);
-          sound.playPop(2, 4, true);
-          renderShopModal();
-          renderHud();
-          if (scheduleFitFn) scheduleFitFn();
+          await requestEquipCompanion(sid);
         } else if (act === 'unequip') {
           await unequipCompanionById(sid);
           sound.playPop(1, 2, false);
@@ -15240,7 +15404,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.12 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.13 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
