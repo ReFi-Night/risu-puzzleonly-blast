@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.30.3
+//@version 0.30.4
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.30.3
+//@display-name 퍼즐온리 블라스트 0.30.4
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.3)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.4)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -9323,13 +9323,16 @@
     'mp-gimmick-modal',
     'mp-boss-warn-modal',
     'mp-basic-tut-modal',
-    'mp-shop-tut-modal',
   ]);
   const modalGuardUntil = new Map();
   const modalGuardTimers = new Map();
   let modalGuardObserver = null;
   let coachGuardUntil = 0;
   let coachGuardTimer = null;
+  let shopCoachStep = 0; // 0 = off, 1 = browse, 2 = equip & slots, 3 = upgrade, 99 = empty shop guide
+  let shopCoachPinSpecs = [];
+  let shopCoachGuardUntil = 0;
+  let shopCoachGuardTimer = null;
 
   function injectStyles() {
     if (document.getElementById('mp-styles')) return;
@@ -10225,7 +10228,7 @@
         background: rgba(255, 215, 70, 0.2); border: 1px solid rgba(255, 224, 102, 0.6);
         border-radius: 999px; padding: 1px 7px; color: #ffe78a; font-weight: 900; font-size: 10.5px;
       }
-      #mp-shop-modal .mp-card { padding: 12px 14px 12px; }
+      #mp-shop-modal .mp-card { padding: 12px 14px 12px; position: relative; }
       #mp-shop-modal h3 { margin-bottom: 4px; }
       .mp-shop-head-row { display: flex; align-items: center; justify-content: center; gap: 6px; position: relative; margin-bottom: 4px; }
       .mp-shop-head-row h3 { margin: 0; }
@@ -10238,14 +10241,66 @@
       }
       .mp-shop-help-btn:hover { background: rgba(253,224,71,0.24); }
       .mp-shop-help-btn:active { transform: translateY(-50%) scale(0.94); }
-      #mp-shop-tut-modal { z-index: 82; }
-      .mp-shop-tut-chips {
-        display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin: 6px 0 9px;
+      /* Interactive 3-step Spotlight Shop Coach (dimming + focus pulse + bouncing callout pins) */
+      .mp-shop-coach-dim {
+        position: absolute; top: 0; left: 0; right: 0; min-height: 100%; z-index: 20; border-radius: inherit;
+        background: radial-gradient(circle at 50% 45%, rgba(4, 8, 22, 0.72) 0%, rgba(2, 5, 16, 0.88) 100%);
+        pointer-events: none; opacity: 0; transition: opacity 0.22s ease;
       }
-      .mp-shop-tut-chip {
-        font-size: 10.5px; font-weight: 900; color: #fef08a;
-        background: rgba(253,224,71,0.14); border: 1px solid rgba(253,224,71,0.45);
-        border-radius: 999px; padding: 3px 8px; white-space: nowrap;
+      .mp-shop-coach-dim.show { opacity: 1; pointer-events: auto; }
+      .mp-shop-coach-pins {
+        position: absolute; inset: 0; z-index: 28; pointer-events: none; overflow: visible;
+      }
+      .mp-shop-coach-focus {
+        position: relative !important;
+        z-index: 24 !important;
+        border-radius: 12px;
+        animation: mpCoachSpotPulse 1.25s ease-in-out infinite !important;
+        pointer-events: none !important;
+      }
+      .mp-shop-act button.mp-shop-coach-focus,
+      .mp-shop-act button.mp-shop-coach-focus:disabled {
+        opacity: 1 !important;
+        border-color: #fef08a !important;
+        filter: brightness(1.12);
+      }
+      .mp-shop-desc-box.mp-shop-coach-focus {
+        background: rgba(15, 29, 74, 0.96) !important;
+        border: 2px solid #fde047 !important;
+        padding: 7px 10px;
+      }
+      .mp-shop-stage.mp-shop-coach-focus {
+        background: radial-gradient(circle at 50% 50%, rgba(30, 58, 138, 0.72), rgba(13, 22, 56, 0.94)) !important;
+        border: 2px solid #fde047 !important;
+      }
+      .mp-shop-nav.mp-shop-coach-focus,
+      .mp-cur-strip.mp-shop-coach-focus,
+      .mp-shop-party-bar.mp-shop-coach-focus {
+        background: rgba(18, 36, 92, 0.96) !important;
+        border: 2px solid #fde047 !important;
+        padding: 4px 8px;
+      }
+      .mp-shop-empty-box.mp-shop-coach-focus {
+        background: rgba(24, 42, 98, 0.96) !important;
+        border: 2px solid #fde047 !important;
+      }
+      .mp-shop-coach-bar {
+        display: none; flex-direction: column; gap: 6px;
+        position: absolute; left: 10px; right: 10px; z-index: 32;
+        padding: 9px 11px; border-radius: 14px;
+        background: linear-gradient(135deg, rgba(22, 46, 120, 0.99), rgba(48, 36, 122, 0.99));
+        border: 2.2px solid #fde047;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.78), 0 0 24px rgba(253, 224, 71, 0.44);
+        animation: mpCoachIn 0.22s ease-out;
+        text-align: left;
+      }
+      .mp-shop-coach-bar.show { display: flex; }
+      .mp-shop-coach-bar.pos-bottom { bottom: 10px; top: auto; }
+      .mp-shop-coach-bar.pos-top { top: 10px; bottom: auto; }
+      .mp-shop-coach-bar.pos-mid { top: 148px; bottom: auto; }
+      .mp-shop-coach-bar.mp-coach-guarding .mp-coach-actions .mp-btn {
+        pointer-events: none !important; opacity: 0.52; filter: grayscale(0.25);
+        transition: opacity 0.25s ease, filter 0.25s ease;
       }
       #mp-shop-modal .mp-cur-strip { margin-bottom: 6px; padding: 4px 8px; }
       .mp-shop-list {
@@ -11282,10 +11337,12 @@
 
           <!-- Companion Recruit & Upgrade Modal -->
           <div class="mp-modal" id="mp-shop-modal">
-            <div class="mp-card" style="max-width:396px;">
+            <div class="mp-card" id="mp-shop-card" style="max-width:396px;">
+              <div class="mp-shop-coach-dim" id="mp-shop-coach-dim"></div>
+              <div class="mp-shop-coach-pins" id="mp-shop-coach-pins"></div>
               <div class="mp-shop-head-row">
                 <h3>🤝 동료 영입 & 강화</h3>
-                <button type="button" class="mp-shop-help-btn" id="mp-shop-help-btn" title="동료 동행 및 강화 가이드 보기">❔ 가이드</button>
+                <button type="button" class="mp-shop-help-btn" id="mp-shop-help-btn" title="동료 동행 및 강화 스포트라이트 가이드">❔ 가이드</button>
               </div>
               <p id="mp-shop-desc" style="margin-bottom:8px;">동료는 1명까지 동행 가능하며 영입한 동료는 코인을 이용하여 강화할 수 있습니다.</p>
               <div class="mp-cur-strip" id="mp-shop-coins">🪙 보유 코인: 0 · 동행 중인 동료 없음</div>
@@ -11294,27 +11351,15 @@
               <div class="mp-modal-actions">
                 <button class="mp-btn mp-btn-gold" id="mp-shop-close">닫기</button>
               </div>
-            </div>
-          </div>
-
-          <!-- Companion Recruit & Upgrade Tutorial Modal -->
-          <div class="mp-modal" id="mp-shop-tut-modal">
-            <div class="mp-card" style="max-width:368px;">
-              <div class="mp-tut-badge">COMPANION GUIDE</div>
-              <h3>🤝 동료 동행 &amp; 강화 가이드</h3>
-              <div class="mp-shop-tut-chips">
-                <span class="mp-shop-tut-chip">🤝 동행 최대 3명</span>
-                <span class="mp-shop-tut-chip">⬆️ 파괴 +1칸 · 필요 -1개</span>
-                <span class="mp-shop-tut-chip">⚡ 터치 1턴 발동</span>
-              </div>
-              <div class="mp-tut-box">
-                <div class="mp-tut-row"><strong>🤝 영입 &amp; 동행 편성:</strong> 1~4랜드 1S 클리어 시 초반 동료가 자동 합류하고, 이후 랜드 1S를 클리어하면 새 동료가 해금되어 코인으로 영입할 수 있습니다. 카드를 <b>좌우로 슬라이드</b>해 원하는 동료를 골라 <b>동행하기</b>로 편성하세요!</div>
-                <div class="mp-tut-row"><strong>👥 동행 슬롯 확장 &amp; 4색 보드:</strong> 모험이 진행되면 동행 가능 인원이 <b>1명 → 2명(후르츠 아일랜드) → 최대 3명(소다 해협)</b>으로 확장됩니다. 보드는 <b>보스 약점 최우선 → 동행 동료 속성</b> 순의 4색으로 자동 구성돼요!</div>
-                <div class="mp-tut-row"><strong>⬆️ 코인 강화 (최대 +5강):</strong> 영입한 동료는 코인으로 <b>+5강</b>까지 강화할 수 있습니다. <b>1강화마다 파괴 칸이 +1칸 증가</b>하고 <b>스킬 충전 필요 블록이 -1개 감소</b>해 회전율과 화력이 함께 올라갑니다! (기본·1,500코인 동료 100~500 / 2,000코인 동료 110~550코인)</div>
-                <div class="mp-tut-row"><strong>⚡ 전투 활용 팁:</strong> 동행 동료 속성 블록을 터트려 게이지를 채우면 보드에 <b>스킬 블록</b>이 등장하며, 터치 시 <b>1턴</b>을 사용해 고유 스킬을 발동합니다. 후반 동료는 파괴한 자리에 <b>💣폭탄·🚀폭죽</b>까지 생성해요!</div>
-              </div>
-              <div class="mp-modal-actions">
-                <button class="mp-btn mp-btn-gold" id="mp-shop-tut-close">확인 · 동료 보기</button>
+              <div class="mp-shop-coach-bar pos-bottom" id="mp-shop-coach-bar">
+                <div class="mp-coach-top">
+                  <span class="mp-coach-step" id="mp-shop-coach-step">1/3</span>
+                  <div class="mp-coach-msg" id="mp-shop-coach-msg"></div>
+                </div>
+                <div class="mp-coach-actions">
+                  <button type="button" class="mp-btn" id="mp-shop-coach-skip">건너뛰기</button>
+                  <button type="button" class="mp-btn mp-btn-gold" id="mp-shop-coach-next">다음 →</button>
+                </div>
               </div>
             </div>
           </div>
@@ -11724,6 +11769,7 @@
       game.resize(size);
       if (fxEngine) fxEngine.resize();
       if (coachStep > 0 || bossCoachState) positionCoachPins();
+      if (shopCoachStep > 0) positionShopCoachPins();
     };
     scheduleFitFn = () => {
       if (!fitBoardFn) return;
@@ -12283,9 +12329,6 @@
 
     let returnModalAfterShop = null;
     let returnModalAfterStage = null;
-    const openShopTutorial = () => {
-      document.getElementById('mp-shop-tut-modal')?.classList.add('show');
-    };
     const openShop = (returnModalId = null, focusSkillId = null) => {
       returnModalAfterShop = returnModalId;
       if (focusSkillId) {
@@ -12296,22 +12339,26 @@
       }
       renderShopModal();
       document.getElementById('mp-shop-modal').classList.add('show');
-      if (saveData && !saveData.shopTutorialSeen) {
-        openShopTutorial();
+      if (saveData && !saveData.shopTutorialSeen && shopVisibleIdsCache.length > 0) {
+        startShopCoach(false);
+      } else {
+        dismissShopCoach(false);
       }
     };
     openShopHandler = openShop;
     document.getElementById('mp-shop-help-btn')?.addEventListener('click', () => {
       if (sound && typeof sound.playPop === 'function') sound.playPop(1, 2, false);
-      openShopTutorial();
+      startShopCoach(true);
     });
-    document.getElementById('mp-shop-tut-close')?.addEventListener('click', () => {
-      document.getElementById('mp-shop-tut-modal')?.classList.remove('show');
+    document.getElementById('mp-shop-coach-next')?.addEventListener('click', () => {
+      if (Date.now() < shopCoachGuardUntil) return;
+      if (sound && typeof sound.playPop === 'function') sound.playPop(1, 3, false);
+      advanceShopCoach();
+    });
+    document.getElementById('mp-shop-coach-skip')?.addEventListener('click', () => {
+      if (Date.now() < shopCoachGuardUntil) return;
       if (sound && typeof sound.playPop === 'function') sound.playPop(1, 2, false);
-      if (saveData && !saveData.shopTutorialSeen) {
-        saveData.shopTutorialSeen = true;
-        saveGameData(saveData);
-      }
+      dismissShopCoach(shopCoachStep !== 99);
     });
     const openStageSelectModalSafe = (returnModalId = null) => {
       returnModalAfterStage = returnModalId;
@@ -12323,6 +12370,7 @@
     document.getElementById('mp-skill-grid').addEventListener('click', () => openShop(null));
     document.getElementById('mp-restart-btn').addEventListener('click', () => game.startExpedition(true));
     document.getElementById('mp-shop-close').addEventListener('click', () => {
+      dismissShopCoach(false);
       document.getElementById('mp-shop-modal').classList.remove('show');
       const retId = returnModalAfterShop;
       returnModalAfterShop = null;
@@ -12525,7 +12573,7 @@
         closeGame();
         return;
       }
-      if (isOpen && document.getElementById('mp-shop-modal')?.classList.contains('show')) {
+      if (isOpen && shopCoachStep <= 0 && document.getElementById('mp-shop-modal')?.classList.contains('show')) {
         if (e.key === 'ArrowLeft') {
           e.preventDefault();
           stepShopCarousel(-1);
@@ -12866,10 +12914,279 @@
     }
   }
 
+  function armShopCoachGuard(ms = 420) {
+    shopCoachGuardUntil = Date.now() + ms;
+    const bar = document.getElementById('mp-shop-coach-bar');
+    if (bar) bar.classList.add('mp-coach-guarding');
+    if (shopCoachGuardTimer) clearTimeout(shopCoachGuardTimer);
+    shopCoachGuardTimer = setTimeout(() => {
+      shopCoachGuardTimer = null;
+      document.getElementById('mp-shop-coach-bar')?.classList.remove('mp-coach-guarding');
+    }, ms);
+  }
+
+  function clearShopCoachFocus() {
+    const card = document.getElementById('mp-shop-card');
+    if (card) {
+      card.querySelectorAll('.mp-shop-coach-focus').forEach((el) => el.classList.remove('mp-shop-coach-focus'));
+    }
+    const dimEl = document.getElementById('mp-shop-coach-dim');
+    if (dimEl) {
+      dimEl.classList.remove('show');
+      dimEl.style.height = '';
+    }
+    const pinsEl = document.getElementById('mp-shop-coach-pins');
+    if (pinsEl) pinsEl.innerHTML = '';
+    const barEl = document.getElementById('mp-shop-coach-bar');
+    if (barEl) {
+      barEl.style.top = '';
+      barEl.style.bottom = '';
+    }
+    shopCoachPinSpecs = [];
+  }
+
+  function positionShopCoachPins() {
+    const card = document.getElementById('mp-shop-card');
+    const pinsEl = document.getElementById('mp-shop-coach-pins');
+    const dimEl = document.getElementById('mp-shop-coach-dim');
+    const barEl = document.getElementById('mp-shop-coach-bar');
+    if (!card || !pinsEl) return;
+    if (shopCoachStep <= 0) {
+      pinsEl.innerHTML = '';
+      return;
+    }
+    const cr = card.getBoundingClientRect();
+    if (!cr || cr.width < 10 || cr.height < 10) return;
+
+    const fullH = Math.max(card.clientHeight, card.scrollHeight);
+    if (dimEl) dimEl.style.height = `${fullH}px`;
+
+    // Step 2: dynamically dock coach bar in the dimmed portrait zone between top strip & bottom action buttons
+    if (shopCoachStep === 2 && barEl && barEl.classList.contains('pos-mid')) {
+      const stageEl = document.getElementById('mp-shop-stage');
+      const partyEl = document.getElementById('mp-shop-party-bar');
+      const coinsEl = document.getElementById('mp-shop-coins');
+      const actEl = card.querySelector('.mp-shop-act');
+      const topAnchor = (partyEl && partyEl.style.display !== 'none' && partyEl.getBoundingClientRect().height > 2) ? partyEl : coinsEl;
+      const topBound = topAnchor ? ((topAnchor.getBoundingClientRect().bottom - cr.top) + card.scrollTop + 8) : 96;
+      const botBound = actEl ? ((actEl.getBoundingClientRect().top - cr.top) + card.scrollTop - 44) : (fullH - 120);
+      const barH = barEl.offsetHeight || 112;
+      let targetTop = topBound + 6;
+      if (stageEl) {
+        const sr = stageEl.getBoundingClientRect();
+        const stageMid = (sr.top - cr.top) + card.scrollTop + sr.height * 0.5;
+        targetTop = stageMid - barH * 0.5;
+      }
+      const maxTop = Math.max(topBound, botBound - barH);
+      const clampedBarTop = Math.max(topBound, Math.min(maxTop, targetTop));
+      barEl.style.top = `${Math.round(clampedBarTop)}px`;
+      barEl.style.bottom = 'auto';
+    }
+
+    pinsEl.innerHTML = '';
+    for (const spec of shopCoachPinSpecs) {
+      const target = typeof spec.el === 'function' ? spec.el() : (spec.targetEl || (spec.targetId ? document.getElementById(spec.targetId) : null));
+      if (!target) continue;
+      const tr = target.getBoundingClientRect();
+      if (!tr || tr.width < 2 || tr.height < 2) continue;
+
+      const pin = document.createElement('div');
+      pin.className = `mp-coach-pin ${spec.variant === 'look' ? 'look' : ''} ${spec.place === 'below' ? 'arrow-up' : 'arrow-down'}`;
+      pin.textContent = spec.text;
+      pinsEl.appendChild(pin);
+
+      const pr = pin.getBoundingClientRect();
+      const pinW = pr.width || 168;
+      const pinH = pr.height || 26;
+      const relCenterX = (tr.left + tr.width * (spec.anchorX ?? 0.5)) - cr.left + card.scrollLeft;
+      const halfW = pinW / 2;
+      const clampedX = Math.max(halfW + 8, Math.min(card.clientWidth - halfW - 8, relCenterX));
+      const tipPct = Math.max(14, Math.min(86, ((relCenterX - (clampedX - halfW)) / Math.max(1, pinW)) * 100));
+
+      let topPx;
+      if (spec.place === 'below') {
+        topPx = (tr.bottom - cr.top) + card.scrollTop + (spec.offsetY ?? 9);
+      } else {
+        topPx = (tr.top - cr.top) + card.scrollTop - pinH - (spec.offsetY ?? 9);
+      }
+      topPx = Math.max(6, Math.min(fullH - pinH - 6, topPx));
+
+      pin.style.left = `${Math.round(clampedX)}px`;
+      pin.style.top = `${Math.round(topPx)}px`;
+      pin.style.setProperty('--mp-tip-x', `${tipPct.toFixed(1)}%`);
+    }
+  }
+
+  function renderShopCoach() {
+    const card = document.getElementById('mp-shop-card');
+    const bar = document.getElementById('mp-shop-coach-bar');
+    const stepEl = document.getElementById('mp-shop-coach-step');
+    const msgEl = document.getElementById('mp-shop-coach-msg');
+    const nextBtn = document.getElementById('mp-shop-coach-next');
+    const skipBtn = document.getElementById('mp-shop-coach-skip');
+    const dimEl = document.getElementById('mp-shop-coach-dim');
+    if (!card || !bar) return;
+
+    clearShopCoachFocus();
+    if (shopCoachStep <= 0) {
+      bar.classList.remove('show', 'pos-top', 'pos-mid', 'pos-bottom', 'mp-coach-guarding');
+      return;
+    }
+
+    bar.classList.remove('pos-top', 'pos-mid', 'pos-bottom');
+    bar.classList.add('show');
+    if (dimEl) dimEl.classList.add('show');
+
+    const listEl = document.getElementById('mp-shop-list');
+
+    if (shopCoachStep === 99) {
+      stepEl.textContent = '1/1 · 동료 영입 준비!';
+      bar.classList.add('pos-bottom');
+      skipBtn.style.display = 'none';
+      nextBtn.textContent = '알겠어요!';
+      const emptyBox = listEl?.querySelector('.mp-shop-empty-box') || listEl;
+      if (emptyBox) {
+        emptyBox.classList.add('mp-shop-coach-focus');
+        shopCoachPinSpecs.push({ targetEl: emptyBox, place: 'below', variant: 'look', text: '👆 칠리 사막 1S 클리어 시 합류!', offsetY: 10 });
+      }
+      msgEl.innerHTML = '<b>칠리 사막 1스테이지</b>를 클리어하면 첫 동료 <b>🔥 블레인</b>이 자동 합류해요! 동료가 합류하면 여기서 <b>동행 편성</b>과 <b>코인 강화</b>를 진행할 수 있어요.';
+    } else if (shopCoachStep === 1) {
+      const canSlide = shopVisibleIdsCache.length > 1;
+      stepEl.textContent = '1/3 · 동료 탐색!';
+      bar.classList.add('pos-bottom');
+      skipBtn.style.display = '';
+      nextBtn.textContent = '다음 →';
+      const navEl = listEl?.querySelector('.mp-shop-nav');
+      const stageEl = document.getElementById('mp-shop-stage');
+      if (navEl) navEl.classList.add('mp-shop-coach-focus');
+      if (stageEl) {
+        stageEl.classList.add('mp-shop-coach-focus');
+        shopCoachPinSpecs.push({
+          targetEl: stageEl,
+          place: 'below',
+          variant: 'look',
+          text: canSlide ? '👆 좌우 슬라이드로 동료 확인!' : '👆 합류한 동료가 여기에 표시돼요!',
+          offsetY: 10,
+        });
+      }
+      msgEl.innerHTML = '<b>1~4랜드 1S</b>에서 초반 동료가 자동 합류하고, <b>5랜드 이후 1S</b>를 클리어하면 새 동료가 해금돼요! 카드를 <b>좌우로 슬라이드</b>해 동료별 속성과 스킬을 살펴보세요.';
+    } else if (shopCoachStep === 2) {
+      stepEl.textContent = '2/3 · 영입 & 동행!';
+      bar.classList.add('pos-mid');
+      skipBtn.style.display = '';
+      nextBtn.textContent = '다음 →';
+      const coinsEl = document.getElementById('mp-shop-coins');
+      const partyEl = document.getElementById('mp-shop-party-bar');
+      const primaryBtn = listEl?.querySelector('.mp-shop-act button[data-act="equip"], .mp-shop-act button[data-act="unequip"], .mp-shop-act button[data-act="buy"]');
+      if (coinsEl) coinsEl.classList.add('mp-shop-coach-focus');
+      if (partyEl && partyEl.style.display !== 'none') partyEl.classList.add('mp-shop-coach-focus');
+      if (primaryBtn) {
+        primaryBtn.classList.add('mp-shop-coach-focus');
+        shopCoachPinSpecs.push({
+          targetEl: primaryBtn,
+          place: 'above',
+          variant: 'touch',
+          text: '👇 여기 터치! 동료 동행·영입',
+          offsetY: 10,
+        });
+      }
+      msgEl.innerHTML = '원하는 동료는 <b>동행하기</b>(미영입 시 코인 영입)로 편성해요! 진행도에 따라 <b>1명 → 2명(5랜드) → 최대 3명(10랜드)</b>으로 확장되며, 보드는 <b>보스 약점 최우선 → 동행 속성</b> 4색으로 자동 구성돼요.';
+    } else if (shopCoachStep === 3) {
+      stepEl.textContent = '3/3 · 코인 강화!';
+      bar.classList.add('pos-top');
+      skipBtn.style.display = '';
+      nextBtn.textContent = '완료 · 편성하기!';
+      const descBox = listEl?.querySelector('.mp-shop-desc-box');
+      const upgBtn = listEl?.querySelector('.mp-shop-act button[data-act="upgrade"], .mp-shop-act button.upg-max');
+      const fallbackBuyBtn = !upgBtn ? listEl?.querySelector('.mp-shop-act button[data-act="buy"]') : null;
+      if (descBox) {
+        descBox.classList.add('mp-shop-coach-focus');
+        shopCoachPinSpecs.push({
+          targetEl: descBox,
+          place: 'above',
+          variant: 'look',
+          text: '👇 1강마다 파괴 +1칸 · 필요 -1개!',
+          offsetY: 10,
+        });
+      }
+      if (upgBtn) {
+        upgBtn.classList.add('mp-shop-coach-focus');
+        shopCoachPinSpecs.push({
+          targetEl: upgBtn,
+          place: 'below',
+          variant: 'touch',
+          text: '👆 여기 터치! 코인으로 +5강 강화',
+          offsetY: 9,
+        });
+      } else if (fallbackBuyBtn) {
+        fallbackBuyBtn.classList.add('mp-shop-coach-focus');
+        shopCoachPinSpecs.push({
+          targetEl: fallbackBuyBtn,
+          place: 'below',
+          variant: 'touch',
+          text: '👆 영입 후 최대 +5강까지 강화!',
+          offsetY: 9,
+        });
+      }
+      msgEl.innerHTML = '영입한 동료는 코인으로 <b>최대 +5강</b>까지 강화할 수 있어요! <b>1강마다 파괴 칸 +1 · 필요 블록 -1</b>이 함께 올라가며, 전투 중 스킬 블록을 터치하면 <b>1턴</b>을 써서 발동해요.';
+    }
+
+    positionShopCoachPins();
+    requestAnimationFrame(() => { if (shopCoachStep > 0) positionShopCoachPins(); });
+    setTimeout(() => { if (shopCoachStep > 0) positionShopCoachPins(); }, 120);
+  }
+
+  function startShopCoach(manual = false) {
+    const card = document.getElementById('mp-shop-card');
+    if (card) card.scrollTop = 0;
+    const hasCompanions = shopVisibleIdsCache.length > 0;
+    if (!hasCompanions) {
+      if (!manual) return;
+      shopCoachStep = 99;
+    } else {
+      shopCoachStep = 1;
+    }
+    renderShopCoach();
+    armShopCoachGuard(420);
+  }
+
+  function advanceShopCoach() {
+    if (shopCoachStep === 99) {
+      dismissShopCoach(false);
+    } else if (shopCoachStep === 1) {
+      shopCoachStep = 2;
+      renderShopCoach();
+      armShopCoachGuard(360);
+    } else if (shopCoachStep === 2) {
+      shopCoachStep = 3;
+      renderShopCoach();
+      armShopCoachGuard(360);
+    } else {
+      dismissShopCoach(true);
+    }
+  }
+
+  function dismissShopCoach(markSeen = true) {
+    shopCoachStep = 0;
+    if (shopCoachGuardTimer) {
+      clearTimeout(shopCoachGuardTimer);
+      shopCoachGuardTimer = null;
+    }
+    shopCoachGuardUntil = 0;
+    clearShopCoachFocus();
+    const bar = document.getElementById('mp-shop-coach-bar');
+    if (bar) bar.classList.remove('show', 'pos-top', 'pos-mid', 'pos-bottom', 'mp-coach-guarding');
+    if (markSeen && saveData && !saveData.shopTutorialSeen) {
+      saveData.shopTutorialSeen = true;
+      saveGameData(saveData);
+    }
+  }
+
   function startInteractiveTutorial() {
+    dismissShopCoach(false);
     for (const id of [
       'mp-stage-modal', 'mp-clear-modal', 'mp-boss-warn-modal', 'mp-codex-modal',
-      'mp-shop-modal', 'mp-shop-tut-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal',
+      'mp-shop-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal',
       'mp-gimmick-modal', 'mp-basic-tut-modal', 'mp-recruit-modal', 'mp-slot-unlock-modal', 'mp-debug-modal',
     ]) {
       document.getElementById(id)?.classList.remove('show');
@@ -13147,7 +13464,8 @@
       bossCoachState = null;
       renderCoachBar();
     }
-    for (const id of ['mp-stage-modal', 'mp-clear-modal', 'mp-boss-warn-modal', 'mp-codex-modal', 'mp-shop-modal', 'mp-shop-tut-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal', 'mp-recruit-modal', 'mp-slot-unlock-modal', 'mp-gimmick-modal', 'mp-basic-tut-modal']) {
+    dismissShopCoach(false);
+    for (const id of ['mp-stage-modal', 'mp-clear-modal', 'mp-boss-warn-modal', 'mp-codex-modal', 'mp-shop-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal', 'mp-recruit-modal', 'mp-slot-unlock-modal', 'mp-gimmick-modal', 'mp-basic-tut-modal']) {
       const m = document.getElementById(id);
       if (m) m.classList.remove('show');
     }
@@ -14077,7 +14395,7 @@
       shopCarouselSelectedId = null;
       renderPartyBar();
       listEl.innerHTML = `
-        <div style="text-align:center;padding:18px 12px;border-radius:14px;border:1.5px dashed rgba(253,224,71,0.45);background:rgba(253,224,71,0.08);font-size:12px;color:#fef08a;font-weight:800;line-height:1.5;">
+        <div class="mp-shop-empty-box" style="text-align:center;padding:18px 12px;border-radius:14px;border:1.5px dashed rgba(253,224,71,0.45);background:rgba(253,224,71,0.08);font-size:12px;color:#fef08a;font-weight:800;line-height:1.5;">
           🔥 칠리 사막 1스테이지를 클리어하면<br/>첫 동료 <b>블레인</b>이 자동 영입됩니다!
         </div>
         ${hiddenCount > 0 ? `<div class="mp-shop-hidden-hint">🔒 스테이지 1단계를 클리어하면 새로운 동료가 합류·해금됩니다!</div>` : ''}`;
@@ -14953,6 +15271,7 @@
           for (const t of modalGuardTimers.values()) clearTimeout(t);
           modalGuardTimers.clear();
           if (coachGuardTimer) { clearTimeout(coachGuardTimer); coachGuardTimer = null; }
+          if (shopCoachGuardTimer) { clearTimeout(shopCoachGuardTimer); shopCoachGuardTimer = null; }
           if (ticketToastDelayTimer) { clearTimeout(ticketToastDelayTimer); ticketToastDelayTimer = null; }
           hideTicketRewardToast();
           if (onKeyDownFn) window.removeEventListener('keydown', onKeyDownFn);
@@ -14964,7 +15283,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.3 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.4 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
