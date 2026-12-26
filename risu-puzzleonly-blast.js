@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.30.7
+//@version 0.30.8
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.30.7
+//@display-name 퍼즐온리 블라스트 0.30.8
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.7)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.8)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -2181,7 +2181,7 @@
       isHelpful: true,
       accent: '#10b981',
       summary: '맨 아래에서 위로 자라 맨 위칸을 돌파하면 적 하나에게 블록 10칸 피해를 입히는 도우미 기믹!',
-      spawnRule: '증기의 숲 매 웨이브 시작 시 맨 아래 끝(8번째 칸) 2곳 임시 생성(⏳ · 웨이브 종료 시 정리)',
+      spawnRule: '증기의 숲 스테이지 시작 시 맨 아래 끝(8번째 칸) 2곳 생성 (웨이브 간 유지)',
       effectRule: '인접 블록이 터지거나 부스터·스킬에 맞으면 대나무가 위로 2칸 자랍니다. 맨 위칸을 뚫으면 부서지며 적 하나에게 블록 10칸 만큼의 데미지를 입히고 다시 1칸부터 자랍니다. 보스 울루프는 약점이 대나무 공격이며, 대나무 공격에 1배(100%), 그 외 모든 공격에는 1/3 피해를 입습니다!',
       tip: '대나무 옆 블록을 매칭하거나 광역 스킬로 대나무를 빠르게 키워 맨 위칸까지 돌파시키세요!',
     },
@@ -2211,7 +2211,7 @@
       isHelpful: true,
       accent: '#d97706',
       summary: '맨 위 가로줄에서 생성된 낙석 블록을 맨 아래까지 떨어뜨리면 적에게 블록 10칸만큼의 피해를 입히는 도우미 기믹!',
-      spawnRule: '매 웨이브 시작 시 맨 위 가로줄에 2개 임시 생성(⏳) · 블록 20개를 터트릴 때마다 1개 임시 생성(⏳)',
+      spawnRule: '매 웨이브 시작 시 맨 위 가로줄에 2개 생성 · 블록 20개를 터트릴 때마다 1개 생성 (웨이브 간 유지)',
       effectRule: '다른 블록을 터트려 낙석 블록을 보드 맨 아래 칸(8행)까지 떨어뜨리면, 그 낙석이 적에게 날아가 블록 10개 분량의 강력한 피해를 입힙니다. 보스 포효하는 불꽃은 약점이 낙석 공격이며, 낙석 공격에 1배(100%), 그 외 모든 공격에는 1/3 피해를 입습니다!',
       tip: '낙석 아래쪽 블록을 집중적으로 터트리거나 세로 폭죽·스킬로 길을 열어 낙석을 빠르게 바닥까지 떨어뜨리세요!',
     },
@@ -4078,7 +4078,7 @@
             continue;
           }
           const orphanedSoul = cell.kind === 'soul' && cell.ownerMonsterId != null && !aliveIds.has(cell.ownerMonsterId);
-          const alwaysWaveClear = cell.kind === 'ghost_lamp' || cell.kind === 'treasure_chest' || cell.kind === 'mole' || cell.kind === 'grape_bomb' || cell.kind === 'rockfall';
+          const alwaysWaveClear = cell.kind === 'ghost_lamp' || cell.kind === 'treasure_chest' || cell.kind === 'mole' || cell.kind === 'grape_bomb';
           if (cell.waveTemp || orphanedSoul || alwaysWaveClear) {
             this.grid[r][c] = makeCell(this.pickRandomActiveColor(), { vx: c, vy: r, scale: 1.2 });
             this.spawnBurst(c, r, '#e2e8f0', 5);
@@ -4093,7 +4093,7 @@
           }
         }
       }
-      this.bambooCols = [];
+      if (this.currentStage?.gimmick !== 'bamboo') this.bambooCols = [];
       if (hasEmpty) {
         this.applyGravityAndRefill();
       }
@@ -4102,7 +4102,7 @@
 
     relocateCellSafely(cell, excludeR = -1, excludeC = -1) {
       if (!cell) return false;
-      const shouldPreserve = Boolean(cell.booster || ((cell.kind === 'grape_bomb' || cell.kind === 'dynamite') && !cell.waveTemp));
+      const shouldPreserve = Boolean(cell.booster || cell.kind === 'rockfall' || ((cell.kind === 'grape_bomb' || cell.kind === 'dynamite') && !cell.waveTemp));
       if (!shouldPreserve) return false;
       const cands = [];
       for (let r = 0; r < GRID_SIZE; r++) {
@@ -4158,7 +4158,7 @@
 
     applyWaveStartGimmicks(waveNum) {
       const gm = this.currentStage?.gimmick || null;
-      this.bambooCols = [];
+      if (gm !== 'bamboo') this.bambooCols = [];
       if (gm === 'grape_bomb') {
         this.spawnGimmickBlocks('grape_bomb', 1, { waveTemp: true });
       } else if (gm === 'soul') {
@@ -4183,7 +4183,7 @@
       } else if (gm === 'hard_ice') {
         this.spawnGimmickBlocks('hard_ice', 3, { hp: 2, waveTemp: true });
       } else if (gm === 'bamboo') {
-        this.initWaveBambooStalks();
+        this.initWaveBambooStalks(false);
       } else if (gm === 'ghost_lamp') {
         // 매 웨이브 시작 시 기존 유령 램프 잔존 여부와 무관하게 확실히 정리 후 꺼진 램프 2개 생성
         for (let r = 0; r < GRID_SIZE; r++) {
@@ -4195,13 +4195,22 @@
         }
         this.spawnGimmickBlocks('ghost_lamp', 2, { waveTemp: true, lampLit: false });
       } else if (gm === 'rockfall') {
-        this.spawnTopRowRockfalls(2, true);
+        this.spawnTopRowRockfalls(2, false);
       } else if (gm === 'slime_block') {
         this.spawnGimmickBlocks('slime_block', 3, { spreadTurns: 2, waveTemp: true });
       }
     }
 
-    spawnTopRowRockfalls(count = 1, waveTemp = true) {
+    spawnTopRowRockfalls(count = 1, waveTemp = false) {
+      let existingRockfalls = 0;
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          if (this.grid[r]?.[c]?.kind === 'rockfall') existingRockfalls++;
+        }
+      }
+      const allowed = Math.max(0, Math.min(count, 6 - existingRockfalls));
+      if (allowed <= 0) return 0;
+
       const preferred = [];
       const fallback = [];
       for (let c = 0; c < GRID_SIZE; c++) {
@@ -4221,7 +4230,7 @@
         }
         return arr;
       };
-      const cols = [...shuffle(preferred), ...shuffle(fallback)].slice(0, count);
+      const cols = [...shuffle(preferred), ...shuffle(fallback)].slice(0, allowed);
       for (const c of cols) {
         const displaced = this.grid[0]?.[c];
         this.grid[0][c] = makeCell(-1, {
@@ -4249,7 +4258,7 @@
       let totalSpawned = 0;
       while ((this.rockfallPopCount || 0) >= ROCKFALL_POP_THRESHOLD) {
         this.rockfallPopCount -= ROCKFALL_POP_THRESHOLD;
-        const n = this.spawnTopRowRockfalls(1, true);
+        const n = this.spawnTopRowRockfalls(1, false);
         totalSpawned += n;
         if (n === 0) break;
       }
@@ -4385,11 +4394,35 @@
       return true;
     }
 
-    initWaveBambooStalks() {
+    initWaveBambooStalks(forceReset = false) {
       const bottomRow = GRID_SIZE - 1;
+      if (forceReset) {
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            if (this.grid[r]?.[c]?.kind === 'bamboo') {
+              this.grid[r][c] = makeCell(this.pickRandomActiveColor(), { vx: c, vy: r, scale: 1 });
+            }
+          }
+        }
+        this.bambooCols = [];
+      }
+
+      const existingCols = [];
+      for (let i = 0; i < GRID_SIZE; i++) {
+        if (this.grid[bottomRow]?.[i]?.kind === 'bamboo') existingCols.push(i);
+      }
+      if (existingCols.length >= 2) {
+        this.bambooCols = existingCols.slice(0, 2).sort((a, b) => a - b);
+        this.markGimmickSeen('bamboo');
+        return;
+      }
+
+      const needed = 2 - existingCols.length;
+      const existingSet = new Set(existingCols);
       const preferred = [];
       const fallback = [];
       for (let i = 0; i < GRID_SIZE; i++) {
+        if (existingSet.has(i)) continue;
         const cur = this.grid[bottomRow]?.[i];
         if (!cur || (cur.kind === 'block' && !cur.booster)) preferred.push(i);
         else fallback.push(i);
@@ -4401,12 +4434,13 @@
         }
         return arr;
       };
-      this.bambooCols = [...shuffle(preferred), ...shuffle(fallback)].slice(0, 2).sort((a, b) => a - b);
-      for (const c of this.bambooCols) {
+      const newCols = [...shuffle(preferred), ...shuffle(fallback)].slice(0, needed);
+      this.bambooCols = [...existingCols, ...newCols].sort((a, b) => a - b);
+      for (const c of newCols) {
         const displaced = this.grid[bottomRow]?.[c];
         this.grid[bottomRow][c] = makeCell(-1, {
           kind: 'bamboo',
-          waveTemp: true,
+          waveTemp: false,
           vx: c,
           vy: bottomRow + 0.3,
           scale: 1.28,
@@ -4440,7 +4474,7 @@
           const displaced = this.grid[growRow]?.[c];
           this.grid[growRow][c] = makeCell(-1, {
             kind: 'bamboo',
-            waveTemp: true,
+            waveTemp: false,
             vx: c,
             vy: Math.min(GRID_SIZE - 1, growRow + 0.45),
             scale: 1.28,
@@ -4463,7 +4497,7 @@
       // 맨 아래(row 7)는 다시 1칸부터 자라도록 새싹 유지
       this.grid[GRID_SIZE - 1][c] = makeCell(-1, {
         kind: 'bamboo',
-        waveTemp: true,
+        waveTemp: false,
         vx: c,
         vy: GRID_SIZE - 1,
         scale: 1.32,
@@ -8429,11 +8463,11 @@
           this.drawHoneyPot(ctx, pad, pad, s, rad, { waveTemp: Boolean(opts.waveTemp) });
         }
       } else if (gimmickId === 'bamboo') {
-        this.drawBambooBlock(ctx, pad, pad, s, rad, { waveTemp: true, showHourglass: opts.waveTemp !== false });
+        this.drawBambooBlock(ctx, pad, pad, s, rad, { waveTemp: Boolean(opts.waveTemp), showHourglass: Boolean(opts.waveTemp) });
       } else if (gimmickId === 'ghost_lamp') {
         this.drawGhostLamp(ctx, pad, pad, s, rad, { waveTemp: opts.waveTemp !== false, lampLit: Boolean(opts.lampLit) });
       } else if (gimmickId === 'rockfall') {
-        this.drawRockfallBlock(ctx, pad, pad, s, rad, { hp: opts.hp ?? 2, waveTemp: opts.waveTemp !== false });
+        this.drawRockfallBlock(ctx, pad, pad, s, rad, { hp: opts.hp ?? 2, waveTemp: Boolean(opts.waveTemp) });
       } else if (gimmickId === 'slime_block') {
         this.drawSlimeBlock(ctx, pad, pad, s, rad, { spreadTurns: opts.spreadTurns ?? 2, waveTemp: Boolean(opts.waveTemp) });
       }
@@ -12075,11 +12109,11 @@
       closeDebugModal();
       if (gmId === 'light_prison') game.spawnLightPrisonGimmick(3, false);
       else if (gmId === 'soda_fountain') game.initWaveSodaFountains();
-      else if (gmId === 'bamboo') game.initWaveBambooStalks();
+      else if (gmId === 'bamboo') game.initWaveBambooStalks(true);
       else if (gmId === 'mummy') game.spawnGimmickBlocks('mummy', 2, { spreadTurns: 2, waveTemp: false });
       else if (gmId === 'hard_ice') game.spawnGimmickBlocks('hard_ice', 3, { hp: 2, waveTemp: false });
       else if (gmId === 'ghost_lamp') game.spawnGimmickBlocks('ghost_lamp', 2, { waveTemp: true, lampLit: false });
-      else if (gmId === 'rockfall') game.spawnTopRowRockfalls(2, true);
+      else if (gmId === 'rockfall') game.spawnTopRowRockfalls(2, false);
       else if (gmId === 'slime_block') game.spawnGimmickBlocks('slime_block', 3, { spreadTurns: 2, waveTemp: true });
       else if (gmId) game.spawnGimmickBlocks(gmId, 2, { waveTemp: false });
       game.computeClusterHints();
@@ -13573,10 +13607,10 @@
                   : info.id === 'shell_block' ? [{ label: '영구 조개 블록', opts: { waveTemp: false } }, { label: '웨이브 임시(⏳)', opts: { waveTemp: true } }]
                     : info.id === 'honey_pot' ? [{ label: '꿀통(⏳)', opts: { waveTemp: true } }, { label: '꿀 블록(+2)', opts: { honeyBlock: true, color: 0 } }]
                       : info.id === 'hard_ice' ? [{ label: '단단한 얼음(2회)', opts: { hp: 2, waveTemp: false } }, { label: '금 간 얼음(1회)', opts: { hp: 1, waveTemp: true } }]
-                        : info.id === 'bamboo' ? [{ label: '대나무(⏳)', opts: { waveTemp: true } }]
+                        : info.id === 'bamboo' ? [{ label: '대나무 (유지)', opts: { waveTemp: false } }]
                           : info.id === 'ghost_lamp' ? [{ label: '꺼진 램프(⏳)', opts: { waveTemp: true, lampLit: false } }, { label: '켜진 램프(⏳)', opts: { waveTemp: true, lampLit: true } }]
                             : info.id === 'slime_block' ? [{ label: '웨이브 임시(⏳)', opts: { spreadTurns: 2, waveTemp: true } }, { label: '분열 임박(1턴)', opts: { spreadTurns: 1, waveTemp: false } }]
-                              : [{ label: '낙석 블록(⏳)', opts: { hp: 2, waveTemp: true } }];
+                              : [{ label: '낙석 블록 (유지)', opts: { hp: 2, waveTemp: false } }];
       prevRow.innerHTML = variants
         .map((v, idx) => `<div class="mp-tut-preview-item"><canvas id="mp-tut-cv-${idx}"></canvas><span>${v.label}</span></div>`)
         .join('');
@@ -13634,7 +13668,7 @@
         for (const g of STAGE_GIMMICKS) {
           if (!seenG.has(g.id)) continue;
           const cv = document.getElementById(`mp-cdx-gm-${g.id}`);
-          game.renderGimmickPreview(cv, g.id, { size: 46, waveTemp: g.id === 'grape_bomb' || g.id === 'treasure_chest' || g.id === 'mole' || g.id === 'honey_pot' || g.id === 'bamboo' || g.id === 'ghost_lamp' || g.id === 'rockfall' });
+          game.renderGimmickPreview(cv, g.id, { size: 46, waveTemp: g.id === 'grape_bomb' || g.id === 'treasure_chest' || g.id === 'mole' || g.id === 'honey_pot' || g.id === 'ghost_lamp' });
         }
       }
       return;
@@ -15210,7 +15244,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.7 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.8 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
