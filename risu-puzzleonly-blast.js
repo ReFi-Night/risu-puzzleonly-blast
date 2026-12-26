@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.30.15
+//@version 0.30.16
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.30.15
+//@display-name 퍼즐온리 블라스트 0.30.16
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.15)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.16)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -9282,10 +9282,6 @@
   let replyStatus = 'idle'; // 'idle' | 'generating' | 'streaming' | 'arrived'
   let replyCharName = null;
   let replyLastTicket = null;
-  let replyArrivedCount = 0; // 게임 열려 있는 동안 누적 도착한 답장 수
-  let openedChatKey = null;
-  let openedCharCount = null;
-  let outputSyncTimer = null;
   let lastTicketAwardAt = 0;
   let lastAwardedSig = '';
   let lastReplyArrivedAt = 0;
@@ -10888,12 +10884,6 @@
         background: #fef08a; box-shadow: 0 0 10px #fef08a;
       }
       .mp-reply-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .mp-reply-count {
-        flex-shrink: 0; font-size: 10px; font-weight: 900; padding: 1.5px 7px; border-radius: 999px;
-        background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
-        color: #3b1905; border: 1px solid rgba(255,255,255,0.75);
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-      }
       .mp-reply-cta {
         flex-shrink: 0; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 999px;
         background: rgba(0, 0, 0, 0.28); color: #fef9c3; border: 1px solid rgba(255,255,255,0.3);
@@ -11240,7 +11230,6 @@
           <button class="mp-reply-banner" id="mp-reply-banner" type="button" title="클릭해서 채팅으로 바로 돌아가기">
             <span class="mp-reply-dot"></span>
             <span class="mp-reply-text" id="mp-reply-text">⏳ 답장 생성 중...</span>
-            <span class="mp-reply-count" id="mp-reply-count" style="display:none;">1개</span>
             <span class="mp-reply-cta" id="mp-reply-cta">채팅으로 →</span>
           </button>
 
@@ -13444,20 +13433,16 @@
   function renderReplyBanner() {
     const banner = document.getElementById('mp-reply-banner');
     const textEl = document.getElementById('mp-reply-text');
-    const countEl = document.getElementById('mp-reply-count');
     const ctaEl = document.getElementById('mp-reply-cta');
     const pill = document.getElementById('mp-char-pill');
     const who = replyCharName ? `${replyCharName}` : 'AI';
     const totalTk = saveData ? getTotalTicketCount(saveData) : 0;
-    const arrivedCnt = Math.max(0, Math.floor(Number(replyArrivedCount) || 0));
 
     if (pill) {
       if (replyStatus === 'arrived') {
-        const cntLabel = Math.max(1, arrivedCnt);
-        pill.textContent = `✨ ${who} 답장 ${cntLabel}개 도착! · 🎟️ 이용권 ${totalTk}장 보유`;
+        pill.textContent = `✨ ${who} 답장 도착! · 🎟️ 이용권 ${totalTk}장 보유`;
       } else if (replyStatus === 'generating' || replyStatus === 'streaming') {
-        const accTag = arrivedCnt > 0 ? ` (도착 ${arrivedCnt}개)` : '';
-        pill.textContent = `⏳ ${who} 답장 작성 중...${accTag} · 🎟️ 이용권 ${totalTk}장`;
+        pill.textContent = `⏳ ${who} 답장 작성 중... · 🎟️ 이용권 ${totalTk}장`;
       } else {
         pill.textContent = replyCharName
           ? `💬 ${replyCharName}${pickKoreanWaGwa(replyCharName)} 채팅 중 · 🎟️ 이용권 ${totalTk}장`
@@ -13468,25 +13453,15 @@
     if (!banner || !textEl || !ctaEl) return;
     const wasShown = banner.classList.contains('show');
     banner.classList.remove('show', 'generating', 'arrived');
-    if (countEl) countEl.style.display = 'none';
     if (replyStatus === 'arrived') {
-      const cntLabel = Math.max(1, arrivedCnt);
-      textEl.textContent = cntLabel > 1 ? `💬 ${who} 답장 ${cntLabel}개 도착!` : `💬 ${who} 답장 도착!`;
-      if (countEl) {
-        countEl.textContent = `${cntLabel}개`;
-        countEl.style.display = '';
-      }
+      textEl.textContent = `💬 ${who} 답장 도착!`;
       ctaEl.textContent = '채팅으로 →';
       banner.classList.add('show', 'arrived');
     } else if (replyStatus === 'generating' || replyStatus === 'streaming') {
       const tkTag = replyLastTicket ? ` · 🎟️ ${replyLastTicket.icon} ${replyLastTicket.shortName} +1` : '';
       textEl.textContent = replyStatus === 'streaming'
-        ? `✍️ ${who} ${arrivedCnt > 0 ? '추가 ' : ''}답장 작성 중...${tkTag}`
-        : `⏳ ${who} ${arrivedCnt > 0 ? '추가 ' : ''}답장 생성 대기 중...${tkTag}`;
-      if (countEl && arrivedCnt > 0) {
-        countEl.textContent = `누적 ${arrivedCnt}개`;
-        countEl.style.display = '';
-      }
+        ? `✍️ ${who} 답장 작성 중...${tkTag}`
+        : `⏳ ${who} 답장 생성 대기 중...${tkTag}`;
       ctaEl.textContent = '채팅 보기';
       banner.classList.add('show', 'generating');
     }
@@ -15047,12 +15022,8 @@
       const last = msgs.length > 0 ? msgs[msgs.length - 1] : null;
       const lastRole = last ? String(last.role || '') : '';
       const lastLen = last && typeof last.data === 'string' ? last.data.length : 0;
-      let charCount = 0;
-      for (const m of msgs) {
-        if (m && String(m.role || '') === 'char') charCount++;
-      }
       const key = `${charIdx}:${chatIdx}:${charName || ''}`;
-      return { key, charName, count: msgs.length, charCount, lastRole, lastLen };
+      return { key, charName, count: msgs.length, lastRole, lastLen };
     } catch (_) {
       return null;
     }
@@ -15163,56 +15134,15 @@
     return picked;
   }
 
-  async function notifyReplyArrived(sig = '', playChime = true, force = false, snap = null) {
-    if (!isOpen && !force) return false;
+  async function notifyReplyArrived(sig = '', playChime = true, force = false) {
     const now = Date.now();
-    const prevCount = Math.max(0, Math.floor(Number(replyArrivedCount) || 0));
-
-    if (force) {
-      replyArrivedCount = prevCount + 1;
-      lastReplyArrivedAt = now;
-      if (sig) lastReplyArrivedSig = sig;
-      replyStatus = 'arrived';
-    } else if (
-      snap &&
-      typeof snap.charCount === 'number' &&
-      openedCharCount !== null &&
-      (!openedChatKey || snap.key === openedChatKey)
-    ) {
-      if (snap.charCount < openedCharCount) {
-        openedCharCount = snap.charCount;
-      }
-      const exactDiff = Math.max(0, snap.charCount - openedCharCount);
-      if (exactDiff > prevCount) {
-        replyArrivedCount = exactDiff;
-        lastReplyArrivedAt = now;
-        if (sig) lastReplyArrivedSig = sig;
-        replyStatus = 'arrived';
-      } else if (exactDiff === 0 && prevCount === 0) {
-        // output 훅이 chat.message 커밋 직전에 실행되거나 리롤된 첫 답장인 경우 1개로만 표시 (이후 커밋 시 exactDiff===1은 중복 합산 안 됨)
-        if (sig && sig === lastReplyArrivedSig) return false;
-        if (now - lastReplyArrivedAt < 2500) return false;
-        replyArrivedCount = 1;
-        lastReplyArrivedAt = now;
-        if (sig) lastReplyArrivedSig = sig;
-        replyStatus = 'arrived';
-      } else {
-        // 이미 집계된 답장에 대한 중복 훅/폴링: 상태만 유지하고 재카운트·재알림 생략
-        if (prevCount > 0 && replyStatus !== 'arrived') {
-          replyStatus = 'arrived';
-          renderReplyBanner();
-        }
-        return false;
-      }
-    } else {
-      // 채팅 스냅샷을 읽을 수 없는 환경에서의 폴백 (중복 시그니처 + 쿨다운)
+    if (!force) {
       if (sig && sig === lastReplyArrivedSig) return false;
       if (now - lastReplyArrivedAt < 2500) return false;
-      lastReplyArrivedAt = now;
-      if (sig) lastReplyArrivedSig = sig;
-      replyArrivedCount = prevCount + 1;
-      replyStatus = 'arrived';
     }
+    lastReplyArrivedAt = now;
+    if (sig) lastReplyArrivedSig = sig;
+    replyStatus = 'arrived';
 
     if (isOpen) {
       if (playChime && sound && typeof sound.playReplyArrived === 'function') {
@@ -15223,7 +15153,7 @@
         game.spawnPopup(
           GRID_SIZE / 2,
           1.35,
-          replyArrivedCount > 1 ? `💬 답장 도착! (${replyArrivedCount}개 누적)` : '💬 답장 도착!',
+          '💬 답장 도착!',
           '#86efac',
           1.18
         );
@@ -15239,14 +15169,8 @@
     if (snap.charName) replyCharName = snap.charName;
     if (!chatBaseline || chatBaseline.key !== snap.key) {
       chatBaseline = { ...snap, growing: false };
-      openedChatKey = snap.key;
-      openedCharCount = typeof snap.charCount === 'number' ? snap.charCount : null;
-      replyArrivedCount = 0;
       renderReplyBanner();
       return;
-    }
-    if (typeof snap.charCount === 'number' && openedCharCount !== null && snap.charCount < openedCharCount) {
-      openedCharCount = snap.charCount;
     }
     if (snap.count > chatBaseline.count && snap.lastRole === 'user') {
       chatBaseline = { ...snap, growing: false };
@@ -15275,13 +15199,7 @@
       if (chatBaseline.growing) {
         chatBaseline.growing = false;
         const sig = `out:${snap.key}:${snap.count}:${snap.lastLen}`;
-        await notifyReplyArrived(sig, true, false, snap);
-        return;
-      }
-      // non-streaming 등으로 growing을 거치지 않고 charCount가 이미 증가한 경우 즉시 동기화
-      if (typeof snap.charCount === 'number' && openedCharCount !== null && (snap.charCount - openedCharCount) > replyArrivedCount) {
-        const sig = `out:${snap.key}:${snap.count}:${snap.lastLen}`;
-        await notifyReplyArrived(sig, true, false, snap);
+        await notifyReplyArrived(sig, true, false);
         return;
       }
     }
@@ -15313,11 +15231,6 @@
   async function openGame() {
     buildUI();
     isOpen = true;
-    replyArrivedCount = 0;
-    if (replyStatus === 'arrived') {
-      replyStatus = 'idle';
-      replyLastTicket = null;
-    }
     hideStartScreen();
     if (game && game.status !== 'playing' && game.status !== 'animating') {
       if (saveData.activeRun && game.restoreRun(saveData.activeRun)) {
@@ -15332,11 +15245,7 @@
     if (snap) {
       if (snap.charName) replyCharName = snap.charName;
       chatBaseline = { ...snap, growing: false };
-      openedChatKey = snap.key;
-      openedCharCount = typeof snap.charCount === 'number' ? snap.charCount : null;
     } else {
-      openedChatKey = null;
-      openedCharCount = null;
       const charName = await getActiveCharacterName();
       if (charName) replyCharName = charName;
     }
@@ -15376,18 +15285,11 @@
   async function closeGame() {
     isOpen = false;
     stopChatPolling();
-    if (outputSyncTimer) {
-      clearTimeout(outputSyncTimer);
-      outputSyncTimer = null;
-    }
     if (ticketToastDelayTimer) {
       clearTimeout(ticketToastDelayTimer);
       ticketToastDelayTimer = null;
     }
     hideTicketRewardToast();
-    replyArrivedCount = 0;
-    openedChatKey = null;
-    openedCharCount = null;
     if (replyStatus === 'arrived') {
       replyStatus = 'idle';
       replyLastTicket = null;
@@ -15458,27 +15360,13 @@
         };
         outputScriptHandler = async (content) => {
           try {
-            const contentLen = String(content || '').length;
             const snap = await getCurrentChatSnapshot();
             if (snap) {
               if (snap.charName) replyCharName = snap.charName;
               chatBaseline = { ...snap, growing: false };
             }
-            if (isOpen) {
-              const sig = snap ? `out:${snap.key}:${snap.count}:${contentLen}` : `out:${contentLen}`;
-              await notifyReplyArrived(sig, true, false, snap);
-              if (outputSyncTimer) clearTimeout(outputSyncTimer);
-              outputSyncTimer = setTimeout(async () => {
-                outputSyncTimer = null;
-                if (!isOpen) return;
-                const postSnap = await getCurrentChatSnapshot();
-                if (!postSnap) return;
-                if (postSnap.charName) replyCharName = postSnap.charName;
-                chatBaseline = { ...postSnap, growing: false };
-                const postSig = `out:${postSnap.key}:${postSnap.count}:${postSnap.lastLen}`;
-                await notifyReplyArrived(postSig, true, false, postSnap);
-              }, 500);
-            }
+            const sig = snap ? `out:${snap.key}:${snap.count}:${snap.lastLen}` : `out:${String(content || '').length}`;
+            await notifyReplyArrived(sig, true, false);
           } catch (_) {}
           return content;
         };
@@ -15505,7 +15393,6 @@
           modalGuardTimers.clear();
           if (coachGuardTimer) { clearTimeout(coachGuardTimer); coachGuardTimer = null; }
           if (shopCoachGuardTimer) { clearTimeout(shopCoachGuardTimer); shopCoachGuardTimer = null; }
-          if (outputSyncTimer) { clearTimeout(outputSyncTimer); outputSyncTimer = null; }
           if (ticketToastDelayTimer) { clearTimeout(ticketToastDelayTimer); ticketToastDelayTimer = null; }
           hideTicketRewardToast();
           if (onKeyDownFn) window.removeEventListener('keydown', onKeyDownFn);
@@ -15517,7 +15404,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.15 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.16 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
