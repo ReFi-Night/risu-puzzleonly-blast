@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.30.4
+//@version 0.30.5
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.30.4
+//@display-name 퍼즐온리 블라스트 0.30.5
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.4)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.5)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -9329,7 +9329,7 @@
   let modalGuardObserver = null;
   let coachGuardUntil = 0;
   let coachGuardTimer = null;
-  let shopCoachStep = 0; // 0 = off, 1 = browse, 2 = equip & slots, 3 = upgrade, 99 = empty shop guide
+  let shopCoachStep = 0; // 0 = off, 1 = equip, 2 = upgrade, 99 = empty shop guide
   let shopCoachPinSpecs = [];
   let shopCoachGuardUntil = 0;
   let shopCoachGuardTimer = null;
@@ -11353,7 +11353,7 @@
               </div>
               <div class="mp-shop-coach-bar pos-bottom" id="mp-shop-coach-bar">
                 <div class="mp-coach-top">
-                  <span class="mp-coach-step" id="mp-shop-coach-step">1/3</span>
+                  <span class="mp-coach-step" id="mp-shop-coach-step">1/2</span>
                   <div class="mp-coach-msg" id="mp-shop-coach-msg"></div>
                 </div>
                 <div class="mp-coach-actions">
@@ -12961,8 +12961,8 @@
     const fullH = Math.max(card.clientHeight, card.scrollHeight);
     if (dimEl) dimEl.style.height = `${fullH}px`;
 
-    // Step 2: dynamically dock coach bar in the dimmed portrait zone between top strip & bottom action buttons
-    if (shopCoachStep === 2 && barEl && barEl.classList.contains('pos-mid')) {
+    // Step 1: dynamically dock coach bar in the dimmed portrait zone between top strip & bottom action buttons
+    if (shopCoachStep === 1 && barEl && barEl.classList.contains('pos-mid')) {
       const stageEl = document.getElementById('mp-shop-stage');
       const partyEl = document.getElementById('mp-shop-party-bar');
       const coinsEl = document.getElementById('mp-shop-coins');
@@ -13051,27 +13051,7 @@
       }
       msgEl.innerHTML = '<b>칠리 사막 1스테이지</b>를 클리어하면 첫 동료 <b>🔥 블레인</b>이 자동 합류해요! 동료가 합류하면 여기서 <b>동행 편성</b>과 <b>코인 강화</b>를 진행할 수 있어요.';
     } else if (shopCoachStep === 1) {
-      const canSlide = shopVisibleIdsCache.length > 1;
-      stepEl.textContent = '1/3 · 동료 탐색!';
-      bar.classList.add('pos-bottom');
-      skipBtn.style.display = '';
-      nextBtn.textContent = '다음 →';
-      const navEl = listEl?.querySelector('.mp-shop-nav');
-      const stageEl = document.getElementById('mp-shop-stage');
-      if (navEl) navEl.classList.add('mp-shop-coach-focus');
-      if (stageEl) {
-        stageEl.classList.add('mp-shop-coach-focus');
-        shopCoachPinSpecs.push({
-          targetEl: stageEl,
-          place: 'below',
-          variant: 'look',
-          text: canSlide ? '👆 좌우 슬라이드로 동료 확인!' : '👆 합류한 동료가 여기에 표시돼요!',
-          offsetY: 10,
-        });
-      }
-      msgEl.innerHTML = '<b>1~4랜드 1S</b>에서 초반 동료가 자동 합류하고, <b>5랜드 이후 1S</b>를 클리어하면 새 동료가 해금돼요! 카드를 <b>좌우로 슬라이드</b>해 동료별 속성과 스킬을 살펴보세요.';
-    } else if (shopCoachStep === 2) {
-      stepEl.textContent = '2/3 · 영입 & 동행!';
+      stepEl.textContent = '1/2 · 영입 & 동행!';
       bar.classList.add('pos-mid');
       skipBtn.style.display = '';
       nextBtn.textContent = '다음 →';
@@ -13090,9 +13070,9 @@
           offsetY: 10,
         });
       }
-      msgEl.innerHTML = '원하는 동료는 <b>동행하기</b>(미영입 시 코인 영입)로 편성해요! 진행도에 따라 <b>1명 → 2명(5랜드) → 최대 3명(10랜드)</b>으로 확장되며, 보드는 <b>보스 약점 최우선 → 동행 속성</b> 4색으로 자동 구성돼요.';
-    } else if (shopCoachStep === 3) {
-      stepEl.textContent = '3/3 · 코인 강화!';
+      msgEl.innerHTML = '원하는 동료는 <b>동행하기</b>로 편성해요!';
+    } else if (shopCoachStep === 2) {
+      stepEl.textContent = '2/2 · 코인 강화!';
       bar.classList.add('pos-top');
       skipBtn.style.display = '';
       nextBtn.textContent = '완료 · 편성하기!';
@@ -13115,7 +13095,7 @@
           targetEl: upgBtn,
           place: 'below',
           variant: 'touch',
-          text: '👆 여기 터치! 코인으로 +5강 강화',
+          text: '👆 여기 터치! 코인으로 강화',
           offsetY: 9,
         });
       } else if (fallbackBuyBtn) {
@@ -13124,11 +13104,11 @@
           targetEl: fallbackBuyBtn,
           place: 'below',
           variant: 'touch',
-          text: '👆 영입 후 최대 +5강까지 강화!',
+          text: '👆 영입 후 최대 5번 강화!',
           offsetY: 9,
         });
       }
-      msgEl.innerHTML = '영입한 동료는 코인으로 <b>최대 +5강</b>까지 강화할 수 있어요! <b>1강마다 파괴 칸 +1 · 필요 블록 -1</b>이 함께 올라가며, 전투 중 스킬 블록을 터치하면 <b>1턴</b>을 써서 발동해요.';
+      msgEl.innerHTML = '영입한 동료는 코인으로 <b>최대 5번 강화</b>할 수 있어요! 강화할 때마다 <b>스킬 사용에 필요한 블록이 줄어들고 파괴하는 블록의 양이 많아져요.</b>';
     }
 
     positionShopCoachPins();
@@ -13155,10 +13135,6 @@
       dismissShopCoach(false);
     } else if (shopCoachStep === 1) {
       shopCoachStep = 2;
-      renderShopCoach();
-      armShopCoachGuard(360);
-    } else if (shopCoachStep === 2) {
-      shopCoachStep = 3;
       renderShopCoach();
       armShopCoachGuard(360);
     } else {
@@ -15283,7 +15259,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.4 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.5 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
