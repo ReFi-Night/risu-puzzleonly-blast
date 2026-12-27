@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.30.19
+//@version 0.30.20
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.30.19
+//@display-name 퍼즐온리 블라스트 0.30.20
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.19)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.20)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -10799,6 +10799,15 @@
         border-radius: 12px; padding: 8px 9px;
       }
       .mp-gimmick-card.helpful { border-color: rgba(253, 224, 71, 0.45); background: rgba(253, 224, 71, 0.08); }
+      .mp-gimmick-card.boss-shield { border-color: rgba(251, 113, 133, 0.58); background: linear-gradient(135deg, rgba(190, 18, 60, 0.18), rgba(126, 34, 206, 0.16)); }
+      .mp-codex-shield-badge {
+        width: 46px; height: 46px; border-radius: 12px;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+        background: linear-gradient(135deg, #be123c, #7e22ce);
+        border: 1.8px solid #fde047;
+        box-shadow: 0 3px 10px rgba(190, 18, 60, 0.45);
+        color: #fffbeb; font-weight: 900; line-height: 1;
+      }
       .mp-gimmick-card.locked { border-style: dashed; opacity: 0.72; align-items: center; }
       .mp-gimmick-preview {
         flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 3px;
@@ -11393,6 +11402,7 @@
               <h3>📖 도감 <span id="mp-codex-count" style="font-size:12px;color:#cfe2ff;"></span></h3>
               <div class="mp-lb-tabs" id="mp-codex-tabs" style="margin-bottom:8px;">
                 <button class="mp-lb-tab active" data-tab="monsters">🐾 몬스터</button>
+                <button class="mp-lb-tab" data-tab="bosses">👑 보스</button>
                 <button class="mp-lb-tab" data-tab="gimmicks">✨ 기믹</button>
               </div>
               <p id="mp-codex-sub" style="margin-bottom:8px;">만난 적 있는 몬스터만 기록돼요. 5대 약점(💧물 · 🌙어둠 · 🔥불 · 🍃풀 · ✨빛)을 노려보세요!</p>
@@ -11889,7 +11899,7 @@
     });
     document.getElementById('mp-codex-tabs').querySelectorAll('button').forEach((btn) => {
       btn.addEventListener('click', () => {
-        codexTab = btn.dataset.tab === 'gimmicks' ? 'gimmicks' : 'monsters';
+        codexTab = btn.dataset.tab === 'gimmicks' ? 'gimmicks' : btn.dataset.tab === 'bosses' ? 'bosses' : 'monsters';
         renderCodexModal();
       });
     });
@@ -13770,13 +13780,31 @@
       if (gList) gList.style.display = 'flex';
       const seenG = new Set(Array.isArray(saveData.seenGimmicks) ? saveData.seenGimmicks : []);
       if (cnt) cnt.textContent = `(발견 ${STAGE_GIMMICKS.filter((g) => seenG.has(g.id)).length} / ${STAGE_GIMMICKS.length})`;
-      if (sub) sub.textContent = '탐험 중 마주친 구간별 특수 기믹이 기록돼요. 언제든 규칙과 공략 팁을 다시 확인하세요!';
+      if (sub) sub.textContent = '보스 특수 방패와 탐험 중 마주친 구간별 기믹이 기록돼요. 언제든 규칙과 공략 팁을 확인하세요!';
       if (!gList) return;
+      const shieldCardHtml = `
+        <div class="mp-gimmick-card boss-shield">
+          <div class="mp-gimmick-preview">
+            <div class="mp-codex-shield-badge" aria-hidden="true">
+              <span style="font-size:21px;">🛡️</span>
+              <span style="font-size:8px;letter-spacing:-0.3px;">전용</span>
+            </div>
+            <span style="font-size:9px;font-weight:900;color:#fda4af;">🛡️ 보스 특수</span>
+          </div>
+          <div class="mp-gimmick-body">
+            <div class="mp-gimmick-head">
+              <span class="mp-gimmick-name">🛡️ 방패 (약점 전용)</span>
+              <span class="mp-gimmick-wave">일부 보스</span>
+            </div>
+            <div class="mp-gimmick-desc"><strong>표시:</strong> 일부 보스의 공격 턴 옆 약점 마크에 🛡️ 방패가 함께 표시됩니다.</div>
+            <div class="mp-gimmick-desc" style="margin-top:2px;"><strong>효과:</strong> 이 방패가 옆에 있는 경우에는 <b>약점(표시된 속성 또는 전용 기믹)에만 데미지를 입으며</b>, 그 외 공격에는 데미지를 받지 않습니다.</div>
+            <div class="mp-gimmick-tip">💡 보스 옆에 🛡️ 방패가 보이면 약점 속성 동료를 편성하거나 표시된 기믹 공략에 집중하세요!</div>
+          </div>
+        </div>`;
       const discoveredGimmicks = STAGE_GIMMICKS.filter((g) => seenG.has(g.id));
-      if (discoveredGimmicks.length === 0) {
-        gList.innerHTML = `<div style="text-align:center;padding:22px 10px;font-size:11.5px;color:#b9d4ff;font-weight:800;line-height:1.6;">아직 발견한 특수 기믹이 없어요.<br/>새 스테이지를 탐험하면 기믹이 자동으로 기록됩니다!</div>`;
-      } else {
-        gList.innerHTML = discoveredGimmicks.map((g) => `
+      const stageGimmicksHtml = discoveredGimmicks.length === 0
+        ? `<div style="text-align:center;padding:16px 10px;font-size:11px;color:#b9d4ff;font-weight:800;line-height:1.6;">아직 발견한 스테이지 기믹이 없어요.<br/>새 스테이지를 탐험하면 기믹이 아래에 자동으로 기록됩니다!</div>`
+        : discoveredGimmicks.map((g) => `
           <div class="mp-gimmick-card ${g.isHelpful ? 'helpful' : ''}">
             <div class="mp-gimmick-preview">
               <canvas id="mp-cdx-gm-${g.id}"></canvas>
@@ -13792,7 +13820,7 @@
               <div class="mp-gimmick-tip">💡 ${g.tip}</div>
             </div>
           </div>`).join('');
-      }
+      gList.innerHTML = shieldCardHtml + stageGimmicksHtml;
       if (game) {
         for (const g of STAGE_GIMMICKS) {
           if (!seenG.has(g.id)) continue;
@@ -13805,34 +13833,63 @@
 
     if (grid) grid.style.display = 'grid';
     if (gList) gList.style.display = 'none';
-    if (sub) sub.textContent = '만난 적 있는 몬스터만 기록돼요. 5대 약점(💧물 · 🌙어둠 · 🔥불 · 🍃풀 · ✨빛)을 노려보세요!';
     if (!grid) return;
-    const all = [
-      ...NORMAL_MONSTERS.map((m) => ({ ...m, isBoss: false })),
-      ...BOSS_MONSTERS.map((m) => ({ ...m, isBoss: true })),
-    ];
     const seen = new Set(Array.isArray(saveData.seenMonsters) ? saveData.seenMonsters : []);
-    const discoveredMonsters = all.filter((m) => seen.has(m.key));
-    if (cnt) cnt.textContent = `(발견 ${discoveredMonsters.length} / ${all.length})`;
+
+    if (codexTab === 'bosses') {
+      if (sub) sub.textContent = '보스는 약점에 1배 데미지, 그 외에는 1/3 데미지를 받습니다. (🛡️ 방패 표시 보스는 약점에만 피해!)';
+      const allBosses = STAGES.map((st) => {
+        const bKey = st.bossKey || st.bossWave?.find((e) => e.boss)?.key;
+        const base = bKey ? findMonsterBase(bKey) : null;
+        if (!base) return null;
+        return { ...base, isBoss: true, stageName: st.name, bossType: STAGE_DIFF_CFG.landHpTable[st.id]?.bossType || 'A' };
+      }).filter(Boolean);
+      const discoveredBosses = allBosses.filter((m) => seen.has(m.key));
+      if (cnt) cnt.textContent = `(발견 ${discoveredBosses.length} / ${allBosses.length})`;
+      if (discoveredBosses.length === 0) {
+        grid.style.display = 'block';
+        grid.innerHTML = `<div style="text-align:center;padding:22px 10px;font-size:11.5px;color:#b9d4ff;font-weight:800;line-height:1.6;">아직 발견한 보스가 없어요.<br/>각 랜드의 마지막 스테이지에서 보스를 만나면 자동으로 기록됩니다!</div>`;
+      } else {
+        grid.style.display = 'grid';
+        grid.innerHTML = discoveredBosses.map((m) => {
+          const bossWkIdx = typeof m.bossWeakness === 'number' ? m.bossWeakness : m.weakness;
+          const wk = BLOCKS[bossWkIdx] || BLOCKS[0];
+          const spBoss = SPECIAL_GIMMICK_BOSSES[m.key] || null;
+          const hasShield = m.bossType === 'B';
+          const shieldPrefix = hasShield ? '🛡️' : '';
+          const wkLabel = spBoss
+            ? `${shieldPrefix}${spBoss.icon}${spBoss.gimmickWeakLabel || '기믹'}${m.key === 'giantbear' ? '×2' : '×1'}`
+            : `${shieldPrefix}${wk.emoji}${wk.name}×1`;
+          const src = MONSTER_SPRITES[m.art] || '';
+          const borderCol = hasShield ? '#fb7185' : '#ffe066';
+          return `
+            <div style="background:rgba(0,0,0,0.28);border:1.5px solid ${borderCol};border-radius:10px;padding:5px 3px;text-align:center;" title="${hasShield ? '🛡️ 방패 보스: 약점에만 데미지를 입습니다' : '보스: 약점 1배 · 그 외 1/3 데미지'}">
+              ${src ? `<img src="${src}" alt="${m.name}" style="width:48px;height:48px;object-fit:contain;margin:0 auto;display:block;" draggable="false" />` : `<div style="width:48px;height:48px;margin:0 auto;display:flex;align-items:center;justify-content:center;border-radius:10px;background:rgba(148,163,184,0.22);border:1px dashed rgba(255,255,255,0.35);font-size:18px;font-weight:900;color:#e0f2fe;">👑</div>`}
+              <div style="font-size:9px;font-weight:900;color:#fffaf0;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">👑${m.name}</div>
+              <div style="font-size:8.2px;font-weight:800;color:${hasShield ? '#fda4af' : '#ffe78a'};">${wkLabel}</div>
+            </div>`;
+        }).join('');
+      }
+      return;
+    }
+
+    if (sub) sub.textContent = '만난 적 있는 일반 몬스터가 기록돼요. 5대 약점(💧물 · 🌙어둠 · 🔥불 · 🍃풀 · ✨빛) 공격 시 2배 데미지!';
+    const allNormals = NORMAL_MONSTERS.map((m) => ({ ...m, isBoss: false }));
+    const discoveredMonsters = allNormals.filter((m) => seen.has(m.key));
+    if (cnt) cnt.textContent = `(발견 ${discoveredMonsters.length} / ${allNormals.length})`;
     if (discoveredMonsters.length === 0) {
       grid.style.display = 'block';
       grid.innerHTML = `<div style="text-align:center;padding:22px 10px;font-size:11.5px;color:#b9d4ff;font-weight:800;line-height:1.6;">아직 발견한 몬스터가 없어요.<br/>스테이지에 도전하면 만난 몬스터가 자동으로 기록됩니다!</div>`;
     } else {
       grid.style.display = 'grid';
       grid.innerHTML = discoveredMonsters.map((m) => {
-        const wk = BLOCKS[m.weakness];
-        const spBoss = SPECIAL_GIMMICK_BOSSES[m.key] || null;
-        const bossWk = typeof m.bossWeakness === 'number' ? BLOCKS[m.bossWeakness] : null;
-        const wkLabel = m.isBoss
-          ? (spBoss ? `${spBoss.icon}${spBoss.gimmickWeakLabel || '기믹'}×1` : `${wk.emoji}${wk.name}×1`)
-          : (spBoss
-              ? `${wk.emoji}${wk.name}×2 · 👑${spBoss.icon}${spBoss.gimmickWeakLabel || '기믹'}×1`
-              : (bossWk ? `${wk.emoji}${wk.name}×2 · 👑${bossWk.emoji}×1` : `${wk.emoji}${wk.name}×2`));
+        const wk = BLOCKS[m.weakness] || BLOCKS[0];
+        const wkLabel = `${wk.emoji}${wk.name}×2`;
         const src = MONSTER_SPRITES[m.art] || '';
         return `
-          <div style="background:rgba(0,0,0,0.28);border:1.5px solid ${m.isBoss ? '#ffe066' : 'rgba(255,255,255,0.16)'};border-radius:10px;padding:5px 3px;text-align:center;">
+          <div style="background:rgba(0,0,0,0.28);border:1.5px solid rgba(255,255,255,0.16);border-radius:10px;padding:5px 3px;text-align:center;">
             ${src ? `<img src="${src}" alt="${m.name}" style="width:48px;height:48px;object-fit:contain;margin:0 auto;display:block;" draggable="false" />` : `<div style="width:48px;height:48px;margin:0 auto;display:flex;align-items:center;justify-content:center;border-radius:10px;background:rgba(148,163,184,0.22);border:1px dashed rgba(255,255,255,0.35);font-size:18px;font-weight:900;color:#e0f2fe;">🧊</div>`}
-            <div style="font-size:9px;font-weight:900;color:#fffaf0;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.isBoss ? '👑' : ''}${m.name}</div>
+            <div style="font-size:9px;font-weight:900;color:#fffaf0;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.name}</div>
             <div style="font-size:8.2px;font-weight:800;color:#ffe78a;">${wkLabel}</div>
           </div>`;
       }).join('');
@@ -15486,7 +15543,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.19 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.20 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
