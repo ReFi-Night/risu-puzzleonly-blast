@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.30.21
+//@version 0.30.22
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.30.21
+//@display-name 퍼즐온리 블라스트 0.30.22
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.21)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.22)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -13780,7 +13780,7 @@
       if (gList) gList.style.display = 'flex';
       const seenG = new Set(Array.isArray(saveData.seenGimmicks) ? saveData.seenGimmicks : []);
       if (cnt) cnt.textContent = `(발견 ${STAGE_GIMMICKS.filter((g) => seenG.has(g.id)).length} / ${STAGE_GIMMICKS.length})`;
-      if (sub) sub.textContent = '보스 특수 방패와 탐험 중 마주친 구간별 기믹이 기록돼요. 언제든 규칙과 공략 팁을 확인하세요!';
+      if (sub) sub.textContent = '탐험 중 마주친 구간별 기믹이 기록돼요. 언제든 규칙과 공략 팁을 확인하세요!';
       if (!gList) return;
       const shieldCardHtml = `
         <div class="mp-gimmick-card boss-shield">
@@ -13789,16 +13789,16 @@
               <span style="font-size:21px;">🛡️</span>
               <span style="font-size:8px;letter-spacing:-0.3px;">전용</span>
             </div>
-            <span style="font-size:9px;font-weight:900;color:#fda4af;">🛡️ 보스 특수</span>
+            <span style="font-size:9px;font-weight:900;color:#fda4af;">🛡️ 특수</span>
           </div>
           <div class="mp-gimmick-body">
             <div class="mp-gimmick-head">
               <span class="mp-gimmick-name">🛡️ 방패 (약점 전용)</span>
-              <span class="mp-gimmick-wave">일부 보스</span>
+              <span class="mp-gimmick-wave">일부 몬스터</span>
             </div>
-            <div class="mp-gimmick-desc"><strong>표시:</strong> 일부 보스의 공격 턴 옆 약점 마크에 🛡️ 방패가 함께 표시됩니다.</div>
+            <div class="mp-gimmick-desc"><strong>표시:</strong> 일부 몬스터의 공격 턴 옆 약점 마크에 🛡️ 방패가 함께 표시됩니다.</div>
             <div class="mp-gimmick-desc" style="margin-top:2px;"><strong>효과:</strong> 이 방패가 옆에 있는 경우에는 <b>약점(표시된 속성 또는 전용 기믹)에만 데미지를 입으며</b>, 그 외 공격에는 데미지를 받지 않습니다.</div>
-            <div class="mp-gimmick-tip">💡 보스 옆에 🛡️ 방패가 보이면 약점 속성 동료를 편성하거나 표시된 기믹 공략에 집중하세요!</div>
+            <div class="mp-gimmick-tip">💡 옆에 🛡️ 방패가 보이면 약점 속성 동료를 편성하거나 표시된 기믹 공략에 집중하세요!</div>
           </div>
         </div>`;
       const discoveredGimmicks = STAGE_GIMMICKS.filter((g) => seenG.has(g.id));
@@ -15540,7 +15540,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.21 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.22 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
