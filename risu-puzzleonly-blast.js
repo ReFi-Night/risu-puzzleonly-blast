@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.30.24
+//@version 0.30.25
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.30.24
+//@display-name 퍼즐온리 블라스트 0.30.25
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.24)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.25)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -1795,7 +1795,7 @@
       catad_catacombs:     { norm: 310, boss: 870,  bossType: 'A' },
       blackpepper_pyramid: { norm: 380, boss: 750,  bossType: 'B' },
       shineberry_garden:   { norm: 290, boss: 800,  bossType: 'A' },
-      cinnamon_mine:       { norm: 390, boss: 600,  bossType: 'B' },
+      cinnamon_mine:       { norm: 390, boss: 560,  bossType: 'B' },
       soda_strait:         { norm: 350, boss: 900,  bossType: 'A' },
       honeydduk_forest:    { norm: 360, boss: 840,  bossType: 'B' },
       yogurt_mountain:     { norm: 370, boss: 950,  bossType: 'A' },
@@ -15803,7 +15803,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.24 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.25 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
