@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.30.28
+//@version 0.30.29
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.30.28
+//@display-name 퍼즐온리 블라스트 0.30.29
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.28)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.29)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~18턴 마지노선)
@@ -10442,10 +10442,23 @@
         background: rgba(255, 215, 70, 0.2); border: 1px solid rgba(255, 224, 102, 0.6);
         border-radius: 999px; padding: 1px 7px; color: #ffe78a; font-weight: 900; font-size: 10.5px;
       }
-      #mp-shop-modal .mp-card { padding: 12px 14px 12px; position: relative; }
-      #mp-shop-modal h3 { margin-bottom: 4px; }
-      .mp-shop-head-row { display: flex; align-items: center; justify-content: center; gap: 6px; position: relative; margin-bottom: 4px; }
+      #mp-shop-modal { padding: 8px 12px; }
+      #mp-shop-modal .mp-card {
+        padding: 10px 12px 10px; position: relative; max-height: 95%;
+        display: flex; flex-direction: column; overflow: hidden;
+      }
+      #mp-shop-modal h3 { margin-bottom: 2px; font-size: 16px; }
+      #mp-shop-desc { margin-bottom: 5px !important; font-size: 11px; line-height: 1.32; flex-shrink: 0; }
+      .mp-shop-head-row { display: flex; align-items: center; justify-content: center; gap: 6px; position: relative; margin-bottom: 3px; flex-shrink: 0; }
       .mp-shop-head-row h3 { margin: 0; }
+      .mp-shop-scroll {
+        flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;
+        padding: 2px 3px 0; margin: 0 -3px; -webkit-overflow-scrolling: touch;
+      }
+      #mp-shop-modal .mp-modal-actions {
+        flex-shrink: 0; padding-top: 6px; margin-top: 2px;
+        border-top: 1px solid rgba(255, 224, 130, 0.14);
+      }
       .mp-shop-help-btn {
         position: absolute; right: 0; top: 50%; transform: translateY(-50%);
         border: 1px solid rgba(253,224,71,0.55); border-radius: 999px;
@@ -10480,8 +10493,7 @@
       }
       .mp-shop-desc-box.mp-shop-coach-focus {
         background: rgba(15, 29, 74, 0.96) !important;
-        border: 2px solid #fde047 !important;
-        padding: 7px 10px;
+        border: 1.5px solid #fde047 !important;
       }
       .mp-shop-stage.mp-shop-coach-focus {
         background: radial-gradient(circle at 50% 50%, rgba(30, 58, 138, 0.72), rgba(13, 22, 56, 0.94)) !important;
@@ -10491,8 +10503,8 @@
       .mp-cur-strip.mp-shop-coach-focus,
       .mp-shop-party-bar.mp-shop-coach-focus {
         background: rgba(18, 36, 92, 0.96) !important;
-        border: 2px solid #fde047 !important;
-        padding: 4px 8px;
+        box-shadow: inset 0 0 0 1.8px #fde047;
+        padding: 2px 6px;
       }
       .mp-shop-empty-box.mp-shop-coach-focus {
         background: rgba(24, 42, 98, 0.96) !important;
@@ -10516,13 +10528,13 @@
         pointer-events: none !important; opacity: 0.52; filter: grayscale(0.25);
         transition: opacity 0.25s ease, filter 0.25s ease;
       }
-      #mp-shop-modal .mp-cur-strip { margin-bottom: 6px; padding: 4px 8px; }
+      #mp-shop-modal .mp-cur-strip { margin-bottom: 5px; padding: 3px 8px; }
       .mp-shop-list {
-        margin-bottom: 7px; text-align: center;
+        margin-bottom: 4px; text-align: center;
       }
       .mp-shop-carousel {
-        display: flex; flex-direction: column; align-items: stretch; gap: 5px;
-        padding: 8px 10px 9px; border-radius: 16px;
+        display: flex; flex-direction: column; align-items: stretch; gap: 4px;
+        padding: 6px 9px 7px; border-radius: 15px;
         background: linear-gradient(180deg, rgba(16, 26, 62, 0.86) 0%, rgba(10, 16, 40, 0.92) 100%);
         border: 1.8px solid rgba(255, 224, 130, 0.34);
         box-shadow: inset 0 1px 14px rgba(255, 255, 255, 0.08), 0 8px 20px rgba(0, 0, 0, 0.35);
@@ -10535,7 +10547,7 @@
         display: flex; align-items: center; justify-content: space-between; gap: 8px;
       }
       .mp-shop-nav-btn {
-        width: 32px; height: 26px; border-radius: 9px; flex-shrink: 0;
+        width: 30px; height: 24px; border-radius: 8px; flex-shrink: 0;
         border: 1.5px solid rgba(255, 224, 130, 0.55);
         background: rgba(255, 255, 255, 0.12); color: #fff8dc;
         font-size: 14px; font-weight: 900; cursor: pointer;
@@ -10568,16 +10580,16 @@
       .mp-shop-dot.eq:not(.active) { background: #8ef55b; }
 
       .mp-shop-stage {
-        position: relative; height: 158px; width: 100%;
+        position: relative; height: clamp(112px, 19vh, 144px); width: 100%;
         display: flex; align-items: center; justify-content: center;
-        overflow: hidden; border-radius: 14px;
+        overflow: hidden; border-radius: 13px;
         touch-action: pan-y; user-select: none; cursor: grab;
         background: radial-gradient(ellipse 72% 48% at 50% 82%, var(--mp-shop-glow, rgba(253, 224, 71, 0.26)), transparent 74%),
                     radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.08), rgba(8, 12, 30, 0.35) 75%);
       }
       .mp-shop-stage:active { cursor: grabbing; }
       .mp-shop-peek {
-        position: absolute; top: 50%; width: 96px; height: 110px;
+        position: absolute; top: 50%; width: clamp(74px, 12vh, 92px); height: clamp(86px, 14vh, 106px);
         transform: translateY(-50%) scale(0.84);
         display: flex; align-items: center; justify-content: center;
         opacity: 0.46; filter: brightness(0.74) saturate(0.85);
@@ -10585,22 +10597,22 @@
         transition: opacity 0.16s ease, transform 0.16s ease, filter 0.16s ease;
         z-index: 1;
       }
-      .mp-shop-peek.left { left: -16px; }
-      .mp-shop-peek.right { right: -16px; }
+      .mp-shop-peek.left { left: -14px; }
+      .mp-shop-peek.right { right: -14px; }
       .mp-shop-peek:hover { opacity: 0.82; filter: brightness(0.95); transform: translateY(-50%) scale(0.92); }
       .mp-shop-peek-img {
         width: 100%; height: 100%; object-fit: contain; pointer-events: none;
         filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55));
       }
       .mp-shop-peek-orb {
-        width: 60px; height: 60px; border-radius: 50%;
-        display: flex; align-items: center; justify-content: center; font-size: 28px;
+        width: 56px; height: 56px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center; font-size: 26px;
         border: 2px solid rgba(255, 255, 255, 0.45);
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
       }
       .mp-shop-hero {
         position: relative; z-index: 2;
-        width: 152px; height: 152px;
+        width: clamp(108px, 18vh, 138px); height: clamp(108px, 18vh, 138px);
         display: flex; align-items: center; justify-content: center;
         animation: mpShopSlideIn 0.22s ease-out;
       }
@@ -10609,68 +10621,68 @@
         to { opacity: 1; transform: scale(1); }
       }
       .mp-shop-hero-img {
-        width: 148px; height: 148px; object-fit: contain; display: block; pointer-events: none;
-        filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.68));
+        width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none;
+        filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.68));
         animation: mpRecruitSdFloat 2.4s ease-in-out infinite;
       }
       .mp-shop-hero-orb {
-        width: 104px; height: 104px; border-radius: 50%;
-        display: flex; align-items: center; justify-content: center; font-size: 48px;
+        width: 96px; height: 96px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center; font-size: 44px;
         border: 3px solid rgba(255, 251, 235, 0.88);
         box-shadow: 0 0 28px var(--mp-shop-glow, rgba(253, 224, 71, 0.65)), inset 0 2px 10px rgba(255, 255, 255, 0.4);
         animation: mpRecruitPulse 2.2s ease-in-out infinite;
       }
       .mp-shop-hero-badge {
-        position: absolute; top: 6px; right: 6px; z-index: 3;
-        padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 900;
+        position: absolute; top: 5px; right: 5px; z-index: 3;
+        padding: 2px 7px; border-radius: 999px; font-size: 9.8px; font-weight: 900;
         background: rgba(46, 204, 113, 0.28); border: 1.5px solid #8ef55b; color: #d9f99d;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
       }
       .mp-shop-hero-el {
-        position: absolute; bottom: 6px; left: 8px; z-index: 3;
-        padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 900;
+        position: absolute; bottom: 5px; left: 7px; z-index: 3;
+        padding: 2px 7px; border-radius: 999px; font-size: 9.8px; font-weight: 900;
         background: rgba(10, 16, 40, 0.78); border: 1px solid rgba(255, 255, 255, 0.25); color: #fff8dc;
       }
       .mp-shop-name-wrap {
-        display: flex; flex-direction: column; align-items: center; gap: 4px;
-        padding: 2px 4px 2px;
+        display: flex; flex-direction: column; align-items: center; gap: 3px;
+        padding: 1px 4px;
       }
       .mp-shop-name {
-        font-size: 19px; font-weight: 900; color: #fffef5; line-height: 1.15;
-        display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
+        font-size: 17px; font-weight: 900; color: #fffef5; line-height: 1.15;
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px;
         text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
       }
       .mp-shop-submeta {
-        display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px;
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px;
       }
       .mp-shop-skname {
-        font-size: 11px; font-weight: 900; color: #fef08a;
-        padding: 2px 8px; border-radius: 999px;
+        font-size: 10.5px; font-weight: 900; color: #fef08a;
+        padding: 2px 7px; border-radius: 999px;
         background: rgba(250, 204, 21, 0.16); border: 1px solid rgba(253, 224, 71, 0.48);
       }
-      .mp-shop-lv { font-size: 10.5px; font-weight: 900; color: #421c07; background: linear-gradient(180deg, #ffe066, #f59e0b); padding: 2px 7px; border-radius: 999px; }
-      .mp-shop-req { font-size: 10.5px; font-weight: 800; color: #ffe78a; background: rgba(0,0,0,0.38); padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); }
+      .mp-shop-lv { font-size: 10px; font-weight: 900; color: #421c07; background: linear-gradient(180deg, #ffe066, #f59e0b); padding: 1.5px 6px; border-radius: 999px; }
+      .mp-shop-req { font-size: 10.2px; font-weight: 800; color: #ffe78a; background: rgba(0,0,0,0.38); padding: 2px 7px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); }
       .mp-shop-req.boosted { color: #a7f3d0; background: rgba(16, 185, 129, 0.24); border: 1px solid rgba(52, 211, 153, 0.5); }
 
       .mp-shop-divider {
-        height: 1.5px; width: 100%; margin: 2px 0 3px;
+        height: 1.5px; width: 100%; margin: 1px 0 2px;
         background: linear-gradient(90deg, transparent 0%, rgba(255, 224, 130, 0.52) 18%, rgba(255, 224, 130, 0.52) 82%, transparent 100%);
       }
       .mp-shop-desc-box {
-        padding: 7px 10px; border-radius: 11px;
+        padding: 5px 8px; border-radius: 10px;
         background: rgba(6, 11, 28, 0.52); border: 1px solid rgba(255, 255, 255, 0.1);
-        display: flex; flex-direction: column; gap: 4px; align-items: center;
+        display: flex; flex-direction: column; gap: 3px; align-items: center;
       }
-      .mp-shop-desc { font-size: 11.5px; color: #e2eeff; line-height: 1.42; font-weight: 700; }
-      .mp-shop-upg-info { font-size: 10.5px; font-weight: 800; color: #7dd3fc; }
+      .mp-shop-desc { font-size: 11px; color: #e2eeff; line-height: 1.36; font-weight: 700; }
+      .mp-shop-upg-info { font-size: 10px; font-weight: 800; color: #7dd3fc; }
       .mp-shop-upg-info.max { color: #fde047; }
-      .mp-shop-unlock { font-size: 10px; font-weight: 800; color: #fca5a5; }
+      .mp-shop-unlock { font-size: 9.8px; font-weight: 800; color: #fca5a5; }
       .mp-shop-act {
         display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-        gap: 7px; margin-top: 3px;
+        gap: 6px; margin-top: 2px;
       }
       .mp-shop-act button {
-        border-radius: 10px; padding: 8px 10px; font-size: 12px; font-weight: 900; cursor: pointer;
+        border-radius: 10px; padding: 7px 9px; font-size: 11.5px; font-weight: 900; cursor: pointer;
         border: 1.5px solid rgba(255,224,130,0.55); background: rgba(255,255,255,0.12); color: #fffaf0;
         white-space: nowrap; text-align: center;
       }
@@ -10680,17 +10692,17 @@
       .mp-shop-act button.eq:hover { background: rgba(239, 68, 68, 0.28); border-color: #fca5a5; color: #fecaca; }
       .mp-shop-act button.upg {
         background: linear-gradient(180deg, #38bdf8, #0284c7); color: #ffffff; border-color: #bae6fd;
-        font-size: 11.5px; padding: 8px 9px;
+        font-size: 11.2px; padding: 7px 8px;
       }
       .mp-shop-act button.upg:disabled { opacity: 0.42; cursor: not-allowed; }
       .mp-shop-act button.upg-max {
         background: rgba(253, 224, 71, 0.14); border-color: rgba(253, 224, 71, 0.55); color: #fde047;
-        font-size: 11px; padding: 8px 9px; cursor: default;
+        font-size: 10.8px; padding: 7px 8px; cursor: default;
       }
       .mp-shop-hidden-hint {
-        margin-top: 7px; text-align: center; padding: 6px 8px; border-radius: 9px;
+        margin-top: 5px; text-align: center; padding: 4px 8px; border-radius: 8px;
         border: 1px dashed rgba(255,255,255,0.18); background: rgba(0,0,0,0.2);
-        font-size: 10px; color: #a5bee6; font-weight: 700;
+        font-size: 9.8px; color: #a5bee6; font-weight: 700;
       }
       .mp-skill-grid { flex: 1; display: grid; gap: 4px; grid-template-columns: 1fr; }
       .mp-skill-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
@@ -10722,8 +10734,8 @@
       }
       .mp-skill-grid.cols-2 .mp-skill-mini-sd { width: 18px; height: 18px; }
       .mp-shop-party-bar {
-        display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px;
-        margin: -2px 0 8px;
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px;
+        margin: -1px 0 6px;
       }
       .mp-shop-party-chip {
         display: inline-flex; align-items: center; gap: 4px;
@@ -11302,7 +11314,7 @@
         filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
       }
       .mp-over-tip-avatar.is-guide {
-        font-size: 24px; border-color: rgba(253, 224, 71, 0.65);
+        width: 42px; height: 42px; font-size: 21px; border-color: rgba(253, 224, 71, 0.65);
         background: radial-gradient(circle at 50% 42%, rgba(253, 224, 71, 0.25), rgba(30, 41, 78, 0.8));
       }
       .mp-over-tip-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -11657,10 +11669,12 @@
                 <h3>🤝 동료 영입 & 강화</h3>
                 <button type="button" class="mp-shop-help-btn" id="mp-shop-help-btn" title="동료 동행 및 강화 스포트라이트 가이드">❔ 가이드</button>
               </div>
-              <p id="mp-shop-desc" style="margin-bottom:8px;">동료는 1명까지 동행 가능하며 영입한 동료는 코인을 이용하여 강화할 수 있습니다.</p>
-              <div class="mp-cur-strip" id="mp-shop-coins">🪙 보유 코인: 0 · 동행 중인 동료 없음</div>
-              <div class="mp-shop-party-bar" id="mp-shop-party-bar" style="display:none;"></div>
-              <div class="mp-shop-list" id="mp-shop-list"></div>
+              <p id="mp-shop-desc" style="margin-bottom:5px;">동료는 1명까지 동행 가능하며 영입한 동료는 코인을 이용하여 강화할 수 있습니다.</p>
+              <div class="mp-shop-scroll" id="mp-shop-scroll">
+                <div class="mp-cur-strip" id="mp-shop-coins">🪙 보유 코인: 0 · 동행 중인 동료 없음</div>
+                <div class="mp-shop-party-bar" id="mp-shop-party-bar" style="display:none;"></div>
+                <div class="mp-shop-list" id="mp-shop-list"></div>
+              </div>
               <div class="mp-modal-actions">
                 <button class="mp-btn mp-btn-gold" id="mp-shop-close">닫기</button>
               </div>
@@ -12723,6 +12737,9 @@
     };
     document.getElementById('mp-shop-btn').addEventListener('click', () => openShop(null));
     document.getElementById('mp-skill-grid').addEventListener('click', () => openShop(null));
+    document.getElementById('mp-shop-scroll')?.addEventListener('scroll', () => {
+      if (shopCoachStep > 0) positionShopCoachPins();
+    }, { passive: true });
     document.getElementById('mp-restart-btn').addEventListener('click', () => game.startExpedition(true));
     document.getElementById('mp-shop-close').addEventListener('click', () => {
       dismissShopCoach(false);
@@ -13501,6 +13518,8 @@
   function startShopCoach(manual = false) {
     const card = document.getElementById('mp-shop-card');
     if (card) card.scrollTop = 0;
+    const scrollEl = document.getElementById('mp-shop-scroll');
+    if (scrollEl) scrollEl.scrollTop = 0;
     const hasCompanions = shopVisibleIdsCache.length > 0;
     if (!hasCompanions) {
       if (!manual) return;
@@ -15456,10 +15475,9 @@
     return (ch - 0xac00) % 28 !== 0;
   }
 
-  let activeDefeatTipState = null; // { speaker, tips, idx }
+  let activeDefeatTipState = null; // { tips, idx }
 
-  function buildDefeatTips(info, isCasual) {
-    const pick = (casualTxt, politeTxt) => (isCasual ? casualTxt : politeTxt);
+  function buildDefeatTips(info) {
     const eun = (w) => (hasKoreanBatchim(w) ? '은' : '는');
     const eul = (w) => (hasKoreanBatchim(w) ? '을' : '를');
     const tips = [];
@@ -15484,25 +15502,13 @@
       const spBoss = SPECIAL_GIMMICK_BOSSES[bKey] || null;
       if (spBoss) {
         if (bKey === 'stoneeater') {
-          pushTip('맞춤 팁', pick(
-            '스톤 이터는 <b>🐹 두더쥐</b> 공격만 통해. 블록 15개마다 새 두더쥐가 나오니 계속 터트려 보자',
-            '스톤 이터는 <b>🐹 두더쥐</b> 공격만 통해요. 블록 15개마다 새 두더쥐가 나오니 계속 터트려 봐요'
-          ));
+          pushTip('맞춤 팁', '스톤 이터는 <b>🐹 두더쥐</b> 공격만 통해요. 블록 15개마다 새 두더쥐가 나오니 계속 터트려 봐요');
         } else if (bKey === 'giantbear') {
-          pushTip('맞춤 팁', pick(
-            '자이언트 베어는 <b>🍯 꿀 묻은 블록</b>만 2배 피해를 입어. 꿀통 주변을 먼저 터트려 꿀을 퍼트려 보자',
-            '자이언트 베어는 <b>🍯 꿀 묻은 블록</b>만 2배 피해를 입어요. 꿀통 주변을 먼저 터트려 꿀을 퍼트려 봐요'
-          ));
+          pushTip('맞춤 팁', '자이언트 베어는 <b>🍯 꿀 묻은 블록</b>만 2배 피해를 입어요. 꿀통 주변을 먼저 터트려 꿀을 퍼트려 봐요');
         } else if (bKey === 'ulroof') {
-          pushTip('맞춤 팁', pick(
-            '울루프는 <b>🎋 대나무 돌파</b> 공격만 통해. 두 줄의 대나무 옆을 번갈아 키워서 3번 돌파시켜 보자',
-            '울루프는 <b>🎋 대나무 돌파</b> 공격만 통해요. 두 줄의 대나무 옆을 번갈아 키워서 3번 돌파시켜 봐요'
-          ));
+          pushTip('맞춤 팁', '울루프는 <b>🎋 대나무 돌파</b> 공격만 통해요. 두 줄의 대나무 옆을 번갈아 키워서 3번 돌파시켜 봐요');
         } else if (bKey === 'roaringflame') {
-          pushTip('맞춤 팁', pick(
-            '포효하는 불꽃은 <b>🪨 낙석</b> 공격만 통해. 낙석 아래쪽 블록이나 세로 폭죽으로 바닥까지 떨어트려 보자',
-            '포효하는 불꽃은 <b>🪨 낙석</b> 공격만 통해요. 낙석 아래쪽 블록이나 세로 폭죽으로 바닥까지 떨어트려 봐요'
-          ));
+          pushTip('맞춤 팁', '포효하는 불꽃은 <b>🪨 낙석</b> 공격만 통해요. 낙석 아래쪽 블록이나 세로 폭죽으로 바닥까지 떨어트려 봐요');
         }
       } else {
         const wkBlk = BLOCKS[aliveBoss.weakness] || BLOCKS[0];
@@ -15511,40 +15517,25 @@
         if (isShieldBoss) {
           const hasWeakPeer = equipped.some((sid) => HERO_SKILLS[sid]?.element === aliveBoss.weakness);
           if (!hasWeakPeer) {
-            pushTip('맞춤 팁', pick(
-              `방패 마크가 붙은 보스는 <b>${wkTxt}</b> 공격만 통해. <b>${wkTxt} 속성 동료</b>를 데려가 보자`,
-              `방패 마크가 붙은 보스는 <b>${wkTxt}</b> 공격만 통해요. <b>${wkTxt} 속성 동료</b>를 데려가 볼까요`
-            ));
+            pushTip('맞춤 팁', `방패 마크가 붙은 <b>${bName}</b>${eun(bName)} <b>${wkTxt}</b> 공격만 통해요. <b>${wkTxt} 속성 동료</b>를 데려가 볼까요`);
           } else {
-            pushTip('맞춤 팁', pick(
-              `<b>${bName}</b>${eun(bName)} <b>${wkTxt}</b> 공격만 피해를 입어. <b>${wkTxt} 속성 동료</b>가 도움이 될 거야`,
-              `<b>${bName}</b>${eun(bName)} <b>${wkTxt}</b> 공격만 피해를 입어요. <b>${wkTxt} 속성 동료</b>가 도움이 될 거예요`
-            ));
+            pushTip('맞춤 팁', `<b>${bName}</b>${eun(bName)} <b>${wkTxt}</b> 공격만 피해를 입어요. <b>${wkTxt} 속성 동료</b>가 도움이 될 거예요`);
           }
         } else {
-          pushTip('맞춤 팁', pick(
-            `<b>${bName}</b>${eun(bName)} <b>${wkTxt}</b> 공격엔 1배, 그 외에는 1/3만 피해를 입어`,
-            `<b>${bName}</b>${eun(bName)} <b>${wkTxt}</b> 공격엔 1배, 그 외에는 1/3만 피해를 입어요`
-          ));
+          pushTip('맞춤 팁', `<b>${bName}</b>${eun(bName)} <b>${wkTxt}</b> 공격엔 1배, 그 외에는 1/3만 피해를 입어요`);
         }
       }
     }
 
     // 2. 꺼진 유령 램프 잔존 시
     if (hasUnlitLamp) {
-      pushTip('맞춤 팁', pick(
-        '꺼진 <b>🏮 유령 램프</b>가 남아 있으면 모든 피해가 2/3로 줄어. 웨이브가 시작되면 램프부터 켜보자',
-        '꺼진 <b>🏮 유령 램프</b>가 남아 있으면 모든 피해가 2/3로 줄어요. 웨이브가 시작되면 램프부터 켜봐요'
-      ));
+      pushTip('맞춤 팁', '꺼진 <b>🏮 유령 램프</b>가 남아 있으면 모든 피해가 2/3로 줄어요. 웨이브가 시작되면 램프부터 켜봐요');
     }
 
     // 3. 빈 동행 슬롯 + 대기 동료 있음
     const maxSlots = saveData ? getUnlockedCompanionSlots(saveData) : 1;
     if (equipped.length < maxSlots && unlocked.length > equipped.length) {
-      pushTip('맞춤 팁', pick(
-        '아직 함께할 수 있는 <b>빈 자리</b>가 남아 있어. <b>동료 영입 &amp; 강화</b>에서 동료를 더 데려가 보자',
-        '아직 함께할 수 있는 <b>빈 자리</b>가 남아 있어요. <b>동료 영입 &amp; 강화</b>에서 동료를 더 데려가 볼까요'
-      ));
+      pushTip('맞춤 팁', '아직 함께할 수 있는 <b>빈 자리</b>가 남아 있어요. <b>동료 영입 &amp; 강화</b>에서 동료를 더 데려가 볼까요');
     }
 
     // 4. 스테이지 기믹 맞춤 팁
@@ -15552,20 +15543,11 @@
       const gm = getStageGimmickById(gimmickId);
       if (gm) {
         if (gimmickId === 'shell_block') {
-          pushTip('맞춤 팁', pick(
-            '<b>🐚 조개 블록</b>은 일반 매칭으론 안 깨져. <b>부스터나 동료 스킬</b>로 한 번에 밀어버리자',
-            '<b>🐚 조개 블록</b>은 일반 매칭으론 안 깨져요. <b>부스터나 동료 스킬</b>로 한 번에 밀어버려요'
-          ));
+          pushTip('맞춤 팁', '<b>🐚 조개 블록</b>은 일반 매칭으론 안 깨져요. <b>부스터나 동료 스킬</b>로 한 번에 밀어버려요');
         } else if (!gm.isHelpful) {
-          pushTip('맞춤 팁', pick(
-            `방해 블록이 쌓이면 보드가 좁아져. <b>${gm.icon} ${gm.name}</b> 주변을 틈틈이 정리하면서 싸워보자`,
-            `방해 블록이 쌓이면 보드가 좁아져요. <b>${gm.icon} ${gm.name}</b> 주변을 틈틈이 정리하면서 싸워봐요`
-          ));
+          pushTip('맞춤 팁', `방해 블록이 쌓이면 보드가 좁아져요. <b>${gm.icon} ${gm.name}</b> 주변을 틈틈이 정리하면서 싸워봐요`);
         } else if (!aliveBoss || !SPECIAL_GIMMICK_BOSSES[aliveBoss.key]) {
-          pushTip('맞춤 팁', pick(
-            `스테이지의 <b>${gm.icon} ${gm.name}</b>${eul(gm.name)} 적극적으로 터트리면 턴을 크게 아낄 수 있어`,
-            `스테이지의 <b>${gm.icon} ${gm.name}</b>${eul(gm.name)} 적극적으로 터트리면 턴을 크게 아낄 수 있어요`
-          ));
+          pushTip('맞춤 팁', `스테이지의 <b>${gm.icon} ${gm.name}</b>${eul(gm.name)} 적극적으로 터트리면 턴을 크게 아낄 수 있어요`);
         }
       }
     }
@@ -15581,10 +15563,7 @@
         return lv < steps.length && (steps[lv]?.cost || Infinity) <= coins;
       });
       if (canRecruit || canUpgrade) {
-        pushTip('맞춤 팁', pick(
-          '모아둔 코인이 꽤 있네. <b>동료 영입 &amp; 강화</b>에서 동료를 강화하거나 새 동료를 맞이해 보자',
-          '모아둔 코인이 꽤 있네요. <b>동료 영입 &amp; 강화</b>에서 동료를 강화하거나 새 동료를 맞이해 봐요'
-        ));
+        pushTip('맞춤 팁', '모아둔 코인이 꽤 있네요. <b>동료 영입 &amp; 강화</b>에서 동료를 강화하거나 새 동료를 맞이해 봐요');
       }
     }
 
@@ -15592,39 +15571,18 @@
     if (saveData?.boosterTickets) {
       const totalTk = (saveData.boosterTickets.bomb || 0) + (saveData.boosterTickets.rocket || 0) + (saveData.boosterTickets.rainbow || 0);
       if (totalTk > 0) {
-        pushTip('맞춤 팁', pick(
-          '아껴둔 <b>🎟️ 부스터 이용권</b>이 있어. 아래에서 골라 쓰면 초반부터 훨씬 유리하게 시작할 수 있어',
-          '아껴둔 <b>🎟️ 부스터 이용권</b>이 있어요. 아래에서 골라 쓰면 초반부터 훨씬 유리하게 시작할 수 있어요'
-        ));
+        pushTip('맞춤 팁', '아껴둔 <b>🎟️ 부스터 이용권</b>이 있어요. 아래에서 골라 쓰면 초반부터 훨씬 유리하게 시작할 수 있어요');
       }
     }
 
     // 7. 일반 공략 팁 풀 (셔플 후 뒤에 추가)
     const general = [
-      pick(
-        '공격 차례가 가장 빠른 <b>선두 몬스터를 클릭</b>해 먼저 처치하면 다음 적의 공격 턴이 초기화돼',
-        '공격 차례가 가장 빠른 <b>선두 몬스터를 클릭</b>해 먼저 처치하면 다음 적의 공격 턴이 초기화돼요'
-      ),
-      pick(
-        '같은 색 <b>5개(폭죽)·7개(폭탄)·9개(무지개)</b> 부스터는 다음 웨이브까지 유지돼. 보스전 전에 모아두면 좋아',
-        '같은 색 <b>5개(폭죽)·7개(폭탄)·9개(무지개)</b> 부스터는 다음 웨이브까지 유지돼요. 보스전 전에 모아두면 좋아요'
-      ),
-      pick(
-        '<b>부스터끼리 붙여서 터트리면</b> 훨씬 강력한 콤보 폭발이 일어나',
-        '<b>부스터끼리 붙여서 터트리면</b> 훨씬 강력한 콤보 폭발이 일어나요'
-      ),
-      pick(
-        '동료 스킬을 쓰면 <b>1턴이 지나가</b>. 약점 보스나 램프를 켠 타이밍에 맞춰 쓰면 효과가 배가 돼',
-        '동료 스킬을 쓰면 <b>1턴이 지나가요</b>. 약점 보스나 램프를 켠 타이밍에 맞춰 쓰면 효과가 배가 돼요'
-      ),
-      pick(
-        '채팅에 메시지를 입력할 때마다 <b>🎟️ 부스터 이용권</b>이 쌓여. 막힐 땐 잠깐 채팅하고 와도 좋아',
-        '채팅에 메시지를 입력할 때마다 <b>🎟️ 부스터 이용권</b>이 쌓여요. 막힐 땐 잠깐 채팅하고 와도 좋아요'
-      ),
-      pick(
-        '몬스터 <b>공격 턴 옆 마크</b>를 잘 봐. <b>🛡️ 방패</b>가 붙어 있으면 약점 외의 공격은 통하지 않아',
-        '몬스터 <b>공격 턴 옆 마크</b>를 잘 보세요. <b>🛡️ 방패</b>가 붙어 있으면 약점 외의 공격은 통하지 않아요'
-      ),
+      '공격 차례가 가장 빠른 <b>선두 몬스터를 클릭</b>해 먼저 처치하면 다음 적의 공격 턴이 초기화돼요',
+      '같은 색 <b>5개(폭죽)·7개(폭탄)·9개(무지개)</b> 부스터는 다음 웨이브까지 유지돼요. 보스전 전에 모아두면 좋아요',
+      '<b>부스터끼리 붙여서 터트리면</b> 훨씬 강력한 콤보 폭발이 일어나요',
+      '동료 스킬을 쓰면 <b>1턴이 지나가요</b>. 약점 보스나 램프를 켠 타이밍에 맞춰 쓰면 효과가 배가 돼요',
+      '채팅에 메시지를 입력할 때마다 <b>🎟️ 부스터 이용권</b>이 쌓여요. 막힐 땐 잠깐 채팅하고 와도 좋아요',
+      '몬스터 <b>공격 턴 옆 마크</b>를 잘 보세요. <b>🛡️ 방패</b>가 붙어 있으면 약점 외의 공격은 통하지 않아요',
     ];
     for (let i = general.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -15640,23 +15598,17 @@
       if (box) box.style.display = 'none';
       return;
     }
-    const { speaker, tips, idx } = activeDefeatTipState;
+    const { tips, idx } = activeDefeatTipState;
     const cur = tips[idx % tips.length];
-    const hasPeer = Boolean(speaker && speaker.id);
-    const portrait = hasPeer ? getCompanionPortrait(speaker.id) : '';
-    const avatarHtml = hasPeer && portrait
-      ? `<div class="mp-over-tip-avatar" style="--tip-accent:${speaker.color || '#fde047'};"><img src="${portrait}" alt="${speaker.name}" draggable="false" /></div>`
-      : `<div class="mp-over-tip-avatar is-guide" aria-hidden="true">${hasPeer ? (speaker.icon || '💡') : '💡'}</div>`;
-    const speakerLabel = hasPeer ? `${speaker.icon} ${speaker.name}` : '💡 탐험 가이드';
     const nextBtnHtml = tips.length > 1
       ? `<button class="mp-over-tip-next" id="mp-over-tip-next" type="button" title="다른 팁 보기">다른 팁 ↻</button>`
       : '';
     box.style.display = 'flex';
     box.innerHTML = `
-      ${avatarHtml}
+      <div class="mp-over-tip-avatar is-guide" aria-hidden="true">💡</div>
       <div class="mp-over-tip-body">
         <div class="mp-over-tip-head">
-          <span class="mp-over-tip-speaker">${speakerLabel} <span class="mp-over-tip-kind">${cur.kind}</span></span>
+          <span class="mp-over-tip-speaker">💡 탐험 가이드 <span class="mp-over-tip-kind">${cur.kind}</span></span>
           ${nextBtnHtml}
         </div>
         <div class="mp-over-tip-text">${cur.html}</div>
@@ -15674,13 +15626,8 @@
   }
 
   function renderDefeatTipBox(info) {
-    const equipped = (Array.isArray(saveData?.equippedSkills) ? saveData.equippedSkills : [])
-      .filter((id) => Boolean(HERO_SKILLS[id]));
-    const pickedId = equipped.length > 0 ? equipped[Math.floor(Math.random() * equipped.length)] : null;
-    const speaker = pickedId ? HERO_SKILLS[pickedId] : null;
-    const isCasual = Boolean(speaker && speaker.speech === 'casual');
-    const tips = buildDefeatTips(info, isCasual);
-    activeDefeatTipState = { speaker, tips, idx: 0 };
+    const tips = buildDefeatTips(info);
+    activeDefeatTipState = { tips, idx: 0 };
     paintDefeatTipBox();
   }
 
@@ -16121,7 +16068,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.28 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.29 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
