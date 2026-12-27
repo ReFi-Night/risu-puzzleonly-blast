@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.30.20
+//@version 0.30.21
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.30.20
+//@display-name 퍼즐온리 블라스트 0.30.21
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.20)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.21)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -13837,12 +13837,12 @@
     const seen = new Set(Array.isArray(saveData.seenMonsters) ? saveData.seenMonsters : []);
 
     if (codexTab === 'bosses') {
-      if (sub) sub.textContent = '보스는 약점에 1배 데미지, 그 외에는 1/3 데미지를 받습니다. (🛡️ 방패 표시 보스는 약점에만 피해!)';
+      if (sub) sub.textContent = '보스는 약점에 1배 데미지를 받고, 그 외에는 1/3 데미지를 받습니다.';
       const allBosses = STAGES.map((st) => {
         const bKey = st.bossKey || st.bossWave?.find((e) => e.boss)?.key;
         const base = bKey ? findMonsterBase(bKey) : null;
         if (!base) return null;
-        return { ...base, isBoss: true, stageName: st.name, bossType: STAGE_DIFF_CFG.landHpTable[st.id]?.bossType || 'A' };
+        return { ...base, isBoss: true, stageName: st.name };
       }).filter(Boolean);
       const discoveredBosses = allBosses.filter((m) => seen.has(m.key));
       if (cnt) cnt.textContent = `(발견 ${discoveredBosses.length} / ${allBosses.length})`;
@@ -13855,18 +13855,15 @@
           const bossWkIdx = typeof m.bossWeakness === 'number' ? m.bossWeakness : m.weakness;
           const wk = BLOCKS[bossWkIdx] || BLOCKS[0];
           const spBoss = SPECIAL_GIMMICK_BOSSES[m.key] || null;
-          const hasShield = m.bossType === 'B';
-          const shieldPrefix = hasShield ? '🛡️' : '';
           const wkLabel = spBoss
-            ? `${shieldPrefix}${spBoss.icon}${spBoss.gimmickWeakLabel || '기믹'}${m.key === 'giantbear' ? '×2' : '×1'}`
-            : `${shieldPrefix}${wk.emoji}${wk.name}×1`;
+            ? `${spBoss.icon}${spBoss.gimmickWeakLabel || '기믹'}${m.key === 'giantbear' ? '×2' : '×1'}`
+            : `${wk.emoji}${wk.name}×1`;
           const src = MONSTER_SPRITES[m.art] || '';
-          const borderCol = hasShield ? '#fb7185' : '#ffe066';
           return `
-            <div style="background:rgba(0,0,0,0.28);border:1.5px solid ${borderCol};border-radius:10px;padding:5px 3px;text-align:center;" title="${hasShield ? '🛡️ 방패 보스: 약점에만 데미지를 입습니다' : '보스: 약점 1배 · 그 외 1/3 데미지'}">
+            <div style="background:rgba(0,0,0,0.28);border:1.5px solid #ffe066;border-radius:10px;padding:5px 3px;text-align:center;">
               ${src ? `<img src="${src}" alt="${m.name}" style="width:48px;height:48px;object-fit:contain;margin:0 auto;display:block;" draggable="false" />` : `<div style="width:48px;height:48px;margin:0 auto;display:flex;align-items:center;justify-content:center;border-radius:10px;background:rgba(148,163,184,0.22);border:1px dashed rgba(255,255,255,0.35);font-size:18px;font-weight:900;color:#e0f2fe;">👑</div>`}
               <div style="font-size:9px;font-weight:900;color:#fffaf0;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">👑${m.name}</div>
-              <div style="font-size:8.2px;font-weight:800;color:${hasShield ? '#fda4af' : '#ffe78a'};">${wkLabel}</div>
+              <div style="font-size:8.2px;font-weight:800;color:#ffe78a;">${wkLabel}</div>
             </div>`;
         }).join('');
       }
@@ -15543,7 +15540,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.20 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.21 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
