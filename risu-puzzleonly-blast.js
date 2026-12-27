@@ -1,17 +1,17 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.30.25
+//@version 0.30.26
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.30.25
+//@display-name 퍼즐온리 블라스트 0.30.26
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.25)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.26)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
- * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
- * - 중앙 적 공격 카운트다운(교대 공격 · 보스 단독 5턴 주기 & 선처치 공격 저지) + 스테이지 진행 비례 난이도 상승
+ * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~18턴 마지노선)
+ * - 중앙 적 공격 카운트다운(교대 공격 · 랜드별 5~6턴 주기 & 선처치 공격 저지) + 스테이지 진행 비례 난이도 상승
  * - 웨이브 구성: 일반 스테이지(1→1→2마리) · 보스 스테이지(2→3→보스 단독 1마리)
  * - 동료 22인 체계 & 진행도 연동 동행 슬롯 해금(1→2→최대 3명 · 영입 축하 팝업 및 동행 확장 축하 팝업 지원)
  * - RisuAI 채팅 메시지 입력 시 🎟️ 부스터 이용권(💣 폭탄 · 🚀 폭죽 · 🌈 무지개) 중 랜덤 1장 지급, 스테이지 진입 시 보드 오버레이에서 자유 선택 사용!
@@ -1782,27 +1782,27 @@
 
   let nextMonsterId = 1;
 
-  // v0.30.18: 보스 타입 A(약점 1배 · 그 외 1/3) / 타입 B(약점 1배 · 그 외 0 면역) + 타입 B 보스 체력 밸런싱
+  // v0.30.26: 엑셀 [밸런싱] 시트 기준 랜드별 체력 · 보스 타입(A/B) · 일반/보스 공격 턴 주기(5~6턴)
   const STAGE_DIFF_CFG = {
     waveHpMult: [1.0, 1.10, 1.20],     // 일반 스테이지 개체당 체력: 1W(시트 그대로) → 2W(+10%) → 3W(+20%)
     bossPreWaveMult: [0.75, 0.65],     // 보스 스테이지 전초 웨이브 개체당 보정: 1W(2마리 ×0.75) → 2W(3마리 ×0.65)
     landHpTable: {
-      chili_desert:        { norm: 250, boss: 600,  bossType: 'A' },
-      lemon_cave:          { norm: 250, boss: 600,  bossType: 'A' },
-      pistachio_forest:    { norm: 250, boss: 600,  bossType: 'A' },
-      mint_beach:          { norm: 250, boss: 600,  bossType: 'A' },
-      fruit_island:        { norm: 350, boss: 850,  bossType: 'A' },
-      catad_catacombs:     { norm: 310, boss: 870,  bossType: 'A' },
-      blackpepper_pyramid: { norm: 380, boss: 750,  bossType: 'B' },
-      shineberry_garden:   { norm: 290, boss: 800,  bossType: 'A' },
-      cinnamon_mine:       { norm: 390, boss: 560,  bossType: 'B' },
-      soda_strait:         { norm: 350, boss: 900,  bossType: 'A' },
-      honeydduk_forest:    { norm: 360, boss: 840,  bossType: 'B' },
-      yogurt_mountain:     { norm: 370, boss: 950,  bossType: 'A' },
-      steam_forest:        { norm: 380, boss: 900,  bossType: 'B' },
-      ghost_forest:        { norm: 390, boss: 680,  bossType: 'B' },
-      bourbon_canyon:      { norm: 400, boss: 1600, bossType: 'B' },
-      abandoned_lab:       { norm: 410, boss: 650,  bossType: 'B' },
+      chili_desert:        { norm: 250, boss: 600,  bossType: 'A', normTurns: 5, bossTurns: 5 },
+      lemon_cave:          { norm: 250, boss: 600,  bossType: 'A', normTurns: 5, bossTurns: 5 },
+      pistachio_forest:    { norm: 250, boss: 600,  bossType: 'A', normTurns: 5, bossTurns: 5 },
+      mint_beach:          { norm: 250, boss: 600,  bossType: 'A', normTurns: 5, bossTurns: 5 },
+      fruit_island:        { norm: 350, boss: 850,  bossType: 'A', normTurns: 5, bossTurns: 5 },
+      catad_catacombs:     { norm: 310, boss: 870,  bossType: 'A', normTurns: 5, bossTurns: 6 },
+      blackpepper_pyramid: { norm: 380, boss: 750,  bossType: 'B', normTurns: 5, bossTurns: 6 },
+      shineberry_garden:   { norm: 290, boss: 800,  bossType: 'A', normTurns: 5, bossTurns: 6 },
+      cinnamon_mine:       { norm: 390, boss: 560,  bossType: 'B', normTurns: 5, bossTurns: 5 },
+      soda_strait:         { norm: 350, boss: 900,  bossType: 'A', normTurns: 6, bossTurns: 5 },
+      honeydduk_forest:    { norm: 360, boss: 840,  bossType: 'B', normTurns: 6, bossTurns: 5 },
+      yogurt_mountain:     { norm: 370, boss: 950,  bossType: 'A', normTurns: 6, bossTurns: 6 },
+      steam_forest:        { norm: 380, boss: 900,  bossType: 'B', normTurns: 6, bossTurns: 5 },
+      ghost_forest:        { norm: 390, boss: 680,  bossType: 'B', normTurns: 6, bossTurns: 6 },
+      bourbon_canyon:      { norm: 400, boss: 1600, bossType: 'B', normTurns: 6, bossTurns: 5 },
+      abandoned_lab:       { norm: 410, boss: 650,  bossType: 'B', normTurns: 6, bossTurns: 6 },
     },
   };
 
@@ -1832,7 +1832,7 @@
     const sub = Math.max(1, Math.min(landSubCount, Math.floor(Number(subStage) || 1)));
     const isBossStage = sub === landSubCount;
     const wIdx = Math.max(0, Math.min(STAGE_WAVE_COUNT - 1, Math.floor(Number(waveInStage) || 1) - 1));
-    const hpSpec = STAGE_DIFF_CFG.landHpTable[stage?.id] || { norm: 250, boss: 600, bossType: 'A' };
+    const hpSpec = STAGE_DIFF_CFG.landHpTable[stage?.id] || { norm: 250, boss: 600, bossType: 'A', normTurns: 5, bossTurns: 5 };
 
     let maxHp;
     if (isBoss) {
@@ -1845,8 +1845,8 @@
       maxHp = Math.max(150, Math.round((hpSpec.norm * waveScale) / STAT_SCALE) * STAT_SCALE);
     }
 
-    // 전 랜드(일반·보스 모두) 공격 주기 5턴 통일 (3하트 = 15턴 마지노선)
-    const atkTurns = 5;
+    // 랜드별 일반/보스 공격 주기 (5~6턴 · 3하트 = 15~18턴 마지노선)
+    const atkTurns = isBoss ? (hpSpec.bossTurns || 5) : (hpSpec.normTurns || 5);
 
     const atkDmg = 1; // 피격 횟수 단위 체력: 1회 공격당 ❤️ -1
 
@@ -15803,7 +15803,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.25 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.26 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
