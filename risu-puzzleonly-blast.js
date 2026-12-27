@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.30.27
+//@version 0.30.28
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.30.27
+//@display-name 퍼즐온리 블라스트 0.30.28
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.27)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.28)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~18턴 마지노선)
@@ -1062,6 +1062,7 @@
     burning_crash: {
       id: 'burning_crash',
       name: '블레인',
+      speech: 'casual',
       skillName: '버닝 크래쉬',
       icon: '🔥',
       color: '#ff4757',
@@ -1078,6 +1079,7 @@
     plasma_dash: {
       id: 'plasma_dash',
       name: '일레스',
+      speech: 'casual',
       skillName: '플라즈마 대쉬',
       icon: '⚡',
       color: '#ffc312',
@@ -1094,6 +1096,7 @@
     grass_arrow: {
       id: 'grass_arrow',
       name: '리플론',
+      speech: 'polite',
       skillName: '그래스 애로우',
       icon: '🍀',
       color: '#26c963',
@@ -1110,6 +1113,7 @@
     aqua_ball: {
       id: 'aqua_ball',
       name: '아클란',
+      speech: 'polite',
       skillName: '아쿠아볼',
       icon: '💧',
       color: '#258fff',
@@ -1126,6 +1130,7 @@
     block_convert: {
       id: 'block_convert',
       name: '그레트',
+      speech: 'casual',
       skillName: '어둠의 연금술',
       icon: '🧬',
       color: '#9b4dff',
@@ -1141,6 +1146,7 @@
     healing_light: {
       id: 'healing_light',
       name: '세빌트',
+      speech: 'polite',
       skillName: '수호의 빛',
       icon: '⚜️',
       color: '#fde047',
@@ -1156,6 +1162,7 @@
     treasure_hunting: {
       id: 'treasure_hunting',
       name: '지롬',
+      speech: 'casual',
       skillName: '트레져헌팅',
       icon: '💎',
       color: '#ff4757',
@@ -1171,6 +1178,7 @@
     shining_road: {
       id: 'shining_road',
       name: '베롯',
+      speech: 'polite',
       skillName: '샤이닝 로드',
       icon: '🌟',
       color: '#fbbf24',
@@ -1186,6 +1194,7 @@
     heavy_dynamite: {
       id: 'heavy_dynamite',
       name: '마기오',
+      speech: 'casual',
       skillName: '헤비 픽스액스',
       icon: '⛏️',
       color: '#22c55e',
@@ -1201,6 +1210,7 @@
     marine_screw: {
       id: 'marine_screw',
       name: '마론',
+      speech: 'polite',
       skillName: '마린 스크류',
       icon: '⚓️',
       color: '#0ea5e9',
@@ -1216,6 +1226,7 @@
     pirate_sword: {
       id: 'pirate_sword',
       name: '피오립',
+      speech: 'casual',
       skillName: '파이럿 소드',
       icon: '🗡',
       color: '#a855f7',
@@ -1231,6 +1242,7 @@
     engineering: {
       id: 'engineering',
       name: '에이엘',
+      speech: 'polite',
       skillName: '엔지니어링',
       icon: '🔧',
       color: '#26c963',
@@ -1246,6 +1258,7 @@
     hammer_smash: {
       id: 'hammer_smash',
       name: '니엘',
+      speech: 'casual',
       skillName: '해머 내려찍기',
       icon: '🔨',
       color: '#ef4444',
@@ -1261,6 +1274,7 @@
     bind_whip: {
       id: 'bind_whip',
       name: '메루올',
+      speech: 'casual',
       skillName: '바인드 휩',
       icon: '❄️',
       color: '#38bdf8',
@@ -1276,6 +1290,7 @@
     blue_qi_fist: {
       id: 'blue_qi_fist',
       name: '치룬',
+      speech: 'polite',
       skillName: '청기혈권',
       icon: '🤜',
       color: '#0ea5e9',
@@ -1291,6 +1306,7 @@
     sling_spear: {
       id: 'sling_spear',
       name: '린오',
+      speech: 'casual',
       skillName: '슬링 스피어',
       icon: '📍',
       color: '#f97316',
@@ -1306,6 +1322,7 @@
     coconut_chakram: {
       id: 'coconut_chakram',
       name: '루뱃',
+      speech: 'casual',
       skillName: '코코넛 차크람',
       icon: '🥥',
       color: '#26c963',
@@ -1321,6 +1338,7 @@
     soul_ascension: {
       id: 'soul_ascension',
       name: '세이루스',
+      speech: 'polite',
       skillName: '혼의 성불',
       icon: '☁️',
       color: '#7c3aed',
@@ -1336,6 +1354,7 @@
     crossbow_shot: {
       id: 'crossbow_shot',
       name: '비로쉬',
+      speech: 'casual',
       skillName: '크로스보우 샷',
       icon: '🎯',
       color: '#26c963',
@@ -1351,6 +1370,7 @@
     axe_bite: {
       id: 'axe_bite',
       name: '바크',
+      speech: 'casual',
       skillName: '액스바이트',
       icon: '🪓',
       color: '#fbbf24',
@@ -1366,6 +1386,7 @@
     magma_jewel: {
       id: 'magma_jewel',
       name: '카르츠',
+      speech: 'polite',
       skillName: '마그마 쥬얼',
       icon: '💍',
       color: '#ef4444',
@@ -1381,6 +1402,7 @@
     spark_shot: {
       id: 'spark_shot',
       name: '로덴',
+      speech: 'casual',
       skillName: '스파크 샷',
       icon: '💉',
       color: '#facc15',
@@ -6586,6 +6608,7 @@
         await saveGameData(this.saveData);
         if ((this._runGen || 0) !== runGen) return;
         this.cb.onHudUpdate();
+        const aliveBoss = this.monsters.find((m) => m && m.alive && m.isBoss) || null;
         this.cb.onGameOver({
           reason: this.heroHp <= 0 ? 'hp' : 'stuck',
           stageId: this.currentStageId,
@@ -6595,6 +6618,17 @@
           wave: this.waveNum,
           score: this.score,
           level: this.heroLv,
+          gimmickId: this.currentStage?.gimmick || null,
+          hasUnlitLamp: this.hasUnlitGhostLamp(),
+          aliveBoss: aliveBoss
+            ? {
+                key: aliveBoss.key,
+                name: String(aliveBoss.name || '').replace(/^👑\s*/, ''),
+                weakness: aliveBoss.weakness,
+                isBoss: true,
+                bossType: getBossType(aliveBoss),
+              }
+            : null,
         });
         return;
       }
@@ -11250,6 +11284,52 @@
         width: 100%; padding: 11px 12px !important; font-size: 13.5px !important; border-radius: 12px !important;
       }
 
+      .mp-over-tip {
+        display: flex; align-items: center; gap: 9px; text-align: left;
+        margin-top: 8px; padding: 8px 9px; border-radius: 13px;
+        background: linear-gradient(135deg, rgba(24, 34, 72, 0.88), rgba(15, 23, 46, 0.92));
+        border: 1.5px solid rgba(147, 197, 253, 0.42);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
+      }
+      .mp-over-tip-avatar {
+        flex: 0 0 auto; width: 54px; height: 54px; border-radius: 12px;
+        background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.16), rgba(15, 23, 42, 0.72));
+        border: 1.6px solid var(--tip-accent, rgba(253, 224, 71, 0.62));
+        display: flex; align-items: center; justify-content: center; overflow: hidden;
+      }
+      .mp-over-tip-avatar img {
+        width: 52px; height: 52px; object-fit: contain; pointer-events: none;
+        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
+      }
+      .mp-over-tip-avatar.is-guide {
+        font-size: 24px; border-color: rgba(253, 224, 71, 0.65);
+        background: radial-gradient(circle at 50% 42%, rgba(253, 224, 71, 0.25), rgba(30, 41, 78, 0.8));
+      }
+      .mp-over-tip-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+      .mp-over-tip-head {
+        display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      }
+      .mp-over-tip-speaker {
+        display: inline-flex; align-items: center; gap: 4px; min-width: 0;
+        font-size: 10.5px; font-weight: 900; color: #fde68a; white-space: nowrap;
+      }
+      .mp-over-tip-kind {
+        font-size: 9px; font-weight: 900; padding: 1px 5px; border-radius: 999px;
+        background: rgba(56, 189, 248, 0.22); border: 1px solid rgba(125, 211, 252, 0.45);
+        color: #bae6fd;
+      }
+      .mp-over-tip-next {
+        flex-shrink: 0; cursor: pointer; border: 1px solid rgba(255, 255, 255, 0.24);
+        background: rgba(255, 255, 255, 0.08); color: #e2e8f0; border-radius: 8px;
+        padding: 2px 6px; font-size: 9.5px; font-weight: 800; line-height: 1.2;
+      }
+      .mp-over-tip-next:hover { background: rgba(255, 255, 255, 0.18); color: #fff; }
+      .mp-over-tip-text {
+        font-size: 11px; font-weight: 700; color: #f1f5f9; line-height: 1.44;
+        word-break: keep-all;
+      }
+      .mp-over-tip-text b { color: #fef08a; font-weight: 900; }
+
       .mp-ticket-picker {
         background: rgba(15, 23, 54, 0.62); border: 1.5px solid rgba(253, 224, 71, 0.36);
         border-radius: 12px; padding: 7px 8px; margin-bottom: 8px; text-align: left;
@@ -11810,6 +11890,7 @@
             <div class="mp-card">
               <h3 id="mp-over-title">💔 탐험 실패!</h3>
               <p id="mp-over-desc"></p>
+              <div class="mp-over-tip" id="mp-over-tip" style="display:none;"></div>
               <div class="mp-ticket-picker" id="mp-over-tickets" style="margin-top:8px;"></div>
               <div class="mp-modal-actions" style="margin-top:10px;display:flex;flex-direction:column;gap:7px;">
                 <button class="mp-btn mp-btn-gold" id="mp-over-retry" style="width:100%;padding:9px 12px;">다시 도전</button>
@@ -15367,6 +15448,242 @@
     }
   }
 
+  function hasKoreanBatchim(word) {
+    const s = String(word || '').trim();
+    if (!s) return false;
+    const ch = s.charCodeAt(s.length - 1);
+    if (ch < 0xac00 || ch > 0xd7a3) return false;
+    return (ch - 0xac00) % 28 !== 0;
+  }
+
+  let activeDefeatTipState = null; // { speaker, tips, idx }
+
+  function buildDefeatTips(info, isCasual) {
+    const pick = (casualTxt, politeTxt) => (isCasual ? casualTxt : politeTxt);
+    const eun = (w) => (hasKoreanBatchim(w) ? '은' : '는');
+    const eul = (w) => (hasKoreanBatchim(w) ? '을' : '를');
+    const tips = [];
+    const pushTip = (kind, html) => {
+      if (!html || tips.some((t) => t.html === html)) return;
+      tips.push({ kind, html });
+    };
+
+    const equipped = (Array.isArray(saveData?.equippedSkills) ? saveData.equippedSkills : [])
+      .filter((id) => Boolean(HERO_SKILLS[id]));
+    const unlocked = (Array.isArray(saveData?.unlockedSkills) ? saveData.unlockedSkills : [])
+      .filter((id) => Boolean(HERO_SKILLS[id]));
+    const stageObj = (info?.stageId ? getStageById(info.stageId) : null) || game?.currentStage || null;
+    const gimmickId = info?.gimmickId || stageObj?.gimmick || null;
+    const aliveBoss = info?.aliveBoss || game?.monsters?.find((m) => m && m.alive && m.isBoss) || null;
+    const hasUnlitLamp = Boolean(info?.hasUnlitLamp ?? (game && typeof game.hasUnlitGhostLamp === 'function' ? game.hasUnlitGhostLamp() : false));
+
+    // 1. 보스전 패배 맞춤 팁
+    if (aliveBoss) {
+      const bKey = aliveBoss.key;
+      const bName = String(aliveBoss.name || '').replace(/^👑\s*/, '') || '보스';
+      const spBoss = SPECIAL_GIMMICK_BOSSES[bKey] || null;
+      if (spBoss) {
+        if (bKey === 'stoneeater') {
+          pushTip('맞춤 팁', pick(
+            '스톤 이터는 <b>🐹 두더쥐</b> 공격만 통해. 블록 15개마다 새 두더쥐가 나오니 계속 터트려 보자',
+            '스톤 이터는 <b>🐹 두더쥐</b> 공격만 통해요. 블록 15개마다 새 두더쥐가 나오니 계속 터트려 봐요'
+          ));
+        } else if (bKey === 'giantbear') {
+          pushTip('맞춤 팁', pick(
+            '자이언트 베어는 <b>🍯 꿀 묻은 블록</b>만 2배 피해를 입어. 꿀통 주변을 먼저 터트려 꿀을 퍼트려 보자',
+            '자이언트 베어는 <b>🍯 꿀 묻은 블록</b>만 2배 피해를 입어요. 꿀통 주변을 먼저 터트려 꿀을 퍼트려 봐요'
+          ));
+        } else if (bKey === 'ulroof') {
+          pushTip('맞춤 팁', pick(
+            '울루프는 <b>🎋 대나무 돌파</b> 공격만 통해. 두 줄의 대나무 옆을 번갈아 키워서 3번 돌파시켜 보자',
+            '울루프는 <b>🎋 대나무 돌파</b> 공격만 통해요. 두 줄의 대나무 옆을 번갈아 키워서 3번 돌파시켜 봐요'
+          ));
+        } else if (bKey === 'roaringflame') {
+          pushTip('맞춤 팁', pick(
+            '포효하는 불꽃은 <b>🪨 낙석</b> 공격만 통해. 낙석 아래쪽 블록이나 세로 폭죽으로 바닥까지 떨어트려 보자',
+            '포효하는 불꽃은 <b>🪨 낙석</b> 공격만 통해요. 낙석 아래쪽 블록이나 세로 폭죽으로 바닥까지 떨어트려 봐요'
+          ));
+        }
+      } else {
+        const wkBlk = BLOCKS[aliveBoss.weakness] || BLOCKS[0];
+        const wkTxt = `${wkBlk.emoji} ${wkBlk.name}`;
+        const isShieldBoss = isTypeBBoss(aliveBoss);
+        if (isShieldBoss) {
+          const hasWeakPeer = equipped.some((sid) => HERO_SKILLS[sid]?.element === aliveBoss.weakness);
+          if (!hasWeakPeer) {
+            pushTip('맞춤 팁', pick(
+              `방패 마크가 붙은 보스는 <b>${wkTxt}</b> 공격만 통해. <b>${wkTxt} 속성 동료</b>를 데려가 보자`,
+              `방패 마크가 붙은 보스는 <b>${wkTxt}</b> 공격만 통해요. <b>${wkTxt} 속성 동료</b>를 데려가 볼까요`
+            ));
+          } else {
+            pushTip('맞춤 팁', pick(
+              `<b>${bName}</b>${eun(bName)} <b>${wkTxt}</b> 공격만 피해를 입어. <b>${wkTxt} 속성 동료</b>가 도움이 될 거야`,
+              `<b>${bName}</b>${eun(bName)} <b>${wkTxt}</b> 공격만 피해를 입어요. <b>${wkTxt} 속성 동료</b>가 도움이 될 거예요`
+            ));
+          }
+        } else {
+          pushTip('맞춤 팁', pick(
+            `<b>${bName}</b>${eun(bName)} <b>${wkTxt}</b> 공격엔 1배, 그 외에는 1/3만 피해를 입어`,
+            `<b>${bName}</b>${eun(bName)} <b>${wkTxt}</b> 공격엔 1배, 그 외에는 1/3만 피해를 입어요`
+          ));
+        }
+      }
+    }
+
+    // 2. 꺼진 유령 램프 잔존 시
+    if (hasUnlitLamp) {
+      pushTip('맞춤 팁', pick(
+        '꺼진 <b>🏮 유령 램프</b>가 남아 있으면 모든 피해가 2/3로 줄어. 웨이브가 시작되면 램프부터 켜보자',
+        '꺼진 <b>🏮 유령 램프</b>가 남아 있으면 모든 피해가 2/3로 줄어요. 웨이브가 시작되면 램프부터 켜봐요'
+      ));
+    }
+
+    // 3. 빈 동행 슬롯 + 대기 동료 있음
+    const maxSlots = saveData ? getUnlockedCompanionSlots(saveData) : 1;
+    if (equipped.length < maxSlots && unlocked.length > equipped.length) {
+      pushTip('맞춤 팁', pick(
+        '아직 함께할 수 있는 <b>빈 자리</b>가 남아 있어. <b>동료 영입 &amp; 강화</b>에서 동료를 더 데려가 보자',
+        '아직 함께할 수 있는 <b>빈 자리</b>가 남아 있어요. <b>동료 영입 &amp; 강화</b>에서 동료를 더 데려가 볼까요'
+      ));
+    }
+
+    // 4. 스테이지 기믹 맞춤 팁
+    if (gimmickId && gimmickId !== 'ghost_lamp') {
+      const gm = getStageGimmickById(gimmickId);
+      if (gm) {
+        if (gimmickId === 'shell_block') {
+          pushTip('맞춤 팁', pick(
+            '<b>🐚 조개 블록</b>은 일반 매칭으론 안 깨져. <b>부스터나 동료 스킬</b>로 한 번에 밀어버리자',
+            '<b>🐚 조개 블록</b>은 일반 매칭으론 안 깨져요. <b>부스터나 동료 스킬</b>로 한 번에 밀어버려요'
+          ));
+        } else if (!gm.isHelpful) {
+          pushTip('맞춤 팁', pick(
+            `방해 블록이 쌓이면 보드가 좁아져. <b>${gm.icon} ${gm.name}</b> 주변을 틈틈이 정리하면서 싸워보자`,
+            `방해 블록이 쌓이면 보드가 좁아져요. <b>${gm.icon} ${gm.name}</b> 주변을 틈틈이 정리하면서 싸워봐요`
+          ));
+        } else if (!aliveBoss || !SPECIAL_GIMMICK_BOSSES[aliveBoss.key]) {
+          pushTip('맞춤 팁', pick(
+            `스테이지의 <b>${gm.icon} ${gm.name}</b>${eul(gm.name)} 적극적으로 터트리면 턴을 크게 아낄 수 있어`,
+            `스테이지의 <b>${gm.icon} ${gm.name}</b>${eul(gm.name)} 적극적으로 터트리면 턴을 크게 아낄 수 있어요`
+          ));
+        }
+      }
+    }
+
+    // 5. 코인으로 동료 영입/강화 가능 시
+    if (saveData) {
+      const coins = Number(saveData.coins) || 0;
+      const shopSet = getUnlockedShopSkillSet(saveData);
+      const canRecruit = [...shopSet].some((sid) => !unlocked.includes(sid) && (HERO_SKILLS[sid]?.cost || 0) <= coins);
+      const canUpgrade = equipped.some((sid) => {
+        const lv = getSkillLevel(sid, saveData);
+        const steps = getSkillUpgradeSteps(sid);
+        return lv < steps.length && (steps[lv]?.cost || Infinity) <= coins;
+      });
+      if (canRecruit || canUpgrade) {
+        pushTip('맞춤 팁', pick(
+          '모아둔 코인이 꽤 있네. <b>동료 영입 &amp; 강화</b>에서 동료를 강화하거나 새 동료를 맞이해 보자',
+          '모아둔 코인이 꽤 있네요. <b>동료 영입 &amp; 강화</b>에서 동료를 강화하거나 새 동료를 맞이해 봐요'
+        ));
+      }
+    }
+
+    // 6. 부스터 이용권 보유 시
+    if (saveData?.boosterTickets) {
+      const totalTk = (saveData.boosterTickets.bomb || 0) + (saveData.boosterTickets.rocket || 0) + (saveData.boosterTickets.rainbow || 0);
+      if (totalTk > 0) {
+        pushTip('맞춤 팁', pick(
+          '아껴둔 <b>🎟️ 부스터 이용권</b>이 있어. 아래에서 골라 쓰면 초반부터 훨씬 유리하게 시작할 수 있어',
+          '아껴둔 <b>🎟️ 부스터 이용권</b>이 있어요. 아래에서 골라 쓰면 초반부터 훨씬 유리하게 시작할 수 있어요'
+        ));
+      }
+    }
+
+    // 7. 일반 공략 팁 풀 (셔플 후 뒤에 추가)
+    const general = [
+      pick(
+        '공격 차례가 가장 빠른 <b>선두 몬스터를 클릭</b>해 먼저 처치하면 다음 적의 공격 턴이 초기화돼',
+        '공격 차례가 가장 빠른 <b>선두 몬스터를 클릭</b>해 먼저 처치하면 다음 적의 공격 턴이 초기화돼요'
+      ),
+      pick(
+        '같은 색 <b>5개(폭죽)·7개(폭탄)·9개(무지개)</b> 부스터는 다음 웨이브까지 유지돼. 보스전 전에 모아두면 좋아',
+        '같은 색 <b>5개(폭죽)·7개(폭탄)·9개(무지개)</b> 부스터는 다음 웨이브까지 유지돼요. 보스전 전에 모아두면 좋아요'
+      ),
+      pick(
+        '<b>부스터끼리 붙여서 터트리면</b> 훨씬 강력한 콤보 폭발이 일어나',
+        '<b>부스터끼리 붙여서 터트리면</b> 훨씬 강력한 콤보 폭발이 일어나요'
+      ),
+      pick(
+        '동료 스킬을 쓰면 <b>1턴이 지나가</b>. 약점 보스나 램프를 켠 타이밍에 맞춰 쓰면 효과가 배가 돼',
+        '동료 스킬을 쓰면 <b>1턴이 지나가요</b>. 약점 보스나 램프를 켠 타이밍에 맞춰 쓰면 효과가 배가 돼요'
+      ),
+      pick(
+        '채팅에 메시지를 입력할 때마다 <b>🎟️ 부스터 이용권</b>이 쌓여. 막힐 땐 잠깐 채팅하고 와도 좋아',
+        '채팅에 메시지를 입력할 때마다 <b>🎟️ 부스터 이용권</b>이 쌓여요. 막힐 땐 잠깐 채팅하고 와도 좋아요'
+      ),
+      pick(
+        '몬스터 <b>공격 턴 옆 마크</b>를 잘 봐. <b>🛡️ 방패</b>가 붙어 있으면 약점 외의 공격은 통하지 않아',
+        '몬스터 <b>공격 턴 옆 마크</b>를 잘 보세요. <b>🛡️ 방패</b>가 붙어 있으면 약점 외의 공격은 통하지 않아요'
+      ),
+    ];
+    for (let i = general.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [general[i], general[j]] = [general[j], general[i]];
+    }
+    for (const g of general) pushTip('공략 팁', g);
+    return tips;
+  }
+
+  function paintDefeatTipBox() {
+    const box = document.getElementById('mp-over-tip');
+    if (!box || !activeDefeatTipState || !activeDefeatTipState.tips.length) {
+      if (box) box.style.display = 'none';
+      return;
+    }
+    const { speaker, tips, idx } = activeDefeatTipState;
+    const cur = tips[idx % tips.length];
+    const hasPeer = Boolean(speaker && speaker.id);
+    const portrait = hasPeer ? getCompanionPortrait(speaker.id) : '';
+    const avatarHtml = hasPeer && portrait
+      ? `<div class="mp-over-tip-avatar" style="--tip-accent:${speaker.color || '#fde047'};"><img src="${portrait}" alt="${speaker.name}" draggable="false" /></div>`
+      : `<div class="mp-over-tip-avatar is-guide" aria-hidden="true">${hasPeer ? (speaker.icon || '💡') : '💡'}</div>`;
+    const speakerLabel = hasPeer ? `${speaker.icon} ${speaker.name}` : '💡 탐험 가이드';
+    const nextBtnHtml = tips.length > 1
+      ? `<button class="mp-over-tip-next" id="mp-over-tip-next" type="button" title="다른 팁 보기">다른 팁 ↻</button>`
+      : '';
+    box.style.display = 'flex';
+    box.innerHTML = `
+      ${avatarHtml}
+      <div class="mp-over-tip-body">
+        <div class="mp-over-tip-head">
+          <span class="mp-over-tip-speaker">${speakerLabel} <span class="mp-over-tip-kind">${cur.kind}</span></span>
+          ${nextBtnHtml}
+        </div>
+        <div class="mp-over-tip-text">${cur.html}</div>
+      </div>
+    `;
+    const nextBtn = document.getElementById('mp-over-tip-next');
+    if (nextBtn) {
+      nextBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!activeDefeatTipState) return;
+        activeDefeatTipState.idx = (activeDefeatTipState.idx + 1) % activeDefeatTipState.tips.length;
+        paintDefeatTipBox();
+      });
+    }
+  }
+
+  function renderDefeatTipBox(info) {
+    const equipped = (Array.isArray(saveData?.equippedSkills) ? saveData.equippedSkills : [])
+      .filter((id) => Boolean(HERO_SKILLS[id]));
+    const pickedId = equipped.length > 0 ? equipped[Math.floor(Math.random() * equipped.length)] : null;
+    const speaker = pickedId ? HERO_SKILLS[pickedId] : null;
+    const isCasual = Boolean(speaker && speaker.speech === 'casual');
+    const tips = buildDefeatTips(info, isCasual);
+    activeDefeatTipState = { speaker, tips, idx: 0 };
+    paintDefeatTipBox();
+  }
+
   function showGameOverModal(info) {
     if (info && info.reason === 'victory') {
       showStageClearModal(info);
@@ -15381,6 +15698,7 @@
       : '🧩 더 이상 움직일 수 없어요!';
     document.getElementById('mp-over-desc').textContent =
       `${stName} ${info.subStage ?? game?.subStage ?? 1}-${info.wave}/${STAGE_WAVE_COUNT}에서 종료! ${info.kills}마리 처치 (획득 코인은 유지됩니다!)`;
+    renderDefeatTipBox(info);
     const retryBtn = document.getElementById('mp-over-retry');
     if (retryBtn) retryBtn.textContent = '다시 도전';
     renderTicketPicker('mp-over-tickets');
@@ -15803,7 +16121,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.27 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.28 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
