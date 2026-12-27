@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.30.23
+//@version 0.30.24
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.30.23
+//@display-name 퍼즐온리 블라스트 0.30.24
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.23)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.24)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~20턴 마지노선)
@@ -5465,6 +5465,9 @@
     async executeSkillAt(r, c, skillId, chainQueue) {
       if (!HERO_SKILLS[skillId]) return;
       const sid = skillId;
+      if (typeof this.cb?.onSkillCutin === 'function') {
+        this.cb.onSkillCutin(sid);
+      }
       // 원소 동료 스킬: 스킬로 파괴된 블록은 '동료 스킬 속성' 구체로 공격
       const prevOverride = this.skillElementOverride;
       const el = HERO_SKILLS[sid].element;
@@ -10047,6 +10050,116 @@
           box-shadow: inset 0 0 42px 14px rgba(220, 38, 38, 0.95), 0 0 26px 6px rgba(239, 68, 68, 0.82);
         }
       }
+      .mp-skill-cutin-layer {
+        position: absolute; inset: 0; border-radius: 16px;
+        overflow: hidden; pointer-events: none; z-index: 12;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .mp-skill-cutin {
+        position: relative; width: 114%; height: 92px;
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+        padding: 0 18px;
+        background: linear-gradient(105deg, var(--sc-c1, rgba(15, 23, 42, 0.94)) 0%, var(--sc-c2, rgba(239, 68, 68, 0.92)) 56%, rgba(15, 23, 42, 0.94) 100%);
+        border-top: 2.5px solid rgba(255, 250, 220, 0.94);
+        border-bottom: 2.5px solid var(--sc-accent, #fde047);
+        box-shadow: 0 0 28px var(--sc-glow, rgba(251, 146, 60, 0.72)), 0 10px 26px rgba(0, 0, 0, 0.65);
+        transform: rotate(-4deg);
+        animation: mpCutinBand 0.86s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        will-change: transform, opacity;
+      }
+      .mp-skill-cutin.is-right {
+        flex-direction: row-reverse;
+        transform: rotate(4deg);
+        animation: mpCutinBandR 0.86s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      .mp-skill-cutin::before {
+        content: ''; position: absolute; inset: 0; pointer-events: none;
+        background:
+          repeating-linear-gradient(-18deg, rgba(255,255,255,0.12) 0 3px, transparent 3px 14px),
+          linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.42) 48%, transparent 100%);
+        background-size: 100% 100%, 55% 100%;
+        background-repeat: no-repeat;
+        animation: mpCutinSheen 0.82s ease-out forwards;
+      }
+      .mp-skill-cutin-art {
+        position: relative; z-index: 2; flex-shrink: 0;
+        width: clamp(106px, 31vw, 132px); height: clamp(106px, 31vw, 132px); margin: -24px 0;
+        object-fit: contain; pointer-events: none;
+        filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 10px var(--sc-glow, rgba(253, 224, 71, 0.7)));
+        animation: mpCutinArtL 0.86s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        will-change: transform, opacity;
+      }
+      .mp-skill-cutin.is-right .mp-skill-cutin-art {
+        animation: mpCutinArtR 0.86s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      .mp-skill-cutin-meta {
+        position: relative; z-index: 2; min-width: 0;
+        display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+        animation: mpCutinTxtL 0.86s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        will-change: transform, opacity;
+      }
+      .mp-skill-cutin.is-right .mp-skill-cutin-meta {
+        align-items: flex-end; text-align: right;
+        animation: mpCutinTxtR 0.86s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      .mp-skill-cutin-tag {
+        display: inline-flex; align-items: center; gap: 4px;
+        padding: 2px 8px; border-radius: 999px;
+        background: rgba(10, 14, 30, 0.72);
+        border: 1.2px solid rgba(255, 248, 210, 0.75);
+        color: #fef9c3; font-size: 11px; font-weight: 900; line-height: 1.15;
+        white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+      }
+      .mp-skill-cutin-title {
+        font-size: clamp(16px, 5vw, 21px); font-weight: 900; font-style: italic; letter-spacing: -0.4px;
+        color: #ffffff; line-height: 1.12; white-space: nowrap;
+        text-shadow:
+          0 2px 0 rgba(15, 23, 42, 0.95),
+          0 4px 12px rgba(0, 0, 0, 0.8),
+          0 0 14px var(--sc-glow, rgba(253, 224, 71, 0.88));
+      }
+      @keyframes mpCutinBand {
+        0%   { opacity: 0; transform: rotate(-4deg) scaleY(0.12); }
+        14%  { opacity: 1; transform: rotate(-4deg) scaleY(1.04); }
+        22%  { opacity: 1; transform: rotate(-4deg) scaleY(1); }
+        78%  { opacity: 1; transform: rotate(-4deg) scaleY(1); }
+        100% { opacity: 0; transform: rotate(-4deg) scaleY(0.25); }
+      }
+      @keyframes mpCutinBandR {
+        0%   { opacity: 0; transform: rotate(4deg) scaleY(0.12); }
+        14%  { opacity: 1; transform: rotate(4deg) scaleY(1.04); }
+        22%  { opacity: 1; transform: rotate(4deg) scaleY(1); }
+        78%  { opacity: 1; transform: rotate(4deg) scaleY(1); }
+        100% { opacity: 0; transform: rotate(4deg) scaleY(0.25); }
+      }
+      @keyframes mpCutinArtL {
+        0%   { opacity: 0; transform: translateX(-72px) scale(0.76) rotate(4deg); }
+        16%  { opacity: 1; transform: translateX(4px) scale(1.06) rotate(4deg); }
+        76%  { opacity: 1; transform: translateX(12px) scale(1.02) rotate(4deg); }
+        100% { opacity: 0; transform: translateX(34px) scale(1.1) rotate(4deg); }
+      }
+      @keyframes mpCutinArtR {
+        0%   { opacity: 0; transform: translateX(72px) scale(0.76) rotate(-4deg); }
+        16%  { opacity: 1; transform: translateX(-4px) scale(1.06) rotate(-4deg); }
+        76%  { opacity: 1; transform: translateX(-12px) scale(1.02) rotate(-4deg); }
+        100% { opacity: 0; transform: translateX(-34px) scale(1.1) rotate(-4deg); }
+      }
+      @keyframes mpCutinTxtL {
+        0%   { opacity: 0; transform: translateX(52px) scale(0.9); }
+        18%  { opacity: 1; transform: translateX(-2px) scale(1.03); }
+        76%  { opacity: 1; transform: translateX(-8px) scale(1); }
+        100% { opacity: 0; transform: translateX(-28px) scale(0.96); }
+      }
+      @keyframes mpCutinTxtR {
+        0%   { opacity: 0; transform: translateX(-52px) scale(0.9); }
+        18%  { opacity: 1; transform: translateX(2px) scale(1.03); }
+        76%  { opacity: 1; transform: translateX(8px) scale(1); }
+        100% { opacity: 0; transform: translateX(28px) scale(0.96); }
+      }
+      @keyframes mpCutinSheen {
+        0%   { background-position: 0 0, -70% 0; }
+        100% { background-position: 0 0, 175% 0; }
+      }
       #mp-canvas {
         display: block; flex-shrink: 0; max-width: 100%; aspect-ratio: 1 / 1;
         border-radius: 16px; cursor: pointer; touch-action: none;
@@ -11415,6 +11528,7 @@
             <div class="mp-board-stage" id="mp-board-stage">
               <canvas id="mp-canvas"></canvas>
               <div class="mp-board-danger" id="mp-board-danger"></div>
+              <div class="mp-skill-cutin-layer" id="mp-skill-cutin-layer" aria-hidden="true"></div>
               <div class="mp-turn0-bar" id="mp-turn0-bar">
                 <div class="mp-turn0-card">
                   <div class="mp-turn0-head">
@@ -11856,6 +11970,7 @@
         onMonsterVisual: triggerMonsterVisual,
         onHeroFlash: triggerHeroBarFlash,
         onArenaKick: triggerArenaKick,
+        onSkillCutin: triggerSkillCutin,
         getMonsterCenter: getMonsterCenterInShell,
         onGameOver: showGameOverModal,
         onSkillsUnlocked: showSkillUnlockModal,
@@ -14087,6 +14202,92 @@
     setTimeout(() => meadow.classList.remove('arena-kick'), 240);
   }
 
+  const SKILL_CUTIN_THEMES = {
+    0: { c1: 'rgba(88, 12, 22, 0.94)', c2: 'rgba(239, 68, 68, 0.92)', accent: '#fde047', glow: 'rgba(249, 115, 22, 0.82)' },
+    1: { c1: 'rgba(78, 50, 8, 0.94)',  c2: 'rgba(234, 179, 8, 0.92)', accent: '#fef9c3', glow: 'rgba(250, 204, 21, 0.85)' },
+    2: { c1: 'rgba(8, 56, 32, 0.94)',  c2: 'rgba(34, 197, 94, 0.90)', accent: '#bbf7d0', glow: 'rgba(74, 222, 128, 0.80)' },
+    3: { c1: 'rgba(12, 38, 82, 0.94)', c2: 'rgba(14, 165, 233, 0.92)', accent: '#bae6fd', glow: 'rgba(56, 189, 248, 0.82)' },
+    4: { c1: 'rgba(36, 12, 72, 0.94)', c2: 'rgba(147, 51, 234, 0.92)', accent: '#e9d5ff', glow: 'rgba(192, 132, 252, 0.84)' },
+  };
+  let skillCutinLastAt = 0;
+  let skillCutinFlip = false;
+  let skillCutinClearTimer = null;
+  let skillCutinQueueTimer = null;
+  const skillCutinQueue = [];
+
+  function clearSkillCutin() {
+    skillCutinQueue.length = 0;
+    if (skillCutinClearTimer) { clearTimeout(skillCutinClearTimer); skillCutinClearTimer = null; }
+    if (skillCutinQueueTimer) { clearTimeout(skillCutinQueueTimer); skillCutinQueueTimer = null; }
+    const layer = document.getElementById('mp-skill-cutin-layer');
+    if (layer) layer.innerHTML = '';
+  }
+
+  function renderSkillCutinNow(skillId) {
+    const layer = document.getElementById('mp-skill-cutin-layer');
+    const sk = HERO_SKILLS[skillId];
+    if (!layer || !sk) return;
+    const now = Date.now();
+    if (now - skillCutinLastAt < 1500) {
+      skillCutinFlip = !skillCutinFlip;
+    } else {
+      skillCutinFlip = false;
+    }
+    skillCutinLastAt = now;
+    const elIdx = typeof sk.element === 'number' ? sk.element : (typeof sk.reqColor === 'number' ? sk.reqColor : 0);
+    const blk = BLOCKS[elIdx] || BLOCKS[0];
+    const theme = SKILL_CUTIN_THEMES[elIdx] || SKILL_CUTIN_THEMES[0];
+    const portrait = getCompanionPortrait(skillId);
+
+    if (skillCutinClearTimer) { clearTimeout(skillCutinClearTimer); skillCutinClearTimer = null; }
+    layer.innerHTML = '';
+
+    const el = document.createElement('div');
+    el.className = `mp-skill-cutin${skillCutinFlip ? ' is-right' : ''}`;
+    el.style.setProperty('--sc-c1', theme.c1);
+    el.style.setProperty('--sc-c2', theme.c2);
+    el.style.setProperty('--sc-accent', theme.accent);
+    el.style.setProperty('--sc-glow', theme.glow);
+    el.innerHTML = `
+      ${portrait ? `<img class="mp-skill-cutin-art" src="${portrait}" alt="${sk.name}" draggable="false" />` : ''}
+      <div class="mp-skill-cutin-meta">
+        <span class="mp-skill-cutin-tag">${sk.icon} ${sk.name} · ${blk.emoji}${blk.name}</span>
+        <div class="mp-skill-cutin-title">${sk.skillName}!!</div>
+      </div>
+    `;
+    layer.appendChild(el);
+    skillCutinClearTimer = setTimeout(() => {
+      skillCutinClearTimer = null;
+      if (layer.contains(el)) el.remove();
+    }, 890);
+  }
+
+  function triggerSkillCutin(skillId) {
+    if (!HERO_SKILLS[skillId]) return;
+    const now = Date.now();
+    const elapsed = now - skillCutinLastAt;
+    if (elapsed < 380) {
+      if (skillCutinQueue.length < 2) skillCutinQueue.push(skillId);
+      if (!skillCutinQueueTimer) {
+        const waitMs = Math.max(120, 420 - elapsed);
+        skillCutinQueueTimer = setTimeout(() => {
+          skillCutinQueueTimer = null;
+          const nextId = skillCutinQueue.shift();
+          if (nextId) renderSkillCutinNow(nextId);
+          if (skillCutinQueue.length > 0 && !skillCutinQueueTimer) {
+            skillCutinQueueTimer = setTimeout(() => {
+              skillCutinQueueTimer = null;
+              const n2 = skillCutinQueue.shift();
+              if (n2) renderSkillCutinNow(n2);
+            }, 440);
+          }
+        }, waitMs);
+      }
+      return;
+    }
+    renderSkillCutinNow(skillId);
+  }
+
   function renderHud() {
     if (!game) return;
     const maxHp = Math.max(1, Math.round(game.maxHeroHp));
@@ -15602,7 +15803,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.23 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.24 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
