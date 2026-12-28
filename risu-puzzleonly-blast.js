@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.30.33
+//@version 0.30.34
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.30.33
+//@display-name 퍼즐온리 블라스트 0.30.34
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.33)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.34)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~18턴 마지노선)
@@ -1813,18 +1813,18 @@
       lemon_cave:          { norm: 250, boss: 600,  bossType: 'A', normTurns: 5, bossTurns: 5 },
       pistachio_forest:    { norm: 250, boss: 600,  bossType: 'A', normTurns: 5, bossTurns: 5 },
       mint_beach:          { norm: 250, boss: 600,  bossType: 'A', normTurns: 5, bossTurns: 5 },
-      fruit_island:        { norm: 350, boss: 980,  bossType: 'A', normTurns: 5, bossTurns: 5 },
-      catad_catacombs:     { norm: 310, boss: 870,  bossType: 'A', normTurns: 5, bossTurns: 6 },
-      blackpepper_pyramid: { norm: 380, boss: 750,  bossType: 'B', normTurns: 5, bossTurns: 6 },
+      fruit_island:        { norm: 350, boss: 1200, bossType: 'A', normTurns: 5, bossTurns: 5 },
+      catad_catacombs:     { norm: 310, boss: 1000, bossType: 'A', normTurns: 5, bossTurns: 6 },
+      blackpepper_pyramid: { norm: 380, boss: 900,  bossType: 'B', normTurns: 5, bossTurns: 6 },
       shineberry_garden:   { norm: 290, boss: 800,  bossType: 'A', normTurns: 5, bossTurns: 6 },
       cinnamon_mine:       { norm: 390, boss: 480,  bossType: 'C', normTurns: 5, bossTurns: 5 },
-      soda_strait:         { norm: 350, boss: 900,  bossType: 'A', normTurns: 6, bossTurns: 6 },
+      soda_strait:         { norm: 350, boss: 1300, bossType: 'A', normTurns: 6, bossTurns: 6 },
       honeydduk_forest:    { norm: 360, boss: 840,  bossType: 'C', normTurns: 6, bossTurns: 5 },
-      yogurt_mountain:     { norm: 370, boss: 950,  bossType: 'A', normTurns: 6, bossTurns: 6 },
+      yogurt_mountain:     { norm: 370, boss: 1000, bossType: 'A', normTurns: 6, bossTurns: 6 },
       steam_forest:        { norm: 380, boss: 900,  bossType: 'C', normTurns: 6, bossTurns: 5 },
-      ghost_forest:        { norm: 390, boss: 820,  bossType: 'B', normTurns: 6, bossTurns: 6 },
+      ghost_forest:        { norm: 390, boss: 1300, bossType: 'B', normTurns: 6, bossTurns: 5 },
       bourbon_canyon:      { norm: 400, boss: 1600, bossType: 'C', normTurns: 6, bossTurns: 5 },
-      abandoned_lab:       { norm: 410, boss: 650,  bossType: 'B', normTurns: 6, bossTurns: 5 },
+      abandoned_lab:       { norm: 410, boss: 880,  bossType: 'B', normTurns: 6, bossTurns: 5 },
     },
   };
 
@@ -2288,9 +2288,9 @@
       isHelpful: false,
       accent: '#6366f1',
       summary: '모든 램프가 켜지기 전까지 적에게 가하는 모든 데미지가 2/3로 줄어드는 어둠의 등불!',
-      spawnRule: '고스트 포레스트 매 웨이브 시작 시 꺼진 유령 램프 2개 임시 생성(⏳ · 웨이브 종료 시 정리)',
+      spawnRule: '고스트 포레스트 매 웨이브 시작 시 꺼진 유령 램프 2개 임시 생성(보스 웨이브는 4개 · ⏳ 웨이브 종료 시 정리)',
       effectRule: '꺼진 유령 램프가 하나라도 남아 있으면 적에게 들어가는 모든 데미지가 2/3로 감소합니다. 인접 블록 파괴나 부스터·스킬 타격 시 불이 켜집니다.',
-      tip: '웨이브가 시작되면 가장 먼저 2개의 유령 램프에 모두 불을 켜 피해 감소를 해제하세요!',
+      tip: '웨이브가 시작되면 가장 먼저 모든 유령 램프(일반 2개 · 보스 4개)에 불을 켜 피해 감소를 해제하세요!',
     },
     {
       id: 'rockfall',
@@ -2302,9 +2302,9 @@
       name: '낙석',
       isHelpful: true,
       accent: '#d97706',
-      summary: '맨 위 가로줄에서 생성된 낙석 블록을 맨 아래까지 떨어뜨리면 적에게 블록 20칸만큼의 피해를 입히는 도우미 기믹!',
-      spawnRule: '매 스테이지 시작 시 맨 위 가로줄에 2개 생성 · 블록 30개를 터트릴 때마다 1개 생성 (웨이브 간 유지)',
-      effectRule: '다른 블록을 터트려 낙석 블록을 보드 맨 아래 칸(8행)까지 떨어뜨리면, 그 낙석이 적에게 날아가 블록 20개 분량의 강력한 피해를 입힙니다. 보스 포효하는 불꽃은 낙석 낙하 공격에만 1배(100%) 피해를 입고, 그 외 공격은 피해를 받지 않습니다!',
+      summary: '맨 위 가로줄에서 생성된 낙석 블록을 맨 아래까지 떨어뜨리면 적에게 200 피해를 입히는 도우미 기믹!',
+      spawnRule: '매 스테이지 시작 시 맨 위 가로줄에 2개 생성 · 보스 웨이브 진입 시 8개로 재생성 (웨이브 간 유지)',
+      effectRule: '다른 블록을 터트려 낙석 블록을 보드 맨 아래 칸(8행)까지 떨어뜨리면, 그 낙석이 적에게 날아가 200의 강력한 피해를 입힙니다. 보스 포효하는 불꽃은 낙석 낙하 공격에만 1배(100%) 피해를 입고, 그 외 공격은 피해를 받지 않습니다!',
       tip: '낙석 아래쪽 블록을 집중적으로 터트리거나 세로 폭죽·스킬로 길을 열어 낙석을 빠르게 바닥까지 떨어뜨리세요!',
     },
     {
@@ -2362,9 +2362,9 @@
       shortBadge: '🛡️🎋전용',
       badgeLabel: '🛡️ 대나무 전용 보스',
       title: '🎋 울루프(보스) 등장!',
-      summary: '약점은 🎋 대나무 공격! 대나무 돌파 공격에만 1배(×30블록 분량) 피해를 입고, 그 외 모든 공격은 피해를 받지 않습니다(면역).',
+      summary: '약점은 🎋 대나무 공격! 대나무 돌파 공격에만 1배(300 피해) 피해를 입고, 그 외 모든 공격은 피해를 받지 않습니다(면역).',
       spawnRule: '증기의 숲 매 스테이지 시작 시 보드 맨 아래 끝(8번째 칸) 2곳의 🎋 대나무가 웨이브 간 유지됩니다.',
-      damageRule: '보스 울루프는 약점 외에는 피해를 받지 않는 보스로, 🎋 대나무 공격이 유일한 약점입니다! 대나무를 맨 위칸까지 성장시켜 돌파시키면 블록 30칸 분량의 1배 피해를 입히고, 그 외 모든 일반·스킬 공격은 피해를 받지 않습니다.',
+      damageRule: '보스 울루프는 약점 외에는 피해를 받지 않는 보스로, 🎋 대나무 공격이 유일한 약점입니다! 대나무를 맨 위칸까지 성장시켜 돌파시키면 300의 1배 피해를 입히고, 그 외 모든 일반·스킬 공격은 피해를 받지 않습니다.',
       tip: '두 줄의 대나무 옆을 번갈아 매칭하거나 광역 스킬로 빠르게 성장시켜 맨 위칸까지 3회 돌파시키면 처치할 수 있습니다!',
     },
     roaringflame: {
@@ -2376,10 +2376,10 @@
       shortBadge: '🛡️🪨전용',
       badgeLabel: '🛡️ 낙석 전용 보스',
       title: '🪨 포효하는 불꽃 등장!',
-      summary: '약점은 🪨 낙석 공격! 낙석 바닥 낙하 공격에만 1배(×20블록 분량) 피해를 입고, 그 외 모든 공격은 피해를 받지 않습니다(면역).',
-      spawnRule: '버번 협곡 매 스테이지 시작 시 맨 위 가로줄에 🪨 낙석 2개가 생성되며, 블록 30개를 터트릴 때마다 1개씩 추가 생성(웨이브 간 유지)됩니다.',
-      damageRule: '포효하는 불꽃은 약점 외에는 피해를 받지 않는 보스로, 🪨 낙석 공격이 유일한 약점입니다! 낙석 블록 아래를 터트려 맨 바닥(8행)으로 떨어뜨리면 블록 20칸 분량의 1배 피해를 입히고, 그 외 모든 일반·스킬 공격은 피해를 받지 않습니다.',
-      tip: '낙석 블록 아래쪽 블록이나 세로 폭죽·스킬을 집중적으로 터트려 낙석을 연속 낙하시키는 것이 핵심 공략입니다!',
+      summary: '약점은 🪨 낙석 공격! 낙석 바닥 낙하 공격에만 1배(200 피해) 피해를 입고, 그 외 모든 공격은 피해를 받지 않습니다(면역).',
+      spawnRule: '버번 협곡 매 스테이지 시작 시 🪨 낙석 2개가 생성되며, 보스 웨이브 진입 시 맨 위 가로줄에 8개로 재생성됩니다.',
+      damageRule: '포효하는 불꽃은 약점 외에는 피해를 받지 않는 보스로, 🪨 낙석 공격이 유일한 약점입니다! 낙석 블록 아래를 터트려 맨 바닥(8행)으로 떨어뜨리면 200의 1배 피해를 입히고, 그 외 모든 일반·스킬 공격은 피해를 받지 않습니다.',
+      tip: '보스 웨이브에 배치된 8개의 낙석 아래쪽 블록이나 세로 폭죽·스킬을 집중적으로 터트려 모두 바닥까지 떨어뜨리세요!',
     },
   };
 
@@ -4288,7 +4288,7 @@
       } else if (gm === 'bamboo') {
         this.initWaveBambooStalks(false);
       } else if (gm === 'ghost_lamp') {
-        // 매 웨이브 시작 시 기존 유령 램프 잔존 여부와 무관하게 확실히 정리 후 꺼진 램프 2개 생성
+        // 매 웨이브 시작 시 기존 유령 램프 잔존 여부와 무관하게 확실히 정리 후 꺼진 램프 생성 (일반 2개 · 보스 웨이브 4개)
         for (let r = 0; r < GRID_SIZE; r++) {
           for (let c = 0; c < GRID_SIZE; c++) {
             if (this.grid[r]?.[c]?.kind === 'ghost_lamp') {
@@ -4296,9 +4296,23 @@
             }
           }
         }
-        this.spawnGimmickBlocks('ghost_lamp', 2, { waveTemp: true, lampLit: false });
+        const isBossWaveNow = (this.subStage === getLandSubStageCount(this.currentStage) && waveNum === STAGE_WAVE_COUNT);
+        this.spawnGimmickBlocks('ghost_lamp', isBossWaveNow ? 4 : 2, { waveTemp: true, lampLit: false });
       } else if (gm === 'rockfall') {
-        if (waveNum === 1) this.spawnTopRowRockfalls(2, false);
+        const isBossWaveNow = (this.subStage === getLandSubStageCount(this.currentStage) && waveNum === STAGE_WAVE_COUNT);
+        if (isBossWaveNow) {
+          // 보스 웨이브 진입 시 기존 낙석을 정리하고 맨 위 가로줄(8칸)에 8개로 재생성
+          for (let r = 0; r < GRID_SIZE; r++) {
+            for (let c = 0; c < GRID_SIZE; c++) {
+              if (this.grid[r]?.[c]?.kind === 'rockfall') {
+                this.grid[r][c] = makeCell(this.pickRandomActiveColor(), { vx: c, vy: r, scale: 1 });
+              }
+            }
+          }
+          this.spawnTopRowRockfalls(GRID_SIZE, false);
+        } else if (waveNum === 1) {
+          this.spawnTopRowRockfalls(2, false);
+        }
       } else if (gm === 'slime_block') {
         this.spawnGimmickBlocks('slime_block', 3, { spreadTurns: 2, waveTemp: true });
       }
@@ -4311,11 +4325,12 @@
           if (this.grid[r]?.[c]?.kind === 'rockfall') existingRockfalls++;
         }
       }
-      const allowed = Math.max(0, Math.min(count, 6 - existingRockfalls));
+      const allowed = Math.max(0, Math.min(count, GRID_SIZE - existingRockfalls));
       if (allowed <= 0) return 0;
 
       const preferred = [];
       const fallback = [];
+      const lastResort = [];
       for (let c = 0; c < GRID_SIZE; c++) {
         const cell = this.grid[0]?.[c];
         if (!cell) {
@@ -4324,6 +4339,9 @@
           preferred.push(c);
         } else if (cell.kind !== 'rockfall' && cell.booster !== 'skill') {
           fallback.push(c);
+        } else if (cell.kind !== 'rockfall') {
+          // 보스 웨이브 8개 풀 배치 시 맨 윗줄 스킬 블록도 안전 재배치해 8개 배치를 보장
+          lastResort.push(c);
         }
       }
       const shuffle = (arr) => {
@@ -4333,7 +4351,7 @@
         }
         return arr;
       };
-      const cols = [...shuffle(preferred), ...shuffle(fallback)].slice(0, allowed);
+      const cols = [...shuffle(preferred), ...shuffle(fallback), ...shuffle(lastResort)].slice(0, allowed);
       for (const c of cols) {
         const displaced = this.grid[0]?.[c];
         this.grid[0][c] = makeCell(-1, {
@@ -4357,17 +4375,8 @@
     }
 
     checkRockfallPopSpawn() {
-      if (this.currentStage?.gimmick !== 'rockfall') return;
-      let totalSpawned = 0;
-      while ((this.rockfallPopCount || 0) >= ROCKFALL_POP_THRESHOLD) {
-        this.rockfallPopCount -= ROCKFALL_POP_THRESHOLD;
-        const n = this.spawnTopRowRockfalls(1, false);
-        totalSpawned += n;
-        if (n === 0) break;
-      }
-      if (totalSpawned > 0) {
-        this.spawnPopup(GRID_SIZE / 2, 0.85, `🪨 ${ROCKFALL_POP_THRESHOLD}블록 달성! 낙석 +${totalSpawned}`, '#fde047', 1.18);
-      }
+      // v0.30.34: 버번 협곡 낙석은 스테이지 시작 2개 · 보스 웨이브 진입 시 8개 재생성 규칙으로 변경 (30블록당 추가 생성 제거)
+      return;
     }
 
     addGrapeBombPopProgress(amount = 1) {
@@ -16093,7 +16102,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.33 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.34 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
