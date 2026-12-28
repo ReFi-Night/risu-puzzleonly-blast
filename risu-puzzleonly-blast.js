@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.30.32
+//@version 0.30.33
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.30.32
+//@display-name 퍼즐온리 블라스트 0.30.33
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.32)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.33)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~18턴 마지노선)
@@ -2430,7 +2430,7 @@
       icon: wk.emoji,
       badge: isShield ? `🛡️${wk.emoji}전용` : `${wk.emoji}약점`,
       tooltip: isShield
-        ? `${wk.emoji} ${wk.name} 전용 약점 보스 — ${wk.emoji} ${wk.name} 피해만 1배로 받고, 그 외 공격은 피해를 받지 않습니다(면역)!`
+        ? `${wk.emoji} ${wk.name} 전용 방패 보스 — ${wk.emoji} ${wk.name} 피해 1배 · 비약점 동료 스킬 1/2 · 그 외 일반 공격은 피해를 받지 않습니다(면역)!`
         : `${wk.emoji} ${wk.name} 약점 보스 — 약점 피해는 1배, 그 외 속성 피해는 1/2만 적용됩니다!`,
       weaknessBlock: wk,
     };
@@ -4966,8 +4966,9 @@
       if (normalHits.length > 24) {
         const byColor = new Map();
         for (const h of normalHits) {
-          if (!byColor.has(h.colorId)) byColor.set(h.colorId, []);
-          byColor.get(h.colorId).push(h);
+          const grpKey = `${h.colorId}|${h.fromSkill ? 's' : 'b'}`;
+          if (!byColor.has(grpKey)) byColor.set(grpKey, []);
+          byColor.get(grpKey).push(h);
         }
         const condensed = [];
         const colorGroups = [...byColor.values()];
@@ -4982,7 +4983,14 @@
             const sample = grp[startIdx];
             let hCnt = 0;
             for (let k = startIdx; k < endIdx; k++) if (grp[k].hasHoney) hCnt++;
-            condensed.push({ r: sample.r, c: sample.c, colorId: sample.colorId, mult: endIdx - startIdx, honeyCount: hCnt });
+            condensed.push({
+              r: sample.r,
+              c: sample.c,
+              colorId: sample.colorId,
+              fromSkill: Boolean(sample.fromSkill),
+              mult: endIdx - startIdx,
+              honeyCount: hCnt,
+            });
           }
         }
         normalLaunch = condensed;
@@ -5040,8 +5048,8 @@
         const baseSum = heroAtk * (mult - clampedHoney) + heroAtk * HONEY_DMG_MULT * clampedHoney;
         const ghostLampMult = this.hasUnlitGhostLamp() ? (2 / 3) : 1;
         // 보스 피해 규칙:
-        // - 보스타입 A (속성 약점): 약점 1배, 그 외 모든 공격 1/2
-        // - 보스타입 B (속성 전용 방패): 약점 1배, 그 외 0(면역) — 단, 비약점 스킬이 부순 보드 약점 블록은 약점 피해로 통과
+        // - 보스타입 A (속성 약점): 약점 1배, 비약점 1/2
+        // - 보스타입 B (속성 전용 방패): 약점 1배, 비약점 일반 공격 0(면역), 비약점 동료 스킬 1/2
         // - 보스타입 C (기믹 전용 방패): 기믹 공격만 1배(자이언트 베어 꿀 블록 2배), 그 외 모든 일반·스킬 공격 0(면역 · 관통 불가)
         // - 일반 몬스터: 약점 2배, 그 외 1배 (꿀 블록은 2배 처리)
         let dmg = 0;
@@ -5063,9 +5071,10 @@
               isBossResisted = !isImmune && !isGimmickHit;
             }
           } else {
-            const attrMult = isWeak ? 1 : nonWeakBossMult;
+            const nonWeakAttrMult = isBossShield ? (h.fromSkill ? (1 / 2) : 0) : (1 / 2);
+            const attrMult = isWeak ? 1 : nonWeakAttrMult;
             dmg = +(baseSum * attrMult * ghostLampMult).toFixed(1);
-            isImmune = isBossShield && !isWeak;
+            isImmune = isBossShield && !isWeak && !h.fromSkill;
             isBossResisted = !isImmune && !isWeak;
           }
         } else {
@@ -6311,21 +6320,13 @@
         return;
       }
       const colorId = cell.color;
-      let orbColor = this.skillElementOverride != null ? this.skillElementOverride : colorId;
-      // 2번안: 속성 약점 보스(보스타입 A/B)전에서 비약점 동료 스킬로 보드 위 약점 색 블록을 부술 경우,
-      // 해당 블록은 본래 약점 색 그대로 통과시켜 유효 피해를 입힘 (기믹 전용 보스타입 C는 제외 — 관통 불가)
-      if (this.skillElementOverride != null && orbColor !== colorId) {
-        const aliveAttrBoss = Array.isArray(this.monsters)
-          ? this.monsters.find((m) => m && m.alive && m.isBoss && !isTypeCBoss(m) && !SPECIAL_GIMMICK_BOSSES[m.key])
-          : null;
-        if (aliveAttrBoss && colorId === aliveAttrBoss.weakness) {
-          orbColor = colorId;
-        }
-      }
+      const fromSkill = this.skillElementOverride != null;
+      const orbColor = fromSkill ? this.skillElementOverride : colorId;
       this.turnOrbHits.push({
         r,
         c,
         colorId: orbColor,
+        fromSkill,
         hasHoney: Boolean(cell.honey),
         fromDynamite: Boolean(this._fromDynamite),
         fromMole: Boolean(this._fromMole),
@@ -11846,8 +11847,8 @@
                 <div class="mp-tut-row"><strong>💬 답장 알림 &amp; 부스터 이용권:</strong> 리수 채팅에 메시지를 입력하면 <b>💣 폭탄 · 🚀 폭죽 · 🌈 무지개 이용권 중 랜덤 1장</b>이 지급되며, AI 답장이 도착하면 상단 알림 배지가 반짝여 알려줍니다! 스테이지 진입 시 보드 위에서 원하는 이용권을 골라 바로 배치하세요!</div>
                 <div class="mp-tut-row"><strong>🤝 동료 동행 &amp; 동적 4색 보드:</strong> <b>동료 영입 &amp; 강화</b>에서 최대 3명까지 동행할 수 있으며, 보드가 <b>보스 약점 최우선 → 동행 동료 속성 → 일반 적 약점 → 기타</b> 순의 <b>4색</b>으로 자동 구성됩니다!</div>
                 <div class="mp-tut-row"><strong>🧩 연타 퍼즐 &amp; 특수 아이템:</strong> 같은 색 블록 <b>2개 이상</b>을 연타해 터트리세요! <b>5개(폭죽) · 7개(폭탄) · 9개(무지개)</b> 이상 묶으면 아이템이 생성되며 웨이브가 넘어가도 유지됩니다!</div>
-                <div class="mp-tut-row"><strong>👑 보스 약점 &amp; 🛡️전용 마크:</strong> 보스의 <b>공격 턴 옆 마크</b>가 약점 힌트입니다! 일반 보스(<b>약점 마크</b>)는 약점 1배 · 그 외 1/2 피해를 입고, <b>방패(🛡️전용) 마크 보스</b>는 표시된 약점·기믹(🐹·🍯·🎋·🪨) 외의 공격에는 <b>피해를 받지 않습니다(면역)</b>! 초반 4개 랜드는 <b>3스테이지(3S 보스)</b>, 이후 랜드는 <b>5스테이지(5S 보스)</b>로 구성돼요!</div>
-                <div class="mp-tut-row"><strong>⚡ 동료 스킬 블록 &amp; 코인 강화:</strong> 게이지가 가득 차면 보드 위에 <b>동료 스킬 블록</b>이 등장하며, 터치 시 <b>1턴을 사용해 고유 스킬을 외치며 발동</b>됩니다. 속성 약점 보스전에서는 <b>비약점 동료 스킬로 부순 보드 위 약점 블록</b>도 약점 피해로 들어가요!</div>
+                <div class="mp-tut-row"><strong>👑 보스 약점 &amp; 🛡️전용 마크:</strong> 보스의 <b>공격 턴 옆 마크</b>가 약점 힌트입니다! 일반 보스(<b>약점 마크</b>)는 약점 1배 · 그 외 1/2 피해를 입고, <b>방패(🛡️전용) 마크 속성 보스</b>는 약점 1배 · 비약점 동료 스킬 1/2 · 그 외 일반 공격은 면역이며, <b>기믹 전용 보스(🐹·🍯·🎋·🪨)</b>는 해당 기믹으로만 피해를 입습니다!</div>
+                <div class="mp-tut-row"><strong>⚡ 동료 스킬 블록 &amp; 코인 강화:</strong> 게이지가 가득 차면 보드 위에 <b>동료 스킬 블록</b>이 등장하며, 터치 시 <b>1턴을 사용해 고유 스킬을 외치며 발동</b>됩니다. 방패가 붙은 속성 보스에게도 <b>비약점 동료 스킬은 1/2 피해</b>가 들어가요!</div>
               </div>
               <div class="mp-modal-actions" style="margin-top:10px;">
                 <button class="mp-btn mp-btn-gold" id="mp-basic-tut-close">확인 · 바로 플레이!</button>
@@ -13196,7 +13197,7 @@
         if (stepEl) stepEl.textContent = isTypeB ? '🛡️ 약점 전용 보스!' : '👑 보스 약점!';
         if (msgEl) {
           if (isTypeB) {
-            msgEl.innerHTML = `<b>약점 외에는 공격을 받지 않는 보스입니다!</b> 이 보스는 <b>약점(${wk.emoji} ${wk.name}) 피해만 1배</b>로 받고, <b>그 외 속성은 피해를 받지 않습니다(0)!</b> 공격 턴 옆 <b>${mark ? mark.badge : `🛡️${wk.emoji}전용`}</b> 마크를 보고 약점 속성으로 집중 공격하세요!`;
+            msgEl.innerHTML = `<b>방패가 붙은 속성 약점 보스입니다!</b> 이 보스는 <b>약점(${wk.emoji} ${wk.name}) 피해 1배 · 비약점 동료 스킬 1/2</b>만 적용되며, <b>비약점 일반 공격은 피해를 받지 않습니다(0)!</b> 공격 턴 옆 <b>${mark ? mark.badge : `🛡️${wk.emoji}전용`}</b> 마크를 보고 약점이나 동료 스킬로 공략하세요!`;
           } else {
             msgEl.innerHTML = `<b>보스는 약점(${wk.emoji} ${wk.name}) 피해를 1배로 받고, 그 외 피해는 1/2만 받습니다!</b> 보스의 <b>공격 턴 옆 마크(${mark ? mark.badge : `${wk.emoji}약점`})</b>가 약점의 힌트예요!`;
           }
@@ -13215,7 +13216,7 @@
           targetId: cardMarkEl ? cardMarkEl.id : `mp-turn-${monster.id}`,
           text: isGimmick
             ? (isTypeB ? `👇 🛡️ 마크 = ${mark ? mark.icon : '✨'}기믹만 피해 (그 외 면역)!` : `👇 공격 턴 옆 ${mark ? mark.icon : '✨'} 마크 = 기믹 약점 힌트!`)
-            : (isTypeB ? `👇 🛡️ 마크 = ${wk.emoji}약점만 피해 (그 외 면역)!` : `👇 공격 턴 옆 ${wk.emoji} 마크 = 약점 힌트!`),
+            : (isTypeB ? `👇 🛡️ 마크 = ${wk.emoji}약점 1배 · 비약점 스킬 1/2!` : `👇 공격 턴 옆 ${wk.emoji} 마크 = 약점 힌트!`),
           place: 'above',
           offsetY: 10,
           anchorX: 0.5,
@@ -13228,7 +13229,7 @@
                 ? (monster.key === 'giantbear' ? '👇 🍯꿀 블록 2배 · 그 외 면역(0)!' : `👇 ${mark ? mark.icon : '✨'}기믹만 1배 · 그 외 면역(0)!`)
                 : `👇 ${mark ? mark.icon : '✨'}기믹 1배 · 그 외 1/2!`)
             : (isTypeB
-                ? `👇 ${wk.emoji}약점만 1배 · 그 외 면역(0)!`
+                ? `👇 ${wk.emoji}약점 1배 · 스킬 1/2 · 일반 면역(0)!`
                 : `👇 ${wk.emoji}약점 1배 · 그 외 1/2!`),
           place: 'above',
           offsetY: 5,
@@ -14098,7 +14099,7 @@
               <span class="mp-gimmick-wave">일부 몬스터</span>
             </div>
             <div class="mp-gimmick-desc"><strong>표시:</strong> 일부 몬스터의 공격 턴 옆 약점 마크에 🛡️ 방패가 함께 표시됩니다.</div>
-            <div class="mp-gimmick-desc" style="margin-top:2px;"><strong>효과:</strong> 이 방패가 옆에 있는 경우에는 <b>약점(표시된 속성 또는 전용 기믹)에만 데미지를 입으며</b>, 그 외 공격에는 데미지를 받지 않습니다.</div>
+            <div class="mp-gimmick-desc" style="margin-top:2px;"><strong>효과:</strong> 이 방패가 옆에 있는 경우에는 <b>표시된 약점(속성 또는 전용 기믹)에만 1배 데미지를 입으며</b>, 비약점 일반 공격에는 데미지를 받지 않습니다. (속성 약점 방패는 <b>비약점 동료 스킬로 1/2 데미지</b> 가능 · 기믹 전용 방패는 해당 기믹만 유효)</div>
             <div class="mp-gimmick-tip">💡 옆에 🛡️ 방패가 보이면 약점 속성 동료를 편성하거나 표시된 기믹 공략에 집중하세요!</div>
           </div>
         </div>`;
@@ -14498,7 +14499,7 @@
                         ? (nextMon.key === 'giantbear'
                             ? '🛡️ 보스 · 🍯꿀 블록 2배 · 그 외 면역(0)'
                             : `🛡️ 보스 · ${bossMark.icon}${bossMark.spBoss?.gimmickWeakLabel || '기믹'}만 1배 · 그 외 면역(0)`)
-                        : `🛡️ 보스 · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name}만 1배 · 그 외 면역(0)`)
+                        : `🛡️ 보스 · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name} 1배 · 스킬 1/2 · 일반 면역(0)`)
                     : (bossMark.kind === 'gimmick'
                         ? `👑 보스 · ${bossMark.icon}${bossMark.spBoss?.gimmickWeakLabel || '기믹'} 약점 1배 · 그 외 1/2`
                         : `👑 보스 · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name} 약점 1배 · 그 외 1/2`))
@@ -16092,7 +16093,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.32 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.33 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
