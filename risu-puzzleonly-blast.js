@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.30.35
+//@version 0.30.36
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.30.35
+//@display-name 퍼즐온리 블라스트 0.30.36
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.35)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.36)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~18턴 마지노선)
@@ -1141,7 +1141,7 @@
       cost: 1500,
       element: 4,
       unlockSubClear: { stageId: 'fruit_island', subStage: 1 },
-      desc: '무작위 20칸 파괴 → 🌙 어둠 속성 피해 → 파괴한 곳 중 🌙 어둠 블록 5개 생성 (뭉침 우선).',
+      desc: '무작위 20칸 파괴 → 🌙 어둠 속성 피해 → 파괴한 곳 중 🌙 어둠 블록 4개 생성 (뭉침 우선).',
     },
     healing_light: {
       id: 'healing_light',
@@ -1221,7 +1221,7 @@
       cost: 1500,
       element: 3,
       unlockSubClear: { stageId: 'soda_strait', subStage: 1 },
-      desc: '이 위치와 무작위 구간들 세로 25칸 파괴 → 💧 물 속성 피해 → 파괴한 곳 중 💧 물 블록 5개 생성 (뭉침 우선).',
+      desc: '이 위치와 무작위 구간들 세로 25칸 파괴 → 💧 물 속성 피해 → 파괴한 곳 중 💧 물 블록 4개 생성 (뭉침 우선).',
     },
     pirate_sword: {
       id: 'pirate_sword',
@@ -1253,7 +1253,7 @@
       cost: 1500,
       element: 2,
       unlockSubClear: { stageId: 'honeydduk_forest', subStage: 1 },
-      desc: '무작위 25칸 파괴 → 🍃 풀 속성 피해 → 파괴한 곳 중 🍃 풀 블록 5개 생성 (뭉침 우선).',
+      desc: '무작위 25칸 파괴 → 🍃 풀 속성 피해 → 파괴한 곳 중 🍃 풀 블록 4개 생성 (뭉침 우선).',
     },
     hammer_smash: {
       id: 'hammer_smash',
@@ -1381,7 +1381,7 @@
       cost: 1500,
       element: 1,
       unlockSubClear: { stageId: 'bourbon_canyon', subStage: 1 },
-      desc: '이 위치와 무작위 구간들 가로 30칸 파괴 → ✨ 빛 속성 피해 → 파괴한 곳 중 ✨ 빛 블록 5개 생성 (뭉침 우선).',
+      desc: '이 위치와 무작위 구간들 가로 30칸 파괴 → ✨ 빛 속성 피해 → 파괴한 곳 중 ✨ 빛 블록 4개 생성 (뭉침 우선).',
     },
     magma_jewel: {
       id: 'magma_jewel',
@@ -1397,7 +1397,7 @@
       cost: 1500,
       element: 0,
       unlockSubClear: { stageId: 'cinnamon_mine', subStage: 1 },
-      desc: '무작위 20칸 파괴 → 🔥 불 속성 피해 → 파괴한 곳 중 🔥 불 블록 5개 생성 (뭉침 우선).',
+      desc: '무작위 20칸 파괴 → 🔥 불 속성 피해 → 파괴한 곳 중 🔥 불 블록 4개 생성 (뭉침 우선).',
     },
     spark_shot: {
       id: 'spark_shot',
@@ -2770,7 +2770,7 @@
       return btype;
     }
 
-    convertDestroyedCellsToColor(coords, count = 5, targetColor = 4) {
+    convertDestroyedCellsToColor(coords, count = 4, targetColor = 4) {
       const list = Array.isArray(coords) ? coords : [];
       const DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
       const isConvertible = (cell) =>
@@ -5897,15 +5897,15 @@
         }
         this.addScore(420);
       } else if (sid === 'block_convert') {
-        // 그레트 - 어둠의 연금술: 무작위 20(+강화)칸 파괴 -> 어둠 속성 피해 -> 파괴한 곳 중 어둠 블록 5개 생성 (뭉침 우선)
+        // 그레트 - 어둠의 연금술: 무작위 20(+강화)칸 파괴 -> 어둠 속성 피해 -> 파괴한 곳 중 어둠 블록 4개 생성 (뭉침 우선)
         this.sound.playArcane();
-        this.spawnPopup(c + 0.5, r + 0.5, '🧬 어둠의 연금술!! (🌙×5)', '#ddb8ff', 1.32);
+        this.spawnPopup(c + 0.5, r + 0.5, '🧬 어둠의 연금술!! (🌙×4)', '#ddb8ff', 1.32);
         const destroyedPts = pickRandomCells(destroyCount);
         for (const p of destroyedPts) {
           this.spawnBeam(c, r, p.cc, p.rr, '#ddb8ff');
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 5, 4));
+        this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 4, 4));
         this.addScore(520);
       } else if (sid === 'coconut_chakram') {
         // 루뱃 - 코코넛 차크람: 대각선 4방향 20(+강화)칸 반사 파괴 -> 풀 속성 피해 -> 2턴간 풀 일반공격(부스터 포함) 2배
@@ -5970,17 +5970,17 @@
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb']));
         this.addScore(580);
       } else if (sid === 'marine_screw') {
-        // 마론 - 마린 스크류: 세로 25(+강화)칸 파괴 -> 물 속성 피해 -> 파괴한 곳 중 물 블록 5개 생성 (뭉침 우선)
+        // 마론 - 마린 스크류: 세로 25(+강화)칸 파괴 -> 물 속성 피해 -> 파괴한 곳 중 물 블록 4개 생성 (뭉침 우선)
         this.sound.playSplash();
         this.sound.playSlash();
         this.triggerHitstop(0.105, 0.44, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '⚓️ 마린 스크류!! (💧×5)', '#96d4ff', 1.38);
+        this.spawnPopup(c + 0.5, r + 0.5, '⚓️ 마린 스크류!! (💧×4)', '#96d4ff', 1.38);
         this.spawnShockwave(c + 0.5, r + 0.5, 4.4, '#0ea5e9');
         const destroyedPts = runVerticalCols(destroyCount, '#0ea5e9', '#7dd3fc');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 5, 3));
+        this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 4, 3));
         this.addScore(680);
       } else if (sid === 'pirate_sword') {
         // 피오립 - 파이럿 소드: 가로 25(+강화)칸 파괴 -> 어둠 속성 피해 -> 2턴간 어둠 일반공격(부스터 포함) 2배
@@ -5995,18 +5995,18 @@
         this.queuePendingSkillEffect(() => this.addAtkBuffPercent(1.0, 2, 4, { normalOnly: true }));
         this.addScore(680);
       } else if (sid === 'engineering') {
-        // 에이엘 - 엔지니어링: 무작위 25(+강화)칸 파괴 -> 풀 속성 피해 -> 파괴한 곳 중 풀 블록 5개 생성 (뭉침 우선)
+        // 에이엘 - 엔지니어링: 무작위 25(+강화)칸 파괴 -> 풀 속성 피해 -> 파괴한 곳 중 풀 블록 4개 생성 (뭉침 우선)
         this.sound.playArcane();
         this.sound.playSlash();
         this.triggerHitstop(0.105, 0.45, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '🔧 엔지니어링!! (🍃×5)', '#93f5b4', 1.38);
+        this.spawnPopup(c + 0.5, r + 0.5, '🔧 엔지니어링!! (🍃×4)', '#93f5b4', 1.38);
         this.spawnShockwave(c + 0.5, r + 0.5, 4.8, '#26c963');
         const destroyedPts = pickRandomCells(destroyCount);
         for (const p of destroyedPts) {
           this.spawnBeam(c, r, p.cc, p.rr, '#93f5b4');
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 5, 2));
+        this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 4, 2));
         this.addScore(680);
       } else if (sid === 'hammer_smash') {
         // 니엘 - 해머 내려찍기: 주변 25(+강화)칸 파괴 -> 불 속성 피해 -> 파괴한 곳 중 폭탄 1개 생성
@@ -6085,31 +6085,31 @@
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['rocket']));
         this.addScore(780);
       } else if (sid === 'axe_bite') {
-        // 바크 - 액스바이트: 가로 30(+강화)칸 파괴 -> 빛 속성 피해 -> 파괴한 곳 중 빛 블록 5개 생성 (뭉침 우선)
+        // 바크 - 액스바이트: 가로 30(+강화)칸 파괴 -> 빛 속성 피해 -> 파괴한 곳 중 빛 블록 4개 생성 (뭉침 우선)
         this.sound.playSlash();
         this.sound.playFireball();
         this.triggerHitstop(0.115, 0.52, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '🪓 액스바이트!! (✨×5)', '#fef08a', 1.44);
+        this.spawnPopup(c + 0.5, r + 0.5, '🪓 액스바이트!! (✨×4)', '#fef08a', 1.44);
         this.spawnShockwave(c + 0.5, r + 0.5, 5.2, '#ffc312');
         const destroyedPts = runHorizontalRows(destroyCount, '#ffc312', '#fef08a');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 5, 1));
+        this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 4, 1));
         this.addScore(780);
       } else if (sid === 'magma_jewel') {
-        // 카르츠 - 마그마 쥬얼: 무작위 20(+강화)칸 파괴 -> 불 속성 피해 -> 파괴한 곳 중 불 블록 5개 생성 (뭉침 우선)
+        // 카르츠 - 마그마 쥬얼: 무작위 20(+강화)칸 파괴 -> 불 속성 피해 -> 파괴한 곳 중 불 블록 4개 생성 (뭉침 우선)
         this.sound.playFireball();
         this.sound.playArcane();
         this.triggerHitstop(0.105, 0.44, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '💍 마그마 쥬얼!! (🔥×5)', '#fca5a5', 1.36);
+        this.spawnPopup(c + 0.5, r + 0.5, '💍 마그마 쥬얼!! (🔥×4)', '#fca5a5', 1.36);
         this.spawnShockwave(c + 0.5, r + 0.5, 4.4, '#ef4444');
         const destroyedPts = pickRandomCells(destroyCount);
         for (const p of destroyedPts) {
           this.spawnBeam(c, r, p.cc, p.rr, '#fca5a5');
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 5, 0));
+        this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 4, 0));
         this.addScore(580);
       } else if (sid === 'spark_shot') {
         // 로덴 - 스파크 샷: 이 위치와 무작위 구간들 세로 35(+강화)칸 파괴 -> 빛 속성 피해 -> 파괴한 곳 중 폭죽 2개 생성
@@ -16299,7 +16299,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.35 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.36 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
