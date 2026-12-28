@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.30.36
+//@version 0.30.37
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.30.36
+//@display-name 퍼즐온리 블라스트 0.30.37
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.36)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.37)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~18턴 마지노선)
@@ -1141,7 +1141,7 @@
       cost: 1500,
       element: 4,
       unlockSubClear: { stageId: 'fruit_island', subStage: 1 },
-      desc: '무작위 20칸 파괴 → 🌙 어둠 속성 피해 → 파괴한 곳 중 🌙 어둠 블록 4개 생성 (뭉침 우선).',
+      desc: '무작위 20칸 파괴 → 🌙 어둠 속성 피해 → 파괴한 곳 중 🌙 어둠 블록 5개 생성.',
     },
     healing_light: {
       id: 'healing_light',
@@ -1173,7 +1173,7 @@
       cost: 2000,
       element: 0,
       unlockSubClear: { stageId: 'blackpepper_pyramid', subStage: 1 },
-      desc: '무작위 20칸 파괴 → 🔥 불 속성 피해 → 파괴한 곳 중 💣 폭탄·🚀 폭죽 무작위 2개 생성.',
+      desc: '무작위 20칸 파괴 → 🔥 불 속성 피해 → 파괴한 곳 중 인접한 2칸에 💣 폭탄·🚀 폭죽 무작위 2개 생성.',
     },
     shining_road: {
       id: 'shining_road',
@@ -1189,7 +1189,7 @@
       cost: 2000,
       element: 1,
       unlockSubClear: { stageId: 'shineberry_garden', subStage: 1 },
-      desc: '이 위치와 무작위 구간들 세로 20칸 파괴 → ✨ 빛 속성 피해 → 파괴한 곳 중 💣 폭탄 2개 생성.',
+      desc: '이 위치와 무작위 구간들 세로 20칸 파괴 → ✨ 빛 속성 피해 → 파괴한 곳 중 인접한 2칸에 💣 폭탄 2개 생성.',
     },
     heavy_dynamite: {
       id: 'heavy_dynamite',
@@ -1221,7 +1221,7 @@
       cost: 1500,
       element: 3,
       unlockSubClear: { stageId: 'soda_strait', subStage: 1 },
-      desc: '이 위치와 무작위 구간들 세로 25칸 파괴 → 💧 물 속성 피해 → 파괴한 곳 중 💧 물 블록 4개 생성 (뭉침 우선).',
+      desc: '이 위치와 무작위 구간들 세로 25칸 파괴 → 💧 물 속성 피해 → 파괴한 곳 중 💧 물 블록 5개 생성.',
     },
     pirate_sword: {
       id: 'pirate_sword',
@@ -1237,7 +1237,7 @@
       cost: 1500,
       element: 4,
       unlockSubClear: { stageId: 'soda_strait', subStage: 1 },
-      desc: '이 위치와 무작위 구간들 가로 25칸 파괴 → 🌙 어둠 속성 피해 → 두 턴간 🌙 어둠 일반 공격(부스터 포함) 데미지 2배.',
+      desc: '이 위치와 무작위 구간들 가로 25칸 파괴 → 🌙 어둠 속성 피해 → 세 턴간 🌙 어둠 일반 공격(부스터 포함) 데미지 2배.',
     },
     engineering: {
       id: 'engineering',
@@ -1253,7 +1253,7 @@
       cost: 1500,
       element: 2,
       unlockSubClear: { stageId: 'honeydduk_forest', subStage: 1 },
-      desc: '무작위 25칸 파괴 → 🍃 풀 속성 피해 → 파괴한 곳 중 🍃 풀 블록 4개 생성 (뭉침 우선).',
+      desc: '무작위 25칸 파괴 → 🍃 풀 속성 피해 → 파괴한 곳 중 🍃 풀 블록 5개 생성.',
     },
     hammer_smash: {
       id: 'hammer_smash',
@@ -1301,7 +1301,7 @@
       cost: 1500,
       element: 3,
       unlockSubClear: { stageId: 'steam_forest', subStage: 1 },
-      desc: '무작위 세 곳에 폭발점을 두어 총 30칸 파괴 → 💧 물 속성 피해 → 두 턴간 💧 물 일반 공격(부스터 포함) 데미지 2배.',
+      desc: '무작위 세 곳에 폭발점을 두어 총 30칸 파괴 → 💧 물 속성 피해 → 세 턴간 💧 물 일반 공격(부스터 포함) 데미지 2배.',
     },
     sling_spear: {
       id: 'sling_spear',
@@ -1317,7 +1317,7 @@
       cost: 1500,
       element: 0,
       unlockSubClear: { stageId: 'steam_forest', subStage: 1 },
-      desc: '이 위치와 무작위 구간들 세로 30칸 파괴 → 🔥 불 속성 피해 → 두 턴간 🔥 불 일반 공격(부스터 포함) 데미지 2배.',
+      desc: '이 위치와 무작위 구간들 세로 30칸 파괴 → 🔥 불 속성 피해 → 세 턴간 🔥 불 일반 공격(부스터 포함) 데미지 2배.',
     },
     coconut_chakram: {
       id: 'coconut_chakram',
@@ -1333,7 +1333,7 @@
       cost: 1500,
       element: 2,
       unlockSubClear: { stageId: 'fruit_island', subStage: 1 },
-      desc: '대각선 네 방향으로 튕겨가며 20칸 파괴 → 🍃 풀 속성 피해 → 두 턴간 🍃 풀 일반 공격(부스터 포함) 데미지 2배.',
+      desc: '대각선 네 방향으로 튕겨가며 20칸 파괴 → 🍃 풀 속성 피해 → 세 턴간 🍃 풀 일반 공격(부스터 포함) 데미지 2배.',
     },
     soul_ascension: {
       id: 'soul_ascension',
@@ -1381,7 +1381,7 @@
       cost: 1500,
       element: 1,
       unlockSubClear: { stageId: 'bourbon_canyon', subStage: 1 },
-      desc: '이 위치와 무작위 구간들 가로 30칸 파괴 → ✨ 빛 속성 피해 → 파괴한 곳 중 ✨ 빛 블록 4개 생성 (뭉침 우선).',
+      desc: '이 위치와 무작위 구간들 가로 30칸 파괴 → ✨ 빛 속성 피해 → 파괴한 곳 중 ✨ 빛 블록 5개 생성.',
     },
     magma_jewel: {
       id: 'magma_jewel',
@@ -1397,7 +1397,7 @@
       cost: 1500,
       element: 0,
       unlockSubClear: { stageId: 'cinnamon_mine', subStage: 1 },
-      desc: '무작위 20칸 파괴 → 🔥 불 속성 피해 → 파괴한 곳 중 🔥 불 블록 4개 생성 (뭉침 우선).',
+      desc: '무작위 20칸 파괴 → 🔥 불 속성 피해 → 파괴한 곳 중 🔥 불 블록 5개 생성.',
     },
     spark_shot: {
       id: 'spark_shot',
@@ -1413,7 +1413,7 @@
       cost: 2000,
       element: 1,
       unlockSubClear: { stageId: 'abandoned_lab', subStage: 1 },
-      desc: '이 위치와 무작위 구간들 세로 35칸 파괴 → ✨ 빛 속성 피해 → 파괴한 곳 중 🚀 폭죽 2개 생성.',
+      desc: '이 위치와 무작위 구간들 세로 35칸 파괴 → ✨ 빛 속성 피해 → 파괴한 곳 중 인접한 2칸에 🚀 폭죽 2개 생성.',
     },
   };
 
@@ -2676,7 +2676,7 @@
       }
     }
 
-    spawnBoostersAtDestroyedCells(coords, specs = []) {
+    spawnBoostersAtDestroyedCells(coords, specs = [], opts = null) {
       const list = Array.isArray(coords) ? coords : [];
       const specList = Array.isArray(specs) ? specs : [];
       if (specList.length === 0) return 0;
@@ -2716,18 +2716,48 @@
       }
       shuffle(inDestroyed);
 
-      const picked = [...inDestroyed.slice(0, specList.length)];
-      if (picked.length < specList.length) {
-        const fallback = [];
+      let picked = [];
+      if (opts?.adjacentPair && specList.length === 2) {
+        // v0.30.37 부스터 2개 인접 생성: 다음 턴 즉시 합체 콤보 가능하도록 4방향 인접한 2칸 우선 선택
+        const pairsBoth = [];
+        const pairsOne = [];
+        const pairsAny = [];
         for (let rr = 0; rr < GRID_SIZE; rr++) {
           for (let cc = 0; cc < GRID_SIZE; cc++) {
-            const key = `${rr},${cc}`;
-            if (seen.has(key)) continue;
-            if (isEligible(this.grid[rr]?.[cc])) fallback.push({ rr, cc });
+            if (!isEligible(this.grid[rr]?.[cc])) continue;
+            for (const [dr, dc] of [[0, 1], [1, 0]]) {
+              const nr = rr + dr;
+              const nc = cc + dc;
+              if (nr >= GRID_SIZE || nc >= GRID_SIZE || !isEligible(this.grid[nr]?.[nc])) continue;
+              const d1 = seen.has(`${rr},${cc}`);
+              const d2 = seen.has(`${nr},${nc}`);
+              const pair = [{ rr, cc }, { rr: nr, cc: nc }];
+              if (d1 && d2) pairsBoth.push(pair);
+              else if (d1 || d2) pairsOne.push(pair);
+              else pairsAny.push(pair);
+            }
           }
         }
-        shuffle(fallback);
-        picked.push(...fallback.slice(0, specList.length - picked.length));
+        const pairPool = pairsBoth.length > 0 ? pairsBoth : pairsOne.length > 0 ? pairsOne : pairsAny;
+        if (pairPool.length > 0) {
+          picked = pairPool[Math.floor(Math.random() * pairPool.length)];
+        }
+      }
+
+      if (picked.length < specList.length) {
+        picked = [...inDestroyed.slice(0, specList.length)];
+        if (picked.length < specList.length) {
+          const fallback = [];
+          for (let rr = 0; rr < GRID_SIZE; rr++) {
+            for (let cc = 0; cc < GRID_SIZE; cc++) {
+              const key = `${rr},${cc}`;
+              if (seen.has(key)) continue;
+              if (isEligible(this.grid[rr]?.[cc])) fallback.push({ rr, cc });
+            }
+          }
+          shuffle(fallback);
+          picked.push(...fallback.slice(0, specList.length - picked.length));
+        }
       }
 
       let spawned = 0;
@@ -2770,146 +2800,58 @@
       return btype;
     }
 
-    convertDestroyedCellsToColor(coords, count = 4, targetColor = 4) {
+    convertDestroyedCellsToColor(coords, count = 5, targetColor = 4) {
       const list = Array.isArray(coords) ? coords : [];
-      const DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      const shuffle = (arr) => {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      };
       const isConvertible = (cell) =>
         Boolean(cell && cell.kind === 'block' && !cell.booster && (cell.lightPrison || 0) <= 0);
-      const keyOf = (rr, cc) => `${rr},${cc}`;
 
-      const destroyedSet = new Set();
+      // v0.30.37 무작위 분산 5블록 생성: 파괴·리필된 구역의 다른 속성 블록 중 무작위로 5칸 변환
+      const seen = new Set();
       const diffInDestroyed = [];
       const sameInDestroyed = [];
       for (const p of list) {
         const rr = p?.rr;
         const cc = p?.cc;
         if (rr == null || cc == null || rr < 0 || rr >= GRID_SIZE || cc < 0 || cc >= GRID_SIZE) continue;
-        const k = keyOf(rr, cc);
-        if (destroyedSet.has(k)) continue;
-        destroyedSet.add(k);
+        const key = `${rr},${cc}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
         const cell = this.grid[rr]?.[cc];
         if (!isConvertible(cell)) continue;
         if (cell.color !== targetColor) diffInDestroyed.push({ rr, cc });
         else sameInDestroyed.push({ rr, cc });
       }
+      shuffle(diffInDestroyed);
+      shuffle(sameInDestroyed);
 
-      const allDiffMap = new Map();
-      for (let rr = 0; rr < GRID_SIZE; rr++) {
-        for (let cc = 0; cc < GRID_SIZE; cc++) {
-          const cell = this.grid[rr]?.[cc];
-          if (isConvertible(cell) && cell.color !== targetColor) {
-            allDiffMap.set(keyOf(rr, cc), { rr, cc });
-          }
-        }
-      }
-
-      const countSameColorAdj = (rr, cc) => {
-        let cnt = 0;
-        for (const [dr, dc] of DIRS) {
-          const nb = this.grid[rr + dr]?.[cc + dc];
-          if (isConvertible(nb) && nb.color === targetColor) cnt++;
-        }
-        return cnt;
-      };
-
-      // v0.30.35 뭉침 우선(Cluster-first): 파괴된 칸들 중 가장 크게 뭉칠 수 있는 시작점을 고르고 4방향 인접 확장
-      const seedPool = diffInDestroyed.length > 0 ? diffInDestroyed : [...allDiffMap.values()];
-      let bestSeed = null;
-      let bestScore = -1;
-      for (const cand of seedPool) {
-        // 시작점 주변 파괴 칸 내 연결 크기 + 인접한 동일 속성 블록 수로 점수화
-        const vis = new Set([keyOf(cand.rr, cand.cc)]);
-        const q = [cand];
-        let sameTouch = countSameColorAdj(cand.rr, cand.cc);
-        let inDestConn = destroyedSet.has(keyOf(cand.rr, cand.cc)) ? 1 : 0;
-        let qi = 0;
-        while (qi < q.length && vis.size < count) {
-          const cur = q[qi++];
-          for (const [dr, dc] of DIRS) {
-            const nr = cur.rr + dr;
-            const nc = cur.cc + dc;
-            const nk = keyOf(nr, nc);
-            if (vis.has(nk) || !allDiffMap.has(nk)) continue;
-            if (!destroyedSet.has(nk)) continue;
-            vis.add(nk);
-            inDestConn++;
-            sameTouch += countSameColorAdj(nr, nc);
-            q.push({ rr: nr, cc: nc });
-            if (vis.size >= count) break;
-          }
-        }
-        // 파괴 구역 내 인접 덩어리 우선 > 기존 같은 색 인접 보너스 > 미세 랜덤 타이브레이크
-        const score = inDestConn * 100 + sameTouch * 18 + Math.random();
-        if (score > bestScore) {
-          bestScore = score;
-          bestSeed = cand;
-        }
-      }
-
-      const picked = [];
-      const pickedSet = new Set();
-      const addPicked = (pt) => {
-        const k = keyOf(pt.rr, pt.cc);
-        if (pickedSet.has(k)) return false;
-        pickedSet.add(k);
-        picked.push(pt);
-        return true;
-      };
-
-      if (bestSeed) {
-        addPicked(bestSeed);
-        // 4방향 인접 확장: (1) 파괴 구역 내 인접 칸 우선, (2) 보드 내 인접 칸으로 이어붙여 5칸 뭉침 유지
-        while (picked.length < count) {
-          const frontierInDest = [];
-          const frontierBoard = [];
-          const seenFront = new Set();
-          for (const cur of picked) {
-            for (const [dr, dc] of DIRS) {
-              const nr = cur.rr + dr;
-              const nc = cur.cc + dc;
-              const nk = keyOf(nr, nc);
-              if (pickedSet.has(nk) || seenFront.has(nk) || !allDiffMap.has(nk)) continue;
-              seenFront.add(nk);
-              // 이미 선택된 칸들과 많이 맞닿을수록 조밀한 덩어리 형성 + 기존 동일 색 인접 보너스
-              let touchPicked = 0;
-              for (const [dr2, dc2] of DIRS) {
-                if (pickedSet.has(keyOf(nr + dr2, nc + dc2))) touchPicked++;
-              }
-              const entry = {
-                rr: nr,
-                cc: nc,
-                score: touchPicked * 20 + countSameColorAdj(nr, nc) * 8 + Math.random(),
-              };
-              if (destroyedSet.has(nk)) frontierInDest.push(entry);
-              else frontierBoard.push(entry);
-            }
-          }
-          const nextPool = frontierInDest.length > 0 ? frontierInDest : frontierBoard;
-          if (nextPool.length === 0) break;
-          nextPool.sort((a, b) => b.score - a.score);
-          addPicked(nextPool[0]);
-        }
-      }
-
-      // 섬처럼 고립돼 4방향 확장이 끊겼다면 가장 가까운 미변환 칸(파괴 구역 우선)으로 채움
+      const picked = [...diffInDestroyed.slice(0, count)];
       if (picked.length < count) {
-        const ref = picked[0] || { rr: 3.5, cc: 3.5 };
-        const rest = [...allDiffMap.values()]
-          .filter((p) => !pickedSet.has(keyOf(p.rr, p.cc)))
-          .sort((a, b) => {
-            const da = (destroyedSet.has(keyOf(a.rr, a.cc)) ? 0 : 100) + Math.abs(a.rr - ref.rr) + Math.abs(a.cc - ref.cc);
-            const db = (destroyedSet.has(keyOf(b.rr, b.cc)) ? 0 : 100) + Math.abs(b.rr - ref.rr) + Math.abs(b.cc - ref.cc);
-            return da - db;
-          });
-        for (const p of rest) {
+        const extraBoard = [];
+        for (let rr = 0; rr < GRID_SIZE; rr++) {
+          for (let cc = 0; cc < GRID_SIZE; cc++) {
+            const key = `${rr},${cc}`;
+            if (seen.has(key)) continue;
+            const cell = this.grid[rr]?.[cc];
+            if (isConvertible(cell) && cell.color !== targetColor) extraBoard.push({ rr, cc });
+          }
+        }
+        shuffle(extraBoard);
+        for (const p of extraBoard) {
           if (picked.length >= count) break;
-          addPicked(p);
+          picked.push(p);
         }
       }
       if (picked.length < count) {
         for (const p of sameInDestroyed) {
           if (picked.length >= count) break;
-          addPicked(p);
+          picked.push(p);
         }
       }
 
@@ -5897,28 +5839,28 @@
         }
         this.addScore(420);
       } else if (sid === 'block_convert') {
-        // 그레트 - 어둠의 연금술: 무작위 20(+강화)칸 파괴 -> 어둠 속성 피해 -> 파괴한 곳 중 어둠 블록 4개 생성 (뭉침 우선)
+        // 그레트 - 어둠의 연금술: 무작위 20(+강화)칸 파괴 -> 어둠 속성 피해 -> 파괴한 곳 중 어둠 블록 5개 생성
         this.sound.playArcane();
-        this.spawnPopup(c + 0.5, r + 0.5, '🧬 어둠의 연금술!! (🌙×4)', '#ddb8ff', 1.32);
+        this.spawnPopup(c + 0.5, r + 0.5, '🧬 어둠의 연금술!! (🌙×5)', '#ddb8ff', 1.32);
         const destroyedPts = pickRandomCells(destroyCount);
         for (const p of destroyedPts) {
           this.spawnBeam(c, r, p.cc, p.rr, '#ddb8ff');
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 4, 4));
+        this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 5, 4));
         this.addScore(520);
       } else if (sid === 'coconut_chakram') {
-        // 루뱃 - 코코넛 차크람: 대각선 4방향 20(+강화)칸 반사 파괴 -> 풀 속성 피해 -> 2턴간 풀 일반공격(부스터 포함) 2배
+        // 루뱃 - 코코넛 차크람: 대각선 4방향 20(+강화)칸 반사 파괴 -> 풀 속성 피해 -> 3턴간 풀 일반공격(부스터 포함) 2배
         this.sound.playSlash();
         this.sound.playArcane();
         this.triggerHitstop(0.105, 0.44, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '🥥 코코넛 차크람!! (🍃2배·2턴)', '#86efac', 1.36);
+        this.spawnPopup(c + 0.5, r + 0.5, '🥥 코코넛 차크람!! (🍃2배·3턴)', '#86efac', 1.36);
         this.spawnShockwave(c + 0.5, r + 0.5, 4.2, '#26c963');
         const destroyedPts = runDiagonalBounce(destroyCount, '#26c963', '#86efac');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.addAtkBuffPercent(1.0, 2, 2, { normalOnly: true }));
+        this.queuePendingSkillEffect(() => this.addAtkBuffPercent(1.0, 3, 2, { normalOnly: true }));
         this.addScore(560);
       } else if (sid === 'healing_light') {
         // 세빌트 - 수호의 빛: 무작위 20(+강화)칸 파괴 -> 빛 속성 피해 -> 공격한 상대 턴 동결
@@ -5932,29 +5874,29 @@
         }
         this.addScore(580);
       } else if (sid === 'treasure_hunting') {
-        // 지롬 - 트레져헌팅: 무작위 20(+강화)칸 파괴 -> 불 속성 피해 -> 파괴한 곳 중 폭탄, 폭죽 무작위 2개 생성
+        // 지롬 - 트레져헌팅: 무작위 20(+강화)칸 파괴 -> 불 속성 피해 -> 파괴한 곳 중 인접한 2칸에 폭탄, 폭죽 무작위 2개 생성
         this.sound.playArcane();
         this.sound.playFireball();
         this.triggerHitstop(0.105, 0.44, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '💎 트레져헌팅!! (💣/🚀×2)', '#ff9aa2', 1.36);
+        this.spawnPopup(c + 0.5, r + 0.5, '💎 트레져헌팅!! (인접 💣/🚀×2)', '#ff9aa2', 1.36);
         this.spawnShockwave(c + 0.5, r + 0.5, 4.4, '#ff4757');
         const destroyedPts = pickRandomCells(destroyCount);
         for (const p of destroyedPts) {
           this.spawnBeam(c, r, p.cc, p.rr, '#ff9aa2');
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb_or_rocket', 'bomb_or_rocket']));
+        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb_or_rocket', 'bomb_or_rocket'], { adjacentPair: true }));
         this.addScore(620);
       } else if (sid === 'shining_road') {
-        // 베롯 - 샤이닝 로드: 세로 20(+강화)칸 파괴 -> 빛 속성 피해 -> 파괴한 곳 중 폭탄 2개 생성
+        // 베롯 - 샤이닝 로드: 세로 20(+강화)칸 파괴 -> 빛 속성 피해 -> 파괴한 곳 중 인접한 2칸에 폭탄 2개 생성
         this.sound.playSlash();
         this.triggerHitstop(0.105, 0.42, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '🌟 샤이닝 로드!! (💣×2)', '#fef08a', 1.38);
+        this.spawnPopup(c + 0.5, r + 0.5, '🌟 샤이닝 로드!! (인접 💣×2)', '#fef08a', 1.38);
         const destroyedPts = runVerticalCols(destroyCount, '#ffc312', '#fef08a');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb', 'bomb']));
+        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb', 'bomb'], { adjacentPair: true }));
         this.addScore(620);
       } else if (sid === 'heavy_dynamite') {
         // 마기오 - 헤비 픽스액스: 대각선 4방향 20(+강화)칸 반사 파괴 -> 풀 속성 피해 -> 파괴한 곳 중 폭탄 1개 생성
@@ -5970,43 +5912,43 @@
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb']));
         this.addScore(580);
       } else if (sid === 'marine_screw') {
-        // 마론 - 마린 스크류: 세로 25(+강화)칸 파괴 -> 물 속성 피해 -> 파괴한 곳 중 물 블록 4개 생성 (뭉침 우선)
+        // 마론 - 마린 스크류: 세로 25(+강화)칸 파괴 -> 물 속성 피해 -> 파괴한 곳 중 물 블록 5개 생성
         this.sound.playSplash();
         this.sound.playSlash();
         this.triggerHitstop(0.105, 0.44, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '⚓️ 마린 스크류!! (💧×4)', '#96d4ff', 1.38);
+        this.spawnPopup(c + 0.5, r + 0.5, '⚓️ 마린 스크류!! (💧×5)', '#96d4ff', 1.38);
         this.spawnShockwave(c + 0.5, r + 0.5, 4.4, '#0ea5e9');
         const destroyedPts = runVerticalCols(destroyCount, '#0ea5e9', '#7dd3fc');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 4, 3));
+        this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 5, 3));
         this.addScore(680);
       } else if (sid === 'pirate_sword') {
-        // 피오립 - 파이럿 소드: 가로 25(+강화)칸 파괴 -> 어둠 속성 피해 -> 2턴간 어둠 일반공격(부스터 포함) 2배
+        // 피오립 - 파이럿 소드: 가로 25(+강화)칸 파괴 -> 어둠 속성 피해 -> 3턴간 어둠 일반공격(부스터 포함) 2배
         this.sound.playSlash();
         this.sound.playArcane();
         this.triggerHitstop(0.105, 0.44, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '🗡 파이럿 소드!! (🌙2배·2턴)', '#ddb8ff', 1.38);
+        this.spawnPopup(c + 0.5, r + 0.5, '🗡 파이럿 소드!! (🌙2배·3턴)', '#ddb8ff', 1.38);
         const destroyedPts = runHorizontalRows(destroyCount, '#a855f7', '#ddb8ff');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.addAtkBuffPercent(1.0, 2, 4, { normalOnly: true }));
+        this.queuePendingSkillEffect(() => this.addAtkBuffPercent(1.0, 3, 4, { normalOnly: true }));
         this.addScore(680);
       } else if (sid === 'engineering') {
-        // 에이엘 - 엔지니어링: 무작위 25(+강화)칸 파괴 -> 풀 속성 피해 -> 파괴한 곳 중 풀 블록 4개 생성 (뭉침 우선)
+        // 에이엘 - 엔지니어링: 무작위 25(+강화)칸 파괴 -> 풀 속성 피해 -> 파괴한 곳 중 풀 블록 5개 생성
         this.sound.playArcane();
         this.sound.playSlash();
         this.triggerHitstop(0.105, 0.45, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '🔧 엔지니어링!! (🍃×4)', '#93f5b4', 1.38);
+        this.spawnPopup(c + 0.5, r + 0.5, '🔧 엔지니어링!! (🍃×5)', '#93f5b4', 1.38);
         this.spawnShockwave(c + 0.5, r + 0.5, 4.8, '#26c963');
         const destroyedPts = pickRandomCells(destroyCount);
         for (const p of destroyedPts) {
           this.spawnBeam(c, r, p.cc, p.rr, '#93f5b4');
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 4, 2));
+        this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 5, 2));
         this.addScore(680);
       } else if (sid === 'hammer_smash') {
         // 니엘 - 해머 내려찍기: 주변 25(+강화)칸 파괴 -> 불 속성 피해 -> 파괴한 곳 중 폭탄 1개 생성
@@ -6034,29 +5976,29 @@
         }
         this.addScore(750);
       } else if (sid === 'blue_qi_fist') {
-        // 치룬 - 청기혈권: 무작위 세 곳에 폭발점을 두어 총 30(+강화)칸 파괴 -> 물 속성 피해 -> 2턴간 물 일반공격(부스터 포함) 2배
+        // 치룬 - 청기혈권: 무작위 세 곳에 폭발점을 두어 총 30(+강화)칸 파괴 -> 물 속성 피해 -> 3턴간 물 일반공격(부스터 포함) 2배
         this.sound.playSplash();
         this.sound.playSlash();
         this.triggerHitstop(0.115, 0.5, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '🤜 청기혈권!! (💧2배·2턴)', '#7dd3fc', 1.42);
+        this.spawnPopup(c + 0.5, r + 0.5, '🤜 청기혈권!! (💧2배·3턴)', '#7dd3fc', 1.42);
         const destroyedPts = runMultiExplosions(3, destroyCount, '#0ea5e9', '#7dd3fc');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.addAtkBuffPercent(1.0, 2, 3, { normalOnly: true }));
+        this.queuePendingSkillEffect(() => this.addAtkBuffPercent(1.0, 3, 3, { normalOnly: true }));
         this.addScore(780);
       } else if (sid === 'sling_spear') {
-        // 린오 - 슬링 스피어: 세로 30(+강화)칸 파괴 -> 불 속성 피해 -> 2턴간 불 일반공격(부스터 포함) 2배
+        // 린오 - 슬링 스피어: 세로 30(+강화)칸 파괴 -> 불 속성 피해 -> 3턴간 불 일반공격(부스터 포함) 2배
         this.sound.playFireball();
         this.sound.playSlash();
         this.triggerHitstop(0.115, 0.5, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '📍 슬링 스피어!! (🔥2배·2턴)', '#fdba74', 1.42);
+        this.spawnPopup(c + 0.5, r + 0.5, '📍 슬링 스피어!! (🔥2배·3턴)', '#fdba74', 1.42);
         this.spawnShockwave(c + 0.5, r + 0.5, 5.0, '#f97316');
         const destroyedPts = runVerticalCols(destroyCount, '#f97316', '#fed7aa');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.addAtkBuffPercent(1.0, 2, 0, { normalOnly: true }));
+        this.queuePendingSkillEffect(() => this.addAtkBuffPercent(1.0, 3, 0, { normalOnly: true }));
         this.addScore(780);
       } else if (sid === 'soul_ascension') {
         // 세이루스 - 혼의 성불: 무작위 30(+강화)칸 파괴 -> 어둠 속성 피해 -> 공격한 상대 턴 동결
@@ -6085,44 +6027,44 @@
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['rocket']));
         this.addScore(780);
       } else if (sid === 'axe_bite') {
-        // 바크 - 액스바이트: 가로 30(+강화)칸 파괴 -> 빛 속성 피해 -> 파괴한 곳 중 빛 블록 4개 생성 (뭉침 우선)
+        // 바크 - 액스바이트: 가로 30(+강화)칸 파괴 -> 빛 속성 피해 -> 파괴한 곳 중 빛 블록 5개 생성
         this.sound.playSlash();
         this.sound.playFireball();
         this.triggerHitstop(0.115, 0.52, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '🪓 액스바이트!! (✨×4)', '#fef08a', 1.44);
+        this.spawnPopup(c + 0.5, r + 0.5, '🪓 액스바이트!! (✨×5)', '#fef08a', 1.44);
         this.spawnShockwave(c + 0.5, r + 0.5, 5.2, '#ffc312');
         const destroyedPts = runHorizontalRows(destroyCount, '#ffc312', '#fef08a');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 4, 1));
+        this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 5, 1));
         this.addScore(780);
       } else if (sid === 'magma_jewel') {
-        // 카르츠 - 마그마 쥬얼: 무작위 20(+강화)칸 파괴 -> 불 속성 피해 -> 파괴한 곳 중 불 블록 4개 생성 (뭉침 우선)
+        // 카르츠 - 마그마 쥬얼: 무작위 20(+강화)칸 파괴 -> 불 속성 피해 -> 파괴한 곳 중 불 블록 5개 생성
         this.sound.playFireball();
         this.sound.playArcane();
         this.triggerHitstop(0.105, 0.44, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '💍 마그마 쥬얼!! (🔥×4)', '#fca5a5', 1.36);
+        this.spawnPopup(c + 0.5, r + 0.5, '💍 마그마 쥬얼!! (🔥×5)', '#fca5a5', 1.36);
         this.spawnShockwave(c + 0.5, r + 0.5, 4.4, '#ef4444');
         const destroyedPts = pickRandomCells(destroyCount);
         for (const p of destroyedPts) {
           this.spawnBeam(c, r, p.cc, p.rr, '#fca5a5');
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 4, 0));
+        this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 5, 0));
         this.addScore(580);
       } else if (sid === 'spark_shot') {
-        // 로덴 - 스파크 샷: 이 위치와 무작위 구간들 세로 35(+강화)칸 파괴 -> 빛 속성 피해 -> 파괴한 곳 중 폭죽 2개 생성
+        // 로덴 - 스파크 샷: 이 위치와 무작위 구간들 세로 35(+강화)칸 파괴 -> 빛 속성 피해 -> 파괴한 곳 중 인접한 2칸에 폭죽 2개 생성
         this.sound.playArcane();
         this.sound.playSlash();
         this.triggerHitstop(0.12, 0.54, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '💉 스파크 샷!! (🚀×2)', '#fef08a', 1.44);
+        this.spawnPopup(c + 0.5, r + 0.5, '💉 스파크 샷!! (인접 🚀×2)', '#fef08a', 1.44);
         this.spawnShockwave(c + 0.5, r + 0.5, 5.4, '#facc15');
         const destroyedPts = runVerticalCols(destroyCount, '#facc15', '#fef08a');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['rocket', 'rocket']));
+        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['rocket', 'rocket'], { adjacentPair: true }));
         this.addScore(860);
       }
     }
@@ -16299,7 +16241,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.36 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.37 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
