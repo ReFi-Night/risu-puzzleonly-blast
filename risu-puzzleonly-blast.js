@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.30.31
+//@version 0.30.32
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.30.31
+//@display-name 퍼즐온리 블라스트 0.30.32
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.31)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.32)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~18턴 마지노선)
@@ -1817,13 +1817,13 @@
       catad_catacombs:     { norm: 310, boss: 870,  bossType: 'A', normTurns: 5, bossTurns: 6 },
       blackpepper_pyramid: { norm: 380, boss: 750,  bossType: 'B', normTurns: 5, bossTurns: 6 },
       shineberry_garden:   { norm: 290, boss: 800,  bossType: 'A', normTurns: 5, bossTurns: 6 },
-      cinnamon_mine:       { norm: 390, boss: 480,  bossType: 'B', normTurns: 5, bossTurns: 5 },
+      cinnamon_mine:       { norm: 390, boss: 480,  bossType: 'C', normTurns: 5, bossTurns: 5 },
       soda_strait:         { norm: 350, boss: 900,  bossType: 'A', normTurns: 6, bossTurns: 6 },
-      honeydduk_forest:    { norm: 360, boss: 840,  bossType: 'B', normTurns: 6, bossTurns: 5 },
+      honeydduk_forest:    { norm: 360, boss: 840,  bossType: 'C', normTurns: 6, bossTurns: 5 },
       yogurt_mountain:     { norm: 370, boss: 950,  bossType: 'A', normTurns: 6, bossTurns: 6 },
-      steam_forest:        { norm: 380, boss: 900,  bossType: 'B', normTurns: 6, bossTurns: 5 },
+      steam_forest:        { norm: 380, boss: 900,  bossType: 'C', normTurns: 6, bossTurns: 5 },
       ghost_forest:        { norm: 390, boss: 820,  bossType: 'B', normTurns: 6, bossTurns: 6 },
-      bourbon_canyon:      { norm: 400, boss: 1600, bossType: 'B', normTurns: 6, bossTurns: 5 },
+      bourbon_canyon:      { norm: 400, boss: 1600, bossType: 'C', normTurns: 6, bossTurns: 5 },
       abandoned_lab:       { norm: 410, boss: 650,  bossType: 'B', normTurns: 6, bossTurns: 5 },
     },
   };
@@ -1833,19 +1833,29 @@
     for (const st of STAGES) {
       const bKey = st.bossKey || st.bossWave?.find((e) => e.boss)?.key;
       const spec = STAGE_DIFF_CFG.landHpTable[st.id];
-      if (bKey) map[bKey] = spec?.bossType === 'B' ? 'B' : 'A';
+      const t = spec?.bossType;
+      if (bKey) map[bKey] = (t === 'B' || t === 'C') ? t : 'A';
     }
     return map;
   })();
 
   function getBossType(monster) {
     if (!monster || !monster.isBoss) return null;
-    if (monster.bossType === 'A' || monster.bossType === 'B') return monster.bossType;
+    if (monster.bossType === 'A' || monster.bossType === 'B' || monster.bossType === 'C') return monster.bossType;
     return BOSS_TYPE_BY_KEY[monster.key] || 'A';
   }
 
   function isTypeBBoss(monster) {
     return getBossType(monster) === 'B';
+  }
+
+  function isTypeCBoss(monster) {
+    return getBossType(monster) === 'C';
+  }
+
+  function isShieldBoss(monster) {
+    const t = getBossType(monster);
+    return t === 'B' || t === 'C';
   }
 
   function createStageMonsterInstance(base, stage, waveInStage, isBoss, countInWave, slotIndex, subStage = 1) {
@@ -1875,7 +1885,7 @@
     const normalCoins = 50; // 일반 50 / 보스 100 고정 (+ 스테이지 첫 클리어 보너스)
     const rewardCoins = isBoss ? 100 : normalCoins;
     const resolvedWeakness = (isBoss && typeof base.bossWeakness === 'number') ? base.bossWeakness : base.weakness;
-    const bossType = isBoss ? (hpSpec.bossType === 'B' ? 'B' : 'A') : null;
+    const bossType = isBoss ? ((hpSpec.bossType === 'B' || hpSpec.bossType === 'C') ? hpSpec.bossType : 'A') : null;
 
     return {
       id: nextMonsterId++,
@@ -2396,16 +2406,17 @@
   function getBossTurnHintMark(monster) {
     if (!monster || !monster.isBoss) return null;
     const bossType = getBossType(monster) || 'A';
-    const isTypeB = bossType === 'B';
+    const isShield = bossType === 'B' || bossType === 'C';
     const spBoss = SPECIAL_GIMMICK_BOSSES[monster.key] || null;
     if (spBoss) {
       const icon = SPECIAL_GIMMICK_BOSS_MARK_ICONS[monster.key] || spBoss.icon || '✨';
       return {
         kind: 'gimmick',
         bossType,
-        isTypeB,
+        isTypeB: isShield,
+        isShield,
         icon,
-        badge: isTypeB ? (spBoss.shortBadge || `🛡️${icon}전용`) : `${icon}약점`,
+        badge: isShield ? (spBoss.shortBadge || `🛡️${icon}전용`) : `${icon}약점`,
         tooltip: `${spBoss.badgeLabel} — ${spBoss.summary}`,
         spBoss,
       };
@@ -2414,10 +2425,11 @@
     return {
       kind: 'weakness',
       bossType,
-      isTypeB,
+      isTypeB: isShield,
+      isShield,
       icon: wk.emoji,
-      badge: isTypeB ? `🛡️${wk.emoji}전용` : `${wk.emoji}약점`,
-      tooltip: isTypeB
+      badge: isShield ? `🛡️${wk.emoji}전용` : `${wk.emoji}약점`,
+      tooltip: isShield
         ? `${wk.emoji} ${wk.name} 전용 약점 보스 — ${wk.emoji} ${wk.name} 피해만 1배로 받고, 그 외 공격은 피해를 받지 않습니다(면역)!`
         : `${wk.emoji} ${wk.name} 약점 보스 — 약점 피해는 1배, 그 외 속성 피해는 1/2만 적용됩니다!`,
       weaknessBlock: wk,
@@ -3600,7 +3612,7 @@
           ? ((m.isBoss && typeof baseMon.bossWeakness === 'number') ? baseMon.bossWeakness : baseMon.weakness)
           : ((typeof m.weakness === 'number' && m.weakness >= 0 && m.weakness < BLOCKS.length) ? m.weakness : 0);
         const atkTurns = Math.max(3, Math.floor(Number(m.atkTurns) || (baseMon?.atkTurns || 4)));
-        const bossType = m.isBoss ? (BOSS_TYPE_BY_KEY[m.key] || (m.bossType === 'B' ? 'B' : 'A')) : null;
+        const bossType = m.isBoss ? (BOSS_TYPE_BY_KEY[m.key] || ((m.bossType === 'B' || m.bossType === 'C') ? m.bossType : 'A')) : null;
         return { ...m, bossType, weakness, atkTurns, atkDmg: 1, baseAtkDmg: 1, maxHp, hp, displayHp: hp, healOnKill: 0, tempAtkDebuffs: [] };
       });
       let maxId = nextMonsterId;
@@ -5018,9 +5030,9 @@
         }
 
         let isImmune = false;
-        const isGimmickBossTarget = Boolean(target.isBoss && SPECIAL_GIMMICK_BOSSES[target.key]);
-        const isBossTypeB = isTypeBBoss(target);
-        const nonWeakBossMult = isBossTypeB ? 0 : (1 / 2);
+        const isGimmickBossTarget = Boolean(target.isBoss && (isTypeCBoss(target) || SPECIAL_GIMMICK_BOSSES[target.key]));
+        const isBossShield = isShieldBoss(target);
+        const nonWeakBossMult = isBossShield ? 0 : (1 / 2);
         const isGimmickHit = isGimmickBossTarget && isGimmickAttackHit(target, h);
         const isWeak = isGimmickBossTarget ? isGimmickHit : (target.weakness === h.colorId);
         const heroAtk = this.getHeroAtkForColor(h.colorId);
@@ -5028,8 +5040,9 @@
         const baseSum = heroAtk * (mult - clampedHoney) + heroAtk * HONEY_DMG_MULT * clampedHoney;
         const ghostLampMult = this.hasUnlitGhostLamp() ? (2 / 3) : 1;
         // 보스 피해 규칙:
-        // - 보스타입 A: 약점 1배, 그 외 모든 공격 1/2
-        // - 보스타입 B: 약점 1배(자이언트 베어 꿀 블록은 2배), 그 외 모든 공격 0(면역)
+        // - 보스타입 A (속성 약점): 약점 1배, 그 외 모든 공격 1/2
+        // - 보스타입 B (속성 전용 방패): 약점 1배, 그 외 0(면역) — 단, 비약점 스킬이 부순 보드 약점 블록은 약점 피해로 통과
+        // - 보스타입 C (기믹 전용 방패): 기믹 공격만 1배(자이언트 베어 꿀 블록 2배), 그 외 모든 일반·스킬 공격 0(면역 · 관통 불가)
         // - 일반 몬스터: 약점 2배, 그 외 1배 (꿀 블록은 2배 처리)
         let dmg = 0;
         let isBossResisted = false;
@@ -5041,18 +5054,18 @@
               const honeyDmg = honeyBlocks * heroAtk * HONEY_DMG_MULT;
               const plainDmg = plainBlocks * heroAtk * nonWeakBossMult;
               dmg = +((honeyDmg + plainDmg) * ghostLampMult).toFixed(1);
-              isImmune = isBossTypeB && honeyBlocks === 0;
+              isImmune = isBossShield && honeyBlocks === 0;
               isBossResisted = !isImmune && honeyBlocks === 0;
             } else {
               const attrMult = isGimmickHit ? 1 : nonWeakBossMult;
               dmg = +(baseSum * attrMult * ghostLampMult).toFixed(1);
-              isImmune = isBossTypeB && !isGimmickHit;
+              isImmune = isBossShield && !isGimmickHit;
               isBossResisted = !isImmune && !isGimmickHit;
             }
           } else {
             const attrMult = isWeak ? 1 : nonWeakBossMult;
             dmg = +(baseSum * attrMult * ghostLampMult).toFixed(1);
-            isImmune = isBossTypeB && !isWeak;
+            isImmune = isBossShield && !isWeak;
             isBossResisted = !isImmune && !isWeak;
           }
         } else {
@@ -6298,7 +6311,17 @@
         return;
       }
       const colorId = cell.color;
-      const orbColor = this.skillElementOverride != null ? this.skillElementOverride : colorId;
+      let orbColor = this.skillElementOverride != null ? this.skillElementOverride : colorId;
+      // 2번안: 속성 약점 보스(보스타입 A/B)전에서 비약점 동료 스킬로 보드 위 약점 색 블록을 부술 경우,
+      // 해당 블록은 본래 약점 색 그대로 통과시켜 유효 피해를 입힘 (기믹 전용 보스타입 C는 제외 — 관통 불가)
+      if (this.skillElementOverride != null && orbColor !== colorId) {
+        const aliveAttrBoss = Array.isArray(this.monsters)
+          ? this.monsters.find((m) => m && m.alive && m.isBoss && !isTypeCBoss(m) && !SPECIAL_GIMMICK_BOSSES[m.key])
+          : null;
+        if (aliveAttrBoss && colorId === aliveAttrBoss.weakness) {
+          orbColor = colorId;
+        }
+      }
       this.turnOrbHits.push({
         r,
         c,
@@ -11824,7 +11847,7 @@
                 <div class="mp-tut-row"><strong>🤝 동료 동행 &amp; 동적 4색 보드:</strong> <b>동료 영입 &amp; 강화</b>에서 최대 3명까지 동행할 수 있으며, 보드가 <b>보스 약점 최우선 → 동행 동료 속성 → 일반 적 약점 → 기타</b> 순의 <b>4색</b>으로 자동 구성됩니다!</div>
                 <div class="mp-tut-row"><strong>🧩 연타 퍼즐 &amp; 특수 아이템:</strong> 같은 색 블록 <b>2개 이상</b>을 연타해 터트리세요! <b>5개(폭죽) · 7개(폭탄) · 9개(무지개)</b> 이상 묶으면 아이템이 생성되며 웨이브가 넘어가도 유지됩니다!</div>
                 <div class="mp-tut-row"><strong>👑 보스 약점 &amp; 🛡️전용 마크:</strong> 보스의 <b>공격 턴 옆 마크</b>가 약점 힌트입니다! 일반 보스(<b>약점 마크</b>)는 약점 1배 · 그 외 1/2 피해를 입고, <b>방패(🛡️전용) 마크 보스</b>는 표시된 약점·기믹(🐹·🍯·🎋·🪨) 외의 공격에는 <b>피해를 받지 않습니다(면역)</b>! 초반 4개 랜드는 <b>3스테이지(3S 보스)</b>, 이후 랜드는 <b>5스테이지(5S 보스)</b>로 구성돼요!</div>
-                <div class="mp-tut-row"><strong>⚡ 동료 스킬 블록 &amp; 코인 강화:</strong> 게이지가 가득 차면 보드 위에 <b>동료 스킬 블록</b>이 등장하며, 터치 시 <b>1턴을 사용해 고유 스킬을 외치며 발동</b>됩니다. 1~4랜드 1스테이지 클리어 시 초반 동료가 자동 영입되며, 이후 코인으로 새 동료 영입·강화를 할 수 있어요!</div>
+                <div class="mp-tut-row"><strong>⚡ 동료 스킬 블록 &amp; 코인 강화:</strong> 게이지가 가득 차면 보드 위에 <b>동료 스킬 블록</b>이 등장하며, 터치 시 <b>1턴을 사용해 고유 스킬을 외치며 발동</b>됩니다. 속성 약점 보스전에서는 <b>비약점 동료 스킬로 부순 보드 위 약점 블록</b>도 약점 피해로 들어가요!</div>
               </div>
               <div class="mp-modal-actions" style="margin-top:10px;">
                 <button class="mp-btn mp-btn-gold" id="mp-basic-tut-close">확인 · 바로 플레이!</button>
@@ -13151,7 +13174,7 @@
       const { kind, monster, spBoss } = bossCoachState;
       const mark = getBossTurnHintMark(monster);
       const isGimmick = kind === 'gimmick' || (mark && mark.kind === 'gimmick');
-      const isTypeB = Boolean(mark?.isTypeB || isTypeBBoss(monster));
+      const isTypeB = Boolean(mark?.isShield || mark?.isTypeB || isShieldBoss(monster));
       const wk = BLOCKS[monster.weakness] || BLOCKS[0];
       if (skipBtn) skipBtn.style.display = 'none';
       if (guideBtn) guideBtn.style.display = 'none';
@@ -16069,7 +16092,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.31 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.32 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
