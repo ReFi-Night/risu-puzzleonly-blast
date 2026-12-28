@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.30.34
+//@version 0.30.35
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.30.34
+//@display-name 퍼즐온리 블라스트 0.30.35
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.34)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.30.35)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 3회 피격 하트 체력(1회 공격 시 -1 · 총 15~18턴 마지노선)
@@ -1141,7 +1141,7 @@
       cost: 1500,
       element: 4,
       unlockSubClear: { stageId: 'fruit_island', subStage: 1 },
-      desc: '무작위 20칸 파괴 → 🌙 어둠 속성 피해 → 파괴한 곳 중 💣 폭탄 1개 생성.',
+      desc: '무작위 20칸 파괴 → 🌙 어둠 속성 피해 → 파괴한 곳 중 🌙 어둠 블록 5개 생성 (뭉침 우선).',
     },
     healing_light: {
       id: 'healing_light',
@@ -1157,7 +1157,7 @@
       cost: 2000,
       element: 1,
       unlockSubClear: { stageId: 'catad_catacombs', subStage: 1 },
-      desc: '무작위 20칸 파괴 → ✨ 빛 속성 피해 → 파괴한 곳 중 💣 폭탄 1개, 🚀 폭죽 1개 생성.',
+      desc: '무작위 20칸 파괴 → ✨ 빛 속성 피해 → ❄️ 공격한 상대 턴 동결 (다음 턴 카운트 유지).',
     },
     treasure_hunting: {
       id: 'treasure_hunting',
@@ -1221,7 +1221,7 @@
       cost: 1500,
       element: 3,
       unlockSubClear: { stageId: 'soda_strait', subStage: 1 },
-      desc: '이 위치와 무작위 구간들 세로 25칸 파괴 → 💧 물 속성 피해 → 파괴한 곳 중 🚀 폭죽 1개 생성.',
+      desc: '이 위치와 무작위 구간들 세로 25칸 파괴 → 💧 물 속성 피해 → 파괴한 곳 중 💧 물 블록 5개 생성 (뭉침 우선).',
     },
     pirate_sword: {
       id: 'pirate_sword',
@@ -1237,7 +1237,7 @@
       cost: 1500,
       element: 4,
       unlockSubClear: { stageId: 'soda_strait', subStage: 1 },
-      desc: '이 위치와 무작위 구간들 가로 25칸 파괴 → 🌙 어둠 속성 피해 → 파괴한 곳 중 💣 폭탄 1개 생성.',
+      desc: '이 위치와 무작위 구간들 가로 25칸 파괴 → 🌙 어둠 속성 피해 → 두 턴간 🌙 어둠 일반 공격(부스터 포함) 데미지 2배.',
     },
     engineering: {
       id: 'engineering',
@@ -1253,7 +1253,7 @@
       cost: 1500,
       element: 2,
       unlockSubClear: { stageId: 'honeydduk_forest', subStage: 1 },
-      desc: '무작위 25칸 파괴 → 🍃 풀 속성 피해 → 파괴한 곳 중 🚀 폭죽 1개 생성.',
+      desc: '무작위 25칸 파괴 → 🍃 풀 속성 피해 → 파괴한 곳 중 🍃 풀 블록 5개 생성 (뭉침 우선).',
     },
     hammer_smash: {
       id: 'hammer_smash',
@@ -1285,7 +1285,7 @@
       cost: 2000,
       element: 3,
       unlockSubClear: { stageId: 'yogurt_mountain', subStage: 1 },
-      desc: '대각선 네 방향으로 튕겨가며 25칸 파괴 → 💧 물 속성 피해 → 파괴한 곳 중 💣 폭탄·🚀 폭죽 무작위 2개 생성.',
+      desc: '대각선 네 방향으로 튕겨가며 25칸 파괴 → 💧 물 속성 피해 → ❄️ 공격한 상대 턴 동결 (다음 턴 카운트 유지).',
     },
     blue_qi_fist: {
       id: 'blue_qi_fist',
@@ -1301,7 +1301,7 @@
       cost: 1500,
       element: 3,
       unlockSubClear: { stageId: 'steam_forest', subStage: 1 },
-      desc: '무작위 세 곳에 폭발점을 두어 총 30칸 파괴 → 💧 물 속성 피해 → 파괴한 곳 중 💣 폭탄·🚀 폭죽 무작위 1개 생성.',
+      desc: '무작위 세 곳에 폭발점을 두어 총 30칸 파괴 → 💧 물 속성 피해 → 두 턴간 💧 물 일반 공격(부스터 포함) 데미지 2배.',
     },
     sling_spear: {
       id: 'sling_spear',
@@ -1317,7 +1317,7 @@
       cost: 1500,
       element: 0,
       unlockSubClear: { stageId: 'steam_forest', subStage: 1 },
-      desc: '이 위치와 무작위 구간들 세로 30칸 파괴 → 🔥 불 속성 피해 → 파괴한 곳 중 🚀 폭죽 1개 생성.',
+      desc: '이 위치와 무작위 구간들 세로 30칸 파괴 → 🔥 불 속성 피해 → 두 턴간 🔥 불 일반 공격(부스터 포함) 데미지 2배.',
     },
     coconut_chakram: {
       id: 'coconut_chakram',
@@ -1333,7 +1333,7 @@
       cost: 1500,
       element: 2,
       unlockSubClear: { stageId: 'fruit_island', subStage: 1 },
-      desc: '대각선 네 방향으로 튕겨가며 20칸 파괴 → 🍃 풀 속성 피해 → 파괴한 곳 중 🚀 폭죽 1개 생성.',
+      desc: '대각선 네 방향으로 튕겨가며 20칸 파괴 → 🍃 풀 속성 피해 → 두 턴간 🍃 풀 일반 공격(부스터 포함) 데미지 2배.',
     },
     soul_ascension: {
       id: 'soul_ascension',
@@ -1349,7 +1349,7 @@
       cost: 2000,
       element: 4,
       unlockSubClear: { stageId: 'ghost_forest', subStage: 1 },
-      desc: '무작위 30칸 파괴 → 🌙 어둠 속성 피해 → 파괴한 곳 중 💣 폭탄 1개, 🚀 폭죽 1개 생성.',
+      desc: '무작위 30칸 파괴 → 🌙 어둠 속성 피해 → ❄️ 공격한 상대 턴 동결 (다음 턴 카운트 유지).',
     },
     crossbow_shot: {
       id: 'crossbow_shot',
@@ -1381,7 +1381,7 @@
       cost: 1500,
       element: 1,
       unlockSubClear: { stageId: 'bourbon_canyon', subStage: 1 },
-      desc: '이 위치와 무작위 구간들 가로 30칸 파괴 → ✨ 빛 속성 피해 → 파괴한 곳 중 💣 폭탄 1개 생성.',
+      desc: '이 위치와 무작위 구간들 가로 30칸 파괴 → ✨ 빛 속성 피해 → 파괴한 곳 중 ✨ 빛 블록 5개 생성 (뭉침 우선).',
     },
     magma_jewel: {
       id: 'magma_jewel',
@@ -1397,7 +1397,7 @@
       cost: 1500,
       element: 0,
       unlockSubClear: { stageId: 'cinnamon_mine', subStage: 1 },
-      desc: '무작위 20칸 파괴 → 🔥 불 속성 피해 → 파괴한 곳 중 🚀 폭죽 1개 생성.',
+      desc: '무작위 20칸 파괴 → 🔥 불 속성 피해 → 파괴한 곳 중 🔥 불 블록 5개 생성 (뭉침 우선).',
     },
     spark_shot: {
       id: 'spark_shot',
@@ -1416,6 +1416,9 @@
       desc: '이 위치와 무작위 구간들 세로 35칸 파괴 → ✨ 빛 속성 피해 → 파괴한 곳 중 🚀 폭죽 2개 생성.',
     },
   };
+
+  // v0.30.35 공격한 상대 턴 동결 부여 스킬 (다음 턴 카운트 차감 면제)
+  const TURN_FREEZE_SKILLS = new Set(['healing_light', 'bind_whip', 'soul_ascension']);
 
   // v0.29.9 동료 기본 요구 블록 수(25 / 30 / 35)별 +1~+5강 테이블 (1500코인: 100~500 / 2000코인: 110~550)
   const SKILL_UPGRADE_TIERS = {
@@ -2513,6 +2516,8 @@
       this.enemyAttackTurnsLeft = 0;
       this.enemyAttackTurnsMax = 1;
       this._turnQueueJustPromoted = false;
+      this._turnFrozenFlashUntil = 0;
+      this._skillFreezeActive = false;
       this.lockedTargetId = null;
       this.rrCursor = 0;
       this.obstacleSeq = 0;
@@ -2568,11 +2573,14 @@
       return BASE_HERO_ATK;
     }
 
-    getAtkBuffTotal(colorId = null) {
+    getAtkBuffTotal(colorId = null, opts = null) {
       if (!Array.isArray(this.atkBuffs) || this.atkBuffs.length === 0) return 0;
+      const fromSkill = Boolean(opts?.fromSkill);
+      const isGimmick = Boolean(opts?.isGimmick);
       let sum = 0;
       for (const b of this.atkBuffs) {
         if (!b || b.turns <= 0 || b.amount <= 0) continue;
+        if (b.normalOnly && (fromSkill || isGimmick)) continue;
         if (colorId === null || colorId === undefined) {
           sum += b.amount;
         } else if (typeof b.element !== 'number' || b.element === colorId) {
@@ -2582,22 +2590,23 @@
       return +sum.toFixed(1);
     }
 
-    getHeroAtkForColor(colorId) {
-      return +(this.baseHeroAtk + this.getAtkBuffTotal(colorId)).toFixed(1);
+    getHeroAtkForColor(colorId, opts = null) {
+      return +(this.baseHeroAtk + this.getAtkBuffTotal(colorId, opts)).toFixed(1);
     }
 
     getActiveAtkBuffSummary() {
       if (!Array.isArray(this.atkBuffs) || this.atkBuffs.length === 0) return [];
-      const byEl = new Map();
+      const byKey = new Map();
       for (const b of this.atkBuffs) {
         if (!b || b.turns <= 0 || b.amount <= 0) continue;
-        const key = typeof b.element === 'number' ? b.element : -1;
-        const prev = byEl.get(key) || { element: key >= 0 ? key : null, amount: 0, turns: 0 };
+        const elKey = typeof b.element === 'number' ? b.element : -1;
+        const key = `${elKey}|${b.normalOnly ? 'n' : 'a'}`;
+        const prev = byKey.get(key) || { element: elKey >= 0 ? elKey : null, amount: 0, turns: 0, normalOnly: Boolean(b.normalOnly) };
         prev.amount = +(prev.amount + b.amount).toFixed(1);
         prev.turns = Math.max(prev.turns, b.turns);
-        byEl.set(key, prev);
+        byKey.set(key, prev);
       }
-      return [...byEl.values()];
+      return [...byKey.values()];
     }
 
     getMaxAtkBuffTurns() {
@@ -2632,17 +2641,37 @@
       }
     }
 
-    addAtkBuffPercent(ratio = 0.5, turns = 2, element = null) {
+    addAtkBuffPercent(ratio = 0.5, turns = 2, element = null, opts = null) {
       if (ratio <= 0 || turns <= 0) return;
       const bonus = +(this.baseHeroAtk * ratio).toFixed(1);
       const el = typeof element === 'number' ? element : null;
+      const normalOnly = Boolean(opts?.normalOnly);
+      const dur = Math.floor(turns);
       if (!Array.isArray(this.atkBuffs)) this.atkBuffs = [];
-      this.atkBuffs.push({ amount: bonus, turns: Math.floor(turns), element: el, justAdded: Boolean(this._pendingSkillTurnWillAdvance) });
+      const existing = normalOnly && el !== null
+        ? this.atkBuffs.find((b) => b && b.normalOnly && b.element === el && b.turns > 0)
+        : null;
+      if (existing) {
+        existing.amount = Math.max(existing.amount, bonus);
+        existing.turns = Math.max(existing.turns, dur);
+        existing.justAdded = Boolean(this._pendingSkillTurnWillAdvance);
+      } else {
+        this.atkBuffs.push({
+          amount: bonus,
+          turns: dur,
+          element: el,
+          normalOnly,
+          justAdded: Boolean(this._pendingSkillTurnWillAdvance),
+        });
+      }
       if (this.fx) {
         const blk = el !== null ? BLOCKS[el] : null;
-        const label = blk
-          ? `${blk.emoji} ${blk.name} 피해 +${Math.round(ratio * 100)}% (${turns}T)`
-          : `🌟 주는 데미지 +${Math.round(ratio * 100)}% (${turns}T)`;
+        const multNum = +(1 + ratio).toFixed(1);
+        const label = normalOnly && blk
+          ? `${blk.emoji} ${blk.name} 일반공격 ${multNum}배 (${dur}T)`
+          : blk
+            ? `${blk.emoji} ${blk.name} 피해 +${Math.round(ratio * 100)}% (${dur}T)`
+            : `🌟 주는 데미지 +${Math.round(ratio * 100)}% (${dur}T)`;
         this.fx.spawnFloat(this.fx.width * 0.36, 74, label, blk ? blk.light : '#fde047', 1.18);
       }
     }
@@ -2743,69 +2772,169 @@
 
     convertDestroyedCellsToColor(coords, count = 5, targetColor = 4) {
       const list = Array.isArray(coords) ? coords : [];
-      const shuffle = (arr) => {
-        for (let i = arr.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [arr[i], arr[j]] = [arr[j], arr[i]];
-        }
-        return arr;
-      };
+      const DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
       const isConvertible = (cell) =>
         Boolean(cell && cell.kind === 'block' && !cell.booster && (cell.lightPrison || 0) <= 0);
+      const keyOf = (rr, cc) => `${rr},${cc}`;
 
-      const seen = new Set();
+      const destroyedSet = new Set();
       const diffInDestroyed = [];
       const sameInDestroyed = [];
       for (const p of list) {
         const rr = p?.rr;
         const cc = p?.cc;
         if (rr == null || cc == null || rr < 0 || rr >= GRID_SIZE || cc < 0 || cc >= GRID_SIZE) continue;
-        const key = `${rr},${cc}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
+        const k = keyOf(rr, cc);
+        if (destroyedSet.has(k)) continue;
+        destroyedSet.add(k);
         const cell = this.grid[rr]?.[cc];
         if (!isConvertible(cell)) continue;
         if (cell.color !== targetColor) diffInDestroyed.push({ rr, cc });
         else sameInDestroyed.push({ rr, cc });
       }
-      shuffle(diffInDestroyed);
-      shuffle(sameInDestroyed);
 
-      const picked = [...diffInDestroyed.slice(0, count)];
-      if (picked.length < count) {
-        const extraBoard = [];
-        for (let rr = 0; rr < GRID_SIZE; rr++) {
-          for (let cc = 0; cc < GRID_SIZE; cc++) {
-            const key = `${rr},${cc}`;
-            if (seen.has(key)) continue;
-            const cell = this.grid[rr]?.[cc];
-            if (isConvertible(cell) && cell.color !== targetColor) extraBoard.push({ rr, cc });
+      const allDiffMap = new Map();
+      for (let rr = 0; rr < GRID_SIZE; rr++) {
+        for (let cc = 0; cc < GRID_SIZE; cc++) {
+          const cell = this.grid[rr]?.[cc];
+          if (isConvertible(cell) && cell.color !== targetColor) {
+            allDiffMap.set(keyOf(rr, cc), { rr, cc });
           }
         }
-        shuffle(extraBoard);
-        for (const p of extraBoard) {
+      }
+
+      const countSameColorAdj = (rr, cc) => {
+        let cnt = 0;
+        for (const [dr, dc] of DIRS) {
+          const nb = this.grid[rr + dr]?.[cc + dc];
+          if (isConvertible(nb) && nb.color === targetColor) cnt++;
+        }
+        return cnt;
+      };
+
+      // v0.30.35 뭉침 우선(Cluster-first): 파괴된 칸들 중 가장 크게 뭉칠 수 있는 시작점을 고르고 4방향 인접 확장
+      const seedPool = diffInDestroyed.length > 0 ? diffInDestroyed : [...allDiffMap.values()];
+      let bestSeed = null;
+      let bestScore = -1;
+      for (const cand of seedPool) {
+        // 시작점 주변 파괴 칸 내 연결 크기 + 인접한 동일 속성 블록 수로 점수화
+        const vis = new Set([keyOf(cand.rr, cand.cc)]);
+        const q = [cand];
+        let sameTouch = countSameColorAdj(cand.rr, cand.cc);
+        let inDestConn = destroyedSet.has(keyOf(cand.rr, cand.cc)) ? 1 : 0;
+        let qi = 0;
+        while (qi < q.length && vis.size < count) {
+          const cur = q[qi++];
+          for (const [dr, dc] of DIRS) {
+            const nr = cur.rr + dr;
+            const nc = cur.cc + dc;
+            const nk = keyOf(nr, nc);
+            if (vis.has(nk) || !allDiffMap.has(nk)) continue;
+            if (!destroyedSet.has(nk)) continue;
+            vis.add(nk);
+            inDestConn++;
+            sameTouch += countSameColorAdj(nr, nc);
+            q.push({ rr: nr, cc: nc });
+            if (vis.size >= count) break;
+          }
+        }
+        // 파괴 구역 내 인접 덩어리 우선 > 기존 같은 색 인접 보너스 > 미세 랜덤 타이브레이크
+        const score = inDestConn * 100 + sameTouch * 18 + Math.random();
+        if (score > bestScore) {
+          bestScore = score;
+          bestSeed = cand;
+        }
+      }
+
+      const picked = [];
+      const pickedSet = new Set();
+      const addPicked = (pt) => {
+        const k = keyOf(pt.rr, pt.cc);
+        if (pickedSet.has(k)) return false;
+        pickedSet.add(k);
+        picked.push(pt);
+        return true;
+      };
+
+      if (bestSeed) {
+        addPicked(bestSeed);
+        // 4방향 인접 확장: (1) 파괴 구역 내 인접 칸 우선, (2) 보드 내 인접 칸으로 이어붙여 5칸 뭉침 유지
+        while (picked.length < count) {
+          const frontierInDest = [];
+          const frontierBoard = [];
+          const seenFront = new Set();
+          for (const cur of picked) {
+            for (const [dr, dc] of DIRS) {
+              const nr = cur.rr + dr;
+              const nc = cur.cc + dc;
+              const nk = keyOf(nr, nc);
+              if (pickedSet.has(nk) || seenFront.has(nk) || !allDiffMap.has(nk)) continue;
+              seenFront.add(nk);
+              // 이미 선택된 칸들과 많이 맞닿을수록 조밀한 덩어리 형성 + 기존 동일 색 인접 보너스
+              let touchPicked = 0;
+              for (const [dr2, dc2] of DIRS) {
+                if (pickedSet.has(keyOf(nr + dr2, nc + dc2))) touchPicked++;
+              }
+              const entry = {
+                rr: nr,
+                cc: nc,
+                score: touchPicked * 20 + countSameColorAdj(nr, nc) * 8 + Math.random(),
+              };
+              if (destroyedSet.has(nk)) frontierInDest.push(entry);
+              else frontierBoard.push(entry);
+            }
+          }
+          const nextPool = frontierInDest.length > 0 ? frontierInDest : frontierBoard;
+          if (nextPool.length === 0) break;
+          nextPool.sort((a, b) => b.score - a.score);
+          addPicked(nextPool[0]);
+        }
+      }
+
+      // 섬처럼 고립돼 4방향 확장이 끊겼다면 가장 가까운 미변환 칸(파괴 구역 우선)으로 채움
+      if (picked.length < count) {
+        const ref = picked[0] || { rr: 3.5, cc: 3.5 };
+        const rest = [...allDiffMap.values()]
+          .filter((p) => !pickedSet.has(keyOf(p.rr, p.cc)))
+          .sort((a, b) => {
+            const da = (destroyedSet.has(keyOf(a.rr, a.cc)) ? 0 : 100) + Math.abs(a.rr - ref.rr) + Math.abs(a.cc - ref.cc);
+            const db = (destroyedSet.has(keyOf(b.rr, b.cc)) ? 0 : 100) + Math.abs(b.rr - ref.rr) + Math.abs(b.cc - ref.cc);
+            return da - db;
+          });
+        for (const p of rest) {
           if (picked.length >= count) break;
-          picked.push(p);
+          addPicked(p);
         }
       }
       if (picked.length < count) {
         for (const p of sameInDestroyed) {
           if (picked.length >= count) break;
-          picked.push(p);
+          addPicked(p);
         }
       }
 
       const blk = BLOCKS[targetColor] || BLOCKS[4];
       let converted = 0;
+      let sumR = 0;
+      let sumC = 0;
       for (const p of picked) {
         const cell = this.grid[p.rr]?.[p.cc];
         if (!isConvertible(cell)) continue;
         cell.color = targetColor;
-        cell.scale = 1.32;
-        this.spawnBurst(p.cc, p.rr, blk.light, 7);
+        cell.scale = 1.36;
+        this.spawnBurst(p.cc, p.rr, blk.light, 8);
+        sumR += p.rr;
+        sumC += p.cc;
         converted++;
       }
       if (converted > 0) {
+        this.spawnPopup(
+          sumC / converted + 0.5,
+          Math.max(0.85, sumR / converted + 0.2),
+          `${blk.emoji} ${blk.name} 블록 ×${converted}!`,
+          blk.light,
+          1.16
+        );
         this.ensurePlayableBoard(false);
         this.computeClusterHints();
         this.cb.onHudUpdate();
@@ -3442,6 +3571,8 @@
       this.heroShields = 0;
       this.atkBuffs = [];
       this._pendingSkillEffects = [];
+      this._turnFrozenFlashUntil = 0;
+      this._skillFreezeActive = false;
       this.hitstopTimer = 0;
       this.runRecorded = false;
       this.waveNum = 1;
@@ -3579,6 +3710,8 @@
       }
       this.heroShields = this.getShieldTotal();
       this._pendingSkillEffects = [];
+      this._turnFrozenFlashUntil = 0;
+      this._skillFreezeActive = false;
       this.atkBuffs = Array.isArray(run.atkBuffs)
         ? run.atkBuffs
             .filter((b) => b && Number(b.amount) > 0 && Number(b.turns) > 0)
@@ -3586,6 +3719,7 @@
               amount: +(Number(b.amount) * migrateMult).toFixed(1),
               turns: Math.floor(Number(b.turns)),
               element: typeof b.element === 'number' ? b.element : null,
+              normalOnly: Boolean(b.normalOnly),
               justAdded: Boolean(b.justAdded),
             }))
         : [];
@@ -3613,7 +3747,8 @@
           : ((typeof m.weakness === 'number' && m.weakness >= 0 && m.weakness < BLOCKS.length) ? m.weakness : 0);
         const atkTurns = Math.max(3, Math.floor(Number(m.atkTurns) || (baseMon?.atkTurns || 4)));
         const bossType = m.isBoss ? (BOSS_TYPE_BY_KEY[m.key] || ((m.bossType === 'B' || m.bossType === 'C') ? m.bossType : 'A')) : null;
-        return { ...m, bossType, weakness, atkTurns, atkDmg: 1, baseAtkDmg: 1, maxHp, hp, displayHp: hp, healOnKill: 0, tempAtkDebuffs: [] };
+        const turnFreezeTurns = Math.max(0, Math.floor(Number(m.turnFreezeTurns) || 0));
+        return { ...m, bossType, weakness, atkTurns, turnFreezeTurns, atkDmg: 1, baseAtkDmg: 1, maxHp, hp, displayHp: hp, healOnKill: 0, tempAtkDebuffs: [] };
       });
       let maxId = nextMonsterId;
       for (const m of this.monsters) if (m.id >= maxId) maxId = m.id + 1;
@@ -4975,7 +5110,7 @@
       if (normalHits.length > 24) {
         const byColor = new Map();
         for (const h of normalHits) {
-          const grpKey = `${h.colorId}|${h.fromSkill ? 's' : 'b'}`;
+          const grpKey = `${h.colorId}|${h.fromSkill ? 's' : 'b'}|${h.freezeSkill ? 'f' : ''}`;
           if (!byColor.has(grpKey)) byColor.set(grpKey, []);
           byColor.get(grpKey).push(h);
         }
@@ -4997,6 +5132,7 @@
               c: sample.c,
               colorId: sample.colorId,
               fromSkill: Boolean(sample.fromSkill),
+              freezeSkill: Boolean(sample.freezeSkill),
               mult: endIdx - startIdx,
               honeyCount: hCnt,
             });
@@ -5052,7 +5188,8 @@
         const nonWeakBossMult = isBossShield ? 0 : (1 / 2);
         const isGimmickHit = isGimmickBossTarget && isGimmickAttackHit(target, h);
         const isWeak = isGimmickBossTarget ? isGimmickHit : (target.weakness === h.colorId);
-        const heroAtk = this.getHeroAtkForColor(h.colorId);
+        const isGimmickProjectile = Boolean(h.fromDynamite || h.fromMole || h.fromBamboo || h.fromRockfall);
+        const heroAtk = this.getHeroAtkForColor(h.colorId, { fromSkill: Boolean(h.fromSkill), isGimmick: isGimmickProjectile });
         const clampedHoney = Math.min(mult, honeyCount);
         const baseSum = heroAtk * (mult - clampedHoney) + heroAtk * HONEY_DMG_MULT * clampedHoney;
         const ghostLampMult = this.hasUnlitGhostLamp() ? (2 / 3) : 1;
@@ -5091,7 +5228,7 @@
           dmg = +(baseSum * attrMult * ghostLampMult).toFixed(1);
         }
         simHp.set(target.id, Math.max(0, +((simHp.get(target.id) || 0) - dmg).toFixed(1)));
-        plan.push({ r: h.r, c: h.c, colorId: h.colorId, target, dmg, isWeak, isImmune, isBossResisted });
+        plan.push({ r: h.r, c: h.c, colorId: h.colorId, target, dmg, isWeak, isImmune, isBossResisted, freezeSkill: Boolean(h.freezeSkill) });
       }
 
       const gen = this._orbGen;
@@ -5100,6 +5237,7 @@
 
       // 논리 HP·처치 보상은 즉시 반영해 다음 연타가 정확한 잔여 체력/약점을 계산할 수 있게 함
       const slainCoinMap = new Map();
+      const frozenTargets = new Set();
       for (let i = 0; i < plan.length; i++) {
         const item = plan[i];
         const m = item.target;
@@ -5113,6 +5251,13 @@
             if (coins > 0) slainCoinMap.set(m.id, coins);
           }
         }
+        if (item.freezeSkill && m.alive && m.hp > 0) {
+          frozenTargets.add(m);
+        }
+      }
+      for (const fm of frozenTargets) {
+        if (!fm.alive || fm.hp <= 0) continue;
+        fm.turnFreezeTurns = Math.min(3, (fm.turnFreezeTurns || 0) + 1);
       }
 
       const lastOrbIdxByMon = new Map();
@@ -5523,12 +5668,15 @@
       }
       // 원소 동료 스킬: 스킬로 파괴된 블록은 '동료 스킬 속성' 구체로 공격
       const prevOverride = this.skillElementOverride;
+      const prevFreeze = this._skillFreezeActive;
       const el = HERO_SKILLS[sid].element;
       this.skillElementOverride = typeof el === 'number' ? el : null;
+      this._skillFreezeActive = TURN_FREEZE_SKILLS.has(sid);
       try {
         this.runSkillPattern(r, c, sid, chainQueue);
       } finally {
         this.skillElementOverride = prevOverride ?? null;
+        this._skillFreezeActive = Boolean(prevFreeze);
       }
     }
 
@@ -5749,40 +5897,39 @@
         }
         this.addScore(420);
       } else if (sid === 'block_convert') {
-        // 그레트 - 어둠의 연금술: 무작위 20(+강화)칸 파괴 -> 어둠 속성 피해 -> 파괴한 곳 중 폭탄 1개 생성
+        // 그레트 - 어둠의 연금술: 무작위 20(+강화)칸 파괴 -> 어둠 속성 피해 -> 파괴한 곳 중 어둠 블록 5개 생성 (뭉침 우선)
         this.sound.playArcane();
-        this.spawnPopup(c + 0.5, r + 0.5, '🧬 어둠의 연금술!! (💣×1)', '#ddb8ff', 1.32);
+        this.spawnPopup(c + 0.5, r + 0.5, '🧬 어둠의 연금술!! (🌙×5)', '#ddb8ff', 1.32);
         const destroyedPts = pickRandomCells(destroyCount);
         for (const p of destroyedPts) {
           this.spawnBeam(c, r, p.cc, p.rr, '#ddb8ff');
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb']));
+        this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 5, 4));
         this.addScore(520);
       } else if (sid === 'coconut_chakram') {
-        // 루뱃 - 코코넛 차크람: 대각선 4방향 20(+강화)칸 반사 파괴 -> 풀 속성 피해 -> 파괴한 곳 중 폭죽 1개 생성
+        // 루뱃 - 코코넛 차크람: 대각선 4방향 20(+강화)칸 반사 파괴 -> 풀 속성 피해 -> 2턴간 풀 일반공격(부스터 포함) 2배
         this.sound.playSlash();
         this.sound.playArcane();
         this.triggerHitstop(0.105, 0.44, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '🥥 코코넛 차크람!! (🚀×1)', '#86efac', 1.36);
+        this.spawnPopup(c + 0.5, r + 0.5, '🥥 코코넛 차크람!! (🍃2배·2턴)', '#86efac', 1.36);
         this.spawnShockwave(c + 0.5, r + 0.5, 4.2, '#26c963');
         const destroyedPts = runDiagonalBounce(destroyCount, '#26c963', '#86efac');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['rocket']));
+        this.queuePendingSkillEffect(() => this.addAtkBuffPercent(1.0, 2, 2, { normalOnly: true }));
         this.addScore(560);
       } else if (sid === 'healing_light') {
-        // 세빌트 - 수호의 빛: 무작위 20(+강화)칸 파괴 -> 빛 속성 피해 -> 파괴한 곳 중 폭탄 1개, 폭죽 1개 생성
+        // 세빌트 - 수호의 빛: 무작위 20(+강화)칸 파괴 -> 빛 속성 피해 -> 공격한 상대 턴 동결
         this.sound.playArcane();
-        this.spawnPopup(c + 0.5, r + 0.5, '⚜️ 수호의 빛!! (💣+🚀)', '#fef08a', 1.34);
+        this.spawnPopup(c + 0.5, r + 0.5, '⚜️ 수호의 빛!! (❄️턴 동결)', '#fef08a', 1.34);
         this.spawnShockwave(c + 0.5, r + 0.5, 3.4, '#fde047');
         const destroyedPts = pickRandomCells(destroyCount);
         for (const p of destroyedPts) {
           this.spawnBeam(c, r, p.cc, p.rr, '#fde047');
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb', 'rocket']));
         this.addScore(580);
       } else if (sid === 'treasure_hunting') {
         // 지롬 - 트레져헌팅: 무작위 20(+강화)칸 파괴 -> 불 속성 피해 -> 파괴한 곳 중 폭탄, 폭죽 무작위 2개 생성
@@ -5823,43 +5970,43 @@
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb']));
         this.addScore(580);
       } else if (sid === 'marine_screw') {
-        // 마론 - 마린 스크류: 세로 25(+강화)칸 파괴 -> 물 속성 피해 -> 파괴한 곳 중 폭죽 1개 생성
+        // 마론 - 마린 스크류: 세로 25(+강화)칸 파괴 -> 물 속성 피해 -> 파괴한 곳 중 물 블록 5개 생성 (뭉침 우선)
         this.sound.playSplash();
         this.sound.playSlash();
         this.triggerHitstop(0.105, 0.44, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '⚓️ 마린 스크류!! (🚀×1)', '#96d4ff', 1.38);
+        this.spawnPopup(c + 0.5, r + 0.5, '⚓️ 마린 스크류!! (💧×5)', '#96d4ff', 1.38);
         this.spawnShockwave(c + 0.5, r + 0.5, 4.4, '#0ea5e9');
         const destroyedPts = runVerticalCols(destroyCount, '#0ea5e9', '#7dd3fc');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['rocket']));
+        this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 5, 3));
         this.addScore(680);
       } else if (sid === 'pirate_sword') {
-        // 피오립 - 파이럿 소드: 가로 25(+강화)칸 파괴 -> 어둠 속성 피해 -> 파괴한 곳 중 폭탄 1개 생성
+        // 피오립 - 파이럿 소드: 가로 25(+강화)칸 파괴 -> 어둠 속성 피해 -> 2턴간 어둠 일반공격(부스터 포함) 2배
         this.sound.playSlash();
         this.sound.playArcane();
         this.triggerHitstop(0.105, 0.44, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '🗡 파이럿 소드!! (💣×1)', '#ddb8ff', 1.38);
+        this.spawnPopup(c + 0.5, r + 0.5, '🗡 파이럿 소드!! (🌙2배·2턴)', '#ddb8ff', 1.38);
         const destroyedPts = runHorizontalRows(destroyCount, '#a855f7', '#ddb8ff');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb']));
+        this.queuePendingSkillEffect(() => this.addAtkBuffPercent(1.0, 2, 4, { normalOnly: true }));
         this.addScore(680);
       } else if (sid === 'engineering') {
-        // 에이엘 - 엔지니어링: 무작위 25(+강화)칸 파괴 -> 풀 속성 피해 -> 파괴한 곳 중 폭죽 1개 생성
+        // 에이엘 - 엔지니어링: 무작위 25(+강화)칸 파괴 -> 풀 속성 피해 -> 파괴한 곳 중 풀 블록 5개 생성 (뭉침 우선)
         this.sound.playArcane();
         this.sound.playSlash();
         this.triggerHitstop(0.105, 0.45, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '🔧 엔지니어링!! (🚀×1)', '#93f5b4', 1.38);
+        this.spawnPopup(c + 0.5, r + 0.5, '🔧 엔지니어링!! (🍃×5)', '#93f5b4', 1.38);
         this.spawnShockwave(c + 0.5, r + 0.5, 4.8, '#26c963');
         const destroyedPts = pickRandomCells(destroyCount);
         for (const p of destroyedPts) {
           this.spawnBeam(c, r, p.cc, p.rr, '#93f5b4');
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['rocket']));
+        this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 5, 2));
         this.addScore(680);
       } else if (sid === 'hammer_smash') {
         // 니엘 - 해머 내려찍기: 주변 25(+강화)칸 파괴 -> 불 속성 피해 -> 파괴한 곳 중 폭탄 1개 생성
@@ -5875,56 +6022,54 @@
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb']));
         this.addScore(680);
       } else if (sid === 'bind_whip') {
-        // 메루올 - 바인드 휩: 대각선 4방향 25(+강화)칸 반사 파괴 -> 물 속성 피해 -> 파괴한 곳 중 폭탄, 폭죽 무작위 2개 생성
+        // 메루올 - 바인드 휩: 대각선 4방향 25(+강화)칸 반사 파괴 -> 물 속성 피해 -> 공격한 상대 턴 동결
         this.sound.playSplash();
         this.sound.playSlash();
         this.triggerHitstop(0.115, 0.5, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '❄️ 바인드 휩!! (💣/🚀×2)', '#bae6fd', 1.42);
+        this.spawnPopup(c + 0.5, r + 0.5, '❄️ 바인드 휩!! (❄️턴 동결)', '#bae6fd', 1.42);
         this.spawnShockwave(c + 0.5, r + 0.5, 5.0, '#38bdf8');
         const destroyedPts = runDiagonalBounce(destroyCount, '#38bdf8', '#bae6fd');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb_or_rocket', 'bomb_or_rocket']));
         this.addScore(750);
       } else if (sid === 'blue_qi_fist') {
-        // 치룬 - 청기혈권: 무작위 세 곳에 폭발점을 두어 총 30(+강화)칸 파괴 -> 물 속성 피해 -> 파괴한 곳 중 폭탄, 폭죽 무작위 1개 생성
+        // 치룬 - 청기혈권: 무작위 세 곳에 폭발점을 두어 총 30(+강화)칸 파괴 -> 물 속성 피해 -> 2턴간 물 일반공격(부스터 포함) 2배
         this.sound.playSplash();
         this.sound.playSlash();
         this.triggerHitstop(0.115, 0.5, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '🤜 청기혈권!! (💣/🚀×1)', '#7dd3fc', 1.42);
+        this.spawnPopup(c + 0.5, r + 0.5, '🤜 청기혈권!! (💧2배·2턴)', '#7dd3fc', 1.42);
         const destroyedPts = runMultiExplosions(3, destroyCount, '#0ea5e9', '#7dd3fc');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb_or_rocket']));
+        this.queuePendingSkillEffect(() => this.addAtkBuffPercent(1.0, 2, 3, { normalOnly: true }));
         this.addScore(780);
       } else if (sid === 'sling_spear') {
-        // 린오 - 슬링 스피어: 세로 30(+강화)칸 파괴 -> 불 속성 피해 -> 파괴한 곳 중 폭죽 1개 생성
+        // 린오 - 슬링 스피어: 세로 30(+강화)칸 파괴 -> 불 속성 피해 -> 2턴간 불 일반공격(부스터 포함) 2배
         this.sound.playFireball();
         this.sound.playSlash();
         this.triggerHitstop(0.115, 0.5, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '📍 슬링 스피어!! (🚀×1)', '#fdba74', 1.42);
+        this.spawnPopup(c + 0.5, r + 0.5, '📍 슬링 스피어!! (🔥2배·2턴)', '#fdba74', 1.42);
         this.spawnShockwave(c + 0.5, r + 0.5, 5.0, '#f97316');
         const destroyedPts = runVerticalCols(destroyCount, '#f97316', '#fed7aa');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['rocket']));
+        this.queuePendingSkillEffect(() => this.addAtkBuffPercent(1.0, 2, 0, { normalOnly: true }));
         this.addScore(780);
       } else if (sid === 'soul_ascension') {
-        // 세이루스 - 혼의 성불: 무작위 30(+강화)칸 파괴 -> 어둠 속성 피해 -> 파괴한 곳 중 폭탄 1개, 폭죽 1개 생성
+        // 세이루스 - 혼의 성불: 무작위 30(+강화)칸 파괴 -> 어둠 속성 피해 -> 공격한 상대 턴 동결
         this.sound.playArcane();
         this.sound.playSlash();
         this.triggerHitstop(0.085, 0.45, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '☁️ 혼의 성불!! (💣+🚀)', '#c4b5fd', 1.42);
+        this.spawnPopup(c + 0.5, r + 0.5, '☁️ 혼의 성불!! (❄️턴 동결)', '#c4b5fd', 1.42);
         this.spawnShockwave(c + 0.5, r + 0.5, 5.2, '#7c3aed');
         const destroyedPts = pickRandomCells(destroyCount);
         for (const p of destroyedPts) {
           this.spawnBeam(c, r, p.cc, p.rr, '#c4b5fd');
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb', 'rocket']));
         this.addScore(820);
       } else if (sid === 'crossbow_shot') {
         // 비로쉬 - 크로스보우 샷: 세로 30(+강화)칸 파괴 -> 풀 속성 피해 -> 파괴한 곳 중 폭죽 1개 생성
@@ -5940,31 +6085,31 @@
         this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['rocket']));
         this.addScore(780);
       } else if (sid === 'axe_bite') {
-        // 바크 - 액스바이트: 가로 30(+강화)칸 파괴 -> 빛 속성 피해 -> 파괴한 곳 중 폭탄 1개 생성
+        // 바크 - 액스바이트: 가로 30(+강화)칸 파괴 -> 빛 속성 피해 -> 파괴한 곳 중 빛 블록 5개 생성 (뭉침 우선)
         this.sound.playSlash();
         this.sound.playFireball();
         this.triggerHitstop(0.115, 0.52, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '🪓 액스바이트!! (💣×1)', '#fef08a', 1.44);
+        this.spawnPopup(c + 0.5, r + 0.5, '🪓 액스바이트!! (✨×5)', '#fef08a', 1.44);
         this.spawnShockwave(c + 0.5, r + 0.5, 5.2, '#ffc312');
         const destroyedPts = runHorizontalRows(destroyCount, '#ffc312', '#fef08a');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb']));
+        this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 5, 1));
         this.addScore(780);
       } else if (sid === 'magma_jewel') {
-        // 카르츠 - 마그마 쥬얼: 무작위 20(+강화)칸 파괴 -> 불 속성 피해 -> 파괴한 곳 중 폭죽 1개 생성
+        // 카르츠 - 마그마 쥬얼: 무작위 20(+강화)칸 파괴 -> 불 속성 피해 -> 파괴한 곳 중 불 블록 5개 생성 (뭉침 우선)
         this.sound.playFireball();
         this.sound.playArcane();
         this.triggerHitstop(0.105, 0.44, true);
-        this.spawnPopup(c + 0.5, r + 0.5, '💍 마그마 쥬얼!! (🚀×1)', '#fca5a5', 1.36);
+        this.spawnPopup(c + 0.5, r + 0.5, '💍 마그마 쥬얼!! (🔥×5)', '#fca5a5', 1.36);
         this.spawnShockwave(c + 0.5, r + 0.5, 4.4, '#ef4444');
         const destroyedPts = pickRandomCells(destroyCount);
         for (const p of destroyedPts) {
           this.spawnBeam(c, r, p.cc, p.rr, '#fca5a5');
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
-        this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['rocket']));
+        this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 5, 0));
         this.addScore(580);
       } else if (sid === 'spark_shot') {
         // 로덴 - 스파크 샷: 이 위치와 무작위 구간들 세로 35(+강화)칸 파괴 -> 빛 속성 피해 -> 파괴한 곳 중 폭죽 2개 생성
@@ -6336,6 +6481,7 @@
         c,
         colorId: orbColor,
         fromSkill,
+        freezeSkill: Boolean(this._skillFreezeActive),
         hasHoney: Boolean(cell.honey),
         fromDynamite: Boolean(this._fromDynamite),
         fromMole: Boolean(this._fromMole),
@@ -6582,6 +6728,11 @@
         this.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, '✨ WAVE CLEAR ✨', '#ffe066', 1.52);
         await this.delay(310);
         if ((this._runGen || 0) !== runGen) return;
+        if (Array.isArray(this.atkBuffs)) {
+          for (const b of this.atkBuffs) {
+            if (b && b.justAdded) b.justAdded = false;
+          }
+        }
         this.spawnWave(false);
         this.status = 'playing';
         this._animStartMs = 0;
@@ -6604,6 +6755,25 @@
           if (this._turnQueueJustPromoted) {
             this._turnQueueJustPromoted = false;
             this._mirrorTurnsLeftOnMonsters();
+          } else if ((attacker.turnFreezeTurns || 0) > 0) {
+            // v0.30.35 턴 동결: 이번 턴 종료 시 공격 턴 차감 면제 (예: 3턴 -> 다음 턴에도 3턴 유지)
+            attacker.turnFreezeTurns = Math.max(0, attacker.turnFreezeTurns - 1);
+            this._turnFrozenFlashUntil = Date.now() + 1300;
+            this._mirrorTurnsLeftOnMonsters();
+            if (this.fx) {
+              const pt = this.cb.getMonsterCenter(attacker.id);
+              this.fx.spawnFloat(pt.x, pt.y - 26, '❄️ 턴 동결!', '#bae6fd', 1.22);
+            }
+            this.spawnPopup(
+              GRID_SIZE / 2,
+              1.35,
+              `❄️ ${attacker.name} 턴 동결! (${this.enemyAttackTurnsLeft}턴 유지)`,
+              '#7dd3fc',
+              1.12
+            );
+            setTimeout(() => {
+              if ((this._runGen || 0) === runGen) this.cb.onHudUpdate();
+            }, 1340);
           } else {
             this.enemyAttackTurnsLeft = Math.max(0, this.enemyAttackTurnsLeft - 1);
             this._mirrorTurnsLeftOnMonsters();
@@ -9895,6 +10065,12 @@
       .mp-order-chip.next.urgent {
         animation: mpBlink 0.65s infinite;
       }
+      .mp-order-chip.frozen {
+        background: linear-gradient(180deg, #38bdf8, #0284c7);
+        border-color: #e0f2fe; color: #f0f9ff;
+        box-shadow: 0 0 10px rgba(56, 189, 248, 0.72);
+        animation: none;
+      }
 
       /* v0.22.0 Center Battle Tension Strip: Heart-with-Number + Center Enemy Attack Countdown */
       .mp-battle-strip {
@@ -9986,6 +10162,12 @@
         box-shadow: 0 0 18px rgba(239, 68, 68, 0.62);
         animation: mpBannerPulse 0.82s ease-in-out infinite;
       }
+      .mp-turn-banner.frozen {
+        border-color: #7dd3fc;
+        background: linear-gradient(135deg, rgba(12, 46, 82, 0.97), rgba(14, 78, 118, 0.97));
+        box-shadow: 0 0 18px rgba(56, 189, 248, 0.62);
+        animation: none;
+      }
       .mp-tb-main {
         display: flex; align-items: center; gap: 7px; min-width: 0;
       }
@@ -10056,6 +10238,11 @@
         border-color: #fff28c; color: #fffbeb;
         box-shadow: 0 0 12px rgba(255, 71, 87, 0.8);
       }
+      .mp-turn-banner.frozen .mp-tb-count {
+        background: linear-gradient(180deg, #38bdf8, #0284c7);
+        border-color: #e0f2fe; color: #f0f9ff;
+        box-shadow: 0 0 12px rgba(56, 189, 248, 0.8);
+      }
       .mp-tb-track {
         height: 4px; border-radius: 999px; background: rgba(8, 12, 30, 0.78);
         overflow: hidden;
@@ -10067,6 +10254,7 @@
       }
       .mp-turn-banner.warn .mp-tb-fill { background: linear-gradient(90deg, #fb923c, #ea580c); }
       .mp-turn-banner.danger .mp-tb-fill { background: linear-gradient(90deg, #ff7675, #dc2626); }
+      .mp-turn-banner.frozen .mp-tb-fill { background: linear-gradient(90deg, #7dd3fc, #0ea5e9); }
 
       @keyframes mpHeartBeat {
         0%, 100% { transform: scale(1); }
@@ -14463,14 +14651,16 @@
 
     if (turnBanner) {
       if (nextMon) {
-        const isTurnDanger = turnsLeft <= 1;
-        const isTurnWarn = turnsLeft === 2;
+        const isFrozenNow = (nextMon.turnFreezeTurns || 0) > 0 || Date.now() < (game._turnFrozenFlashUntil || 0);
+        const isTurnDanger = !isFrozenNow && turnsLeft <= 1;
+        const isTurnWarn = !isFrozenNow && turnsLeft === 2;
         const bossMark = getBossTurnHintMark(nextMon);
         turnBanner.classList.toggle('danger', isTurnDanger);
         turnBanner.classList.toggle('warn', isTurnWarn);
+        turnBanner.classList.toggle('frozen', isFrozenNow);
         const src = MONSTER_SPRITES[nextMon.art] || '';
         if (tbAvatar) {
-          tbAvatar.style.borderColor = isTurnDanger ? '#ff4757' : (nextMon.accent || 'rgba(255,224,130,0.65)');
+          tbAvatar.style.borderColor = isFrozenNow ? '#7dd3fc' : isTurnDanger ? '#ff4757' : (nextMon.accent || 'rgba(255,224,130,0.65)');
           tbAvatar.innerHTML = src
             ? `<img src="${src}" alt="${nextMon.name}" draggable="false" />`
             : (nextMon.isBoss ? '👑' : '⚔️');
@@ -14480,7 +14670,7 @@
           : (game?.currentStage?.gimmick === 'slime_block' ? '🟢' : SOUL_MONSTERS.has(nextMon.key) ? '👻' : MUMMY_MONSTERS.has(nextMon.key) ? '🧻' : LIGHT_PRISON_MONSTERS.has(nextMon.key) ? '✨' : HARD_ICE_MONSTERS.has(nextMon.key) ? '🧊' : '');
         if (tbName) tbName.textContent = nextMon.name;
         if (tbGm) tbGm.textContent = gmIcon;
-        if (tbCount) tbCount.textContent = turnsLeft <= 1 ? '⚠️ 1턴!' : `${turnsLeft}턴`;
+        if (tbCount) tbCount.textContent = isFrozenNow ? `❄️ ${turnsLeft}턴` : (turnsLeft <= 1 ? '⚠️ 1턴!' : `${turnsLeft}턴`);
         if (tbBossMark) {
           if (bossMark) {
             tbBossMark.style.display = 'inline-flex';
@@ -14517,7 +14707,7 @@
                     : `단독 교전 · ${nextMon.atkTurns}턴 주기 (클릭 시 집중)`));
         }
       } else {
-        turnBanner.classList.remove('danger', 'warn');
+        turnBanner.classList.remove('danger', 'warn', 'frozen');
         if (tbAvatar) tbAvatar.innerHTML = '✨';
         if (tbName) tbName.textContent = '웨이브 정리';
         if (tbGm) tbGm.textContent = '';
@@ -14544,8 +14734,13 @@
       buffPill.style.display = summaries.length > 0 ? 'inline-flex' : 'none';
       if (summaries.length > 0) {
         buffPill.textContent = summaries.map((s) => {
+          const elBlk = typeof s.element === 'number' && BLOCKS[s.element] ? BLOCKS[s.element] : null;
+          const elEmoji = elBlk ? elBlk.emoji : '🌟';
+          if (s.normalOnly) {
+            const multNum = +(1 + s.amount / BASE_HERO_ATK).toFixed(1);
+            return `${elEmoji} 일반 ${multNum}배 (${s.turns}T)`;
+          }
           const pct = Math.max(10, Math.round((s.amount / BASE_HERO_ATK) * 100));
-          const elEmoji = typeof s.element === 'number' && BLOCKS[s.element] ? BLOCKS[s.element].emoji : '🌟';
           return `${elEmoji} 피해+${pct}% (${s.turns}T)`;
         }).join(' · ');
       }
@@ -14572,6 +14767,7 @@
     for (const m of game.monsters) {
       const shownHp = typeof m.displayHp === 'number' ? m.displayHp : m.hp;
       const isNext = Boolean(nextMon && m.alive && m.id === nextMon.id);
+      const isMonFrozen = Boolean(m.alive && ((m.turnFreezeTurns || 0) > 0 || (isNext && Date.now() < (game._turnFrozenFlashUntil || 0))));
       const slot = document.getElementById(`mp-slot-${m.id}`);
       if (slot) {
         slot.classList.toggle('dead', !m.alive && shownHp <= 0);
@@ -14592,10 +14788,11 @@
         const gmIcon = turnEl.dataset.gmicon || '';
         const orderIdx = orderIndexById.has(m.id) ? orderIndexById.get(m.id) : 0;
         turnEl.classList.toggle('next', isNext);
-        turnEl.classList.toggle('urgent', isNext && turnsLeft <= 1);
+        turnEl.classList.toggle('frozen', isMonFrozen);
+        turnEl.classList.toggle('urgent', isNext && !isMonFrozen && turnsLeft <= 1);
         turnEl.textContent = isNext
-          ? `⚔️${turnsLeft}턴${gmIcon}`
-          : `#${orderIdx + 1}·${m.atkTurns}T${gmIcon}`;
+          ? `${isMonFrozen ? '❄️' : '⚔️'}${turnsLeft}턴${gmIcon}`
+          : `${isMonFrozen ? '❄️' : ''}#${orderIdx + 1}·${m.atkTurns}T${gmIcon}`;
       }
     }
 
@@ -16102,7 +16299,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.34 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.30.35 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
