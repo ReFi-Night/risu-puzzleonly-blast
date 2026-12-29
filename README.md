@@ -7,6 +7,10 @@ RisuAI 채팅 도중에 켜서 즐길 수 있는 탭-투-블라스트 퍼즐 RPG
 2. 이후 새 버전이 올라오면 RisuAI 플러그인 목록에서 **업데이트** 버튼만으로 최신 버전으로 자동 갱신됩니다 (`//@update-url` 지원).
 
 ## 현재 버전
+- **v0.32.3**:
+  - **보스 등장 컷인 연출 추가 (`#mp-boss-cutin-layer` · `queueBossCutin` · `renderBossCutinNow` · `playBossEntrance`)**:
+    - 보스 웨이브 진입 시 보드 중앙에 **경고 해저드 레일(`⚠️ WARNING · BOSS APPROACHING`) + 속성/방패 테마 사선 배너 + 대형 보스 스프라이트 + 보스명 · 약점/방패 · HP · 턴 배지 + 전용 저음 임팩트 효과음(`playBossEntrance`)**이 1.56초간 논블로킹(`pointer-events: none`)으로 컷인 등장
+    - **팝업·가이드 최우선 순서 보장 (`canPlayPendingBossCutin` · `flushPendingBossCutin`)**: 약점 안내 스포트라이트 가이드, 보스 경고 팝업(`#mp-boss-warn-modal`), 기믹 튜토리얼 등 모든 안내 팝업이 먼저 표시되고 유저가 모두 닫은 직후 보스 등장 컷인이 재생되도록 큐잉
 - **v0.32.2**:
   - **시나몬 광산(`🐹 두더쥐`) & 증기의 숲(`🎋 대나무`) 기믹 피해 2배 상향 및 보스 체력/턴 재정비 (`MOLE_DMG_MULT` · `fireAttackOrbs` · `growBambooColumn` · `STAGE_DIFF_CFG`)**:
     - **`🐹 두더쥐`**: 가로줄 파괴 공격 데미지 **`2배`** 적용 (`MOLE_DMG_MULT = 2`), 보스 `스톤 이터` 체력 **`340 → 680`** (5턴 유지)

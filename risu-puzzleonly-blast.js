@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.32.2
+//@version 0.32.3
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.32.2
+//@display-name 퍼즐온리 블라스트 0.32.3
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.32.2)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.32.3)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -920,6 +920,47 @@
         osc.frequency.setValueAtTime(n.f, st);
         gain.gain.setValueAtTime(0.001, st);
         gain.gain.linearRampToValueAtTime(n.v, st + 0.018);
+        gain.gain.exponentialRampToValueAtTime(0.001, st + n.d);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(st);
+        osc.stop(st + n.d + 0.02);
+      }
+    }
+
+    playBossEntrance() {
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      // 묵직한 저음 임팩트 슬램 + 긴장감 있는 보스 경고 화음
+      const sub = ctx.createOscillator();
+      const subGain = ctx.createGain();
+      sub.type = 'sawtooth';
+      sub.frequency.setValueAtTime(124, now);
+      sub.frequency.exponentialRampToValueAtTime(46, now + 0.34);
+      subGain.gain.setValueAtTime(0.001, now);
+      subGain.gain.linearRampToValueAtTime(0.18, now + 0.02);
+      subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+      sub.connect(subGain);
+      subGain.connect(ctx.destination);
+      sub.start(now);
+      sub.stop(now + 0.4);
+
+      const notes = [
+        { f: 196.0, t: 0.03, d: 0.22, type: 'sawtooth', v: 0.09 },
+        { f: 233.08, t: 0.13, d: 0.22, type: 'sawtooth', v: 0.10 },
+        { f: 293.66, t: 0.24, d: 0.46, type: 'triangle', v: 0.14 },
+        { f: 392.0, t: 0.24, d: 0.44, type: 'sawtooth', v: 0.08 },
+        { f: 587.33, t: 0.28, d: 0.38, type: 'sine', v: 0.07 },
+      ];
+      for (const n of notes) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = n.type;
+        const st = now + n.t;
+        osc.frequency.setValueAtTime(n.f, st);
+        gain.gain.setValueAtTime(0.001, st);
+        gain.gain.linearRampToValueAtTime(n.v, st + 0.02);
         gain.gain.exponentialRampToValueAtTime(0.001, st + n.d);
         osc.connect(gain);
         gain.connect(ctx.destination);
@@ -3984,6 +4025,10 @@
       this.ensurePlayableBoard(true);
       this.computeClusterHints();
       this.cb.onWaveSpawn(this.monsters, this.waveNum);
+      const bossMon = this.monsters.find((m) => m && m.isBoss) || null;
+      if (bossMon && typeof this.cb.onBossWaveAppear === 'function') {
+        this.cb.onBossWaveAppear(bossMon, this.currentStage);
+      }
       const spBossMon = this.monsters.find((m) => m.isBoss && SPECIAL_GIMMICK_BOSSES[m.key]);
       if (spBossMon && typeof this.cb.onSpecialBossWave === 'function') {
         this.cb.onSpecialBossWave(SPECIAL_GIMMICK_BOSSES[spBossMon.key], spBossMon);
@@ -10829,6 +10874,141 @@
         0%   { background-position: 0 0, -70% 0; }
         100% { background-position: 0 0, 175% 0; }
       }
+      .mp-boss-cutin-layer {
+        position: absolute; inset: 0; border-radius: 16px;
+        overflow: hidden; pointer-events: none; z-index: 13;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .mp-boss-cutin-wrap {
+        position: relative; width: 100%; height: 100%;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .mp-boss-cutin-backdrop {
+        position: absolute; inset: 0; pointer-events: none;
+        background:
+          radial-gradient(circle at 50% 50%, var(--bc-glow, rgba(239, 68, 68, 0.34)) 0%, rgba(12, 8, 22, 0.72) 72%);
+        animation: mpBossBackdrop 1.56s ease-out forwards;
+        will-change: opacity;
+      }
+      .mp-boss-cutin-band {
+        position: relative; width: 118%; height: 116px;
+        display: flex; align-items: center; justify-content: center; gap: 10px;
+        padding: 14px 20px;
+        background: linear-gradient(104deg, rgba(12, 8, 24, 0.96) 0%, var(--bc-c1, rgba(127, 29, 29, 0.94)) 38%, var(--bc-c2, rgba(220, 38, 38, 0.92)) 66%, rgba(12, 8, 24, 0.96) 100%);
+        border-top: 2.5px solid var(--bc-accent, #fde047);
+        border-bottom: 2.5px solid var(--bc-accent, #fde047);
+        box-shadow: 0 0 38px var(--bc-glow, rgba(239, 68, 68, 0.85)), 0 14px 32px rgba(0, 0, 0, 0.78);
+        transform: rotate(-3.5deg);
+        animation: mpBossBand 1.56s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        will-change: transform, opacity;
+        overflow: visible;
+      }
+      .mp-boss-cutin-band::before {
+        content: ''; position: absolute; inset: 0; pointer-events: none;
+        background:
+          repeating-linear-gradient(-16deg, rgba(255,255,255,0.09) 0 3px, transparent 3px 14px),
+          linear-gradient(90deg, transparent 0%, rgba(255,250,220,0.46) 48%, transparent 100%);
+        background-size: 100% 100%, 52% 100%;
+        background-repeat: no-repeat;
+        animation: mpCutinSheen 1.15s 0.08s ease-out forwards;
+      }
+      .mp-boss-cutin-rail {
+        position: absolute; left: -6%; right: -6%; height: 15px;
+        display: flex; align-items: center; justify-content: center; overflow: hidden;
+        background: repeating-linear-gradient(-45deg, rgba(220, 38, 38, 0.92) 0 10px, rgba(15, 23, 42, 0.95) 10px 20px);
+        border-top: 1px solid rgba(254, 240, 138, 0.72);
+        border-bottom: 1px solid rgba(254, 240, 138, 0.72);
+        color: #fef08a; font-size: 9px; font-weight: 900; letter-spacing: 2.2px;
+        text-shadow: 0 1px 3px rgba(0,0,0,0.95);
+        white-space: nowrap; pointer-events: none; z-index: 3;
+      }
+      .mp-boss-cutin-rail.top { top: -15px; }
+      .mp-boss-cutin-rail.bottom { bottom: -15px; }
+      .mp-boss-cutin-rail span {
+        display: inline-block;
+        animation: mpBossRailScroll 1.56s linear forwards;
+      }
+      .mp-boss-cutin-rail.bottom span {
+        animation: mpBossRailScrollRev 1.56s linear forwards;
+      }
+      .mp-boss-cutin-art {
+        position: relative; z-index: 4; flex-shrink: 0;
+        width: clamp(106px, 32vw, 138px); height: clamp(106px, 32vw, 138px); margin: -24px 0;
+        object-fit: contain; pointer-events: none;
+        filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 16px var(--bc-glow, rgba(251, 146, 60, 0.85)));
+        animation: mpBossArt 1.56s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        will-change: transform, opacity;
+      }
+      .mp-boss-cutin-meta {
+        position: relative; z-index: 4; min-width: 0;
+        display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+        animation: mpBossTxt 1.56s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        will-change: transform, opacity;
+      }
+      .mp-boss-cutin-tag {
+        display: inline-flex; align-items: center; gap: 4px;
+        padding: 2px 9px; border-radius: 999px;
+        background: rgba(10, 12, 26, 0.82);
+        border: 1.3px solid var(--bc-accent, #fde047);
+        color: #fef08a; font-size: 10.5px; font-weight: 900; letter-spacing: 0.3px;
+        white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+      }
+      .mp-boss-cutin-title {
+        font-size: clamp(17px, 5.2vw, 22px); font-weight: 900; font-style: italic; letter-spacing: -0.4px;
+        color: #ffffff; line-height: 1.1; white-space: nowrap;
+        text-shadow:
+          0 2px 0 rgba(15, 23, 42, 0.96),
+          0 4px 14px rgba(0, 0, 0, 0.88),
+          0 0 18px var(--bc-glow, rgba(251, 146, 60, 0.92));
+      }
+      .mp-boss-cutin-sub {
+        display: inline-flex; align-items: center; gap: 5px;
+        padding: 2px 8px; border-radius: 7px;
+        background: rgba(15, 23, 42, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        color: #f8fafc; font-size: 10.5px; font-weight: 800; line-height: 1.2;
+        white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+      }
+      .mp-boss-cutin-sub.is-shield {
+        background: rgba(127, 29, 29, 0.82);
+        border-color: rgba(252, 165, 165, 0.72);
+        color: #fef2f2;
+      }
+      @keyframes mpBossBackdrop {
+        0%   { opacity: 0; }
+        12%  { opacity: 1; }
+        78%  { opacity: 1; }
+        100% { opacity: 0; }
+      }
+      @keyframes mpBossBand {
+        0%   { opacity: 0; transform: rotate(-3.5deg) scaleY(0.08); }
+        11%  { opacity: 1; transform: rotate(-3.5deg) scaleY(1.06); }
+        18%  { opacity: 1; transform: rotate(-3.5deg) scaleY(1); }
+        80%  { opacity: 1; transform: rotate(-3.5deg) scaleY(1); }
+        100% { opacity: 0; transform: rotate(-3.5deg) scaleY(0.18); }
+      }
+      @keyframes mpBossArt {
+        0%   { opacity: 0; transform: translateX(-86px) scale(0.65) rotate(3.5deg); }
+        13%  { opacity: 1; transform: translateX(6px) scale(1.10) rotate(3.5deg); }
+        22%  { opacity: 1; transform: translateX(2px) scale(1.02) rotate(3.5deg); }
+        78%  { opacity: 1; transform: translateX(10px) scale(1.06) rotate(3.5deg); }
+        100% { opacity: 0; transform: translateX(34px) scale(1.14) rotate(3.5deg); }
+      }
+      @keyframes mpBossTxt {
+        0%   { opacity: 0; transform: translateX(64px) scale(0.88); }
+        14%  { opacity: 1; transform: translateX(-4px) scale(1.04); }
+        22%  { opacity: 1; transform: translateX(0) scale(1); }
+        78%  { opacity: 1; transform: translateX(-6px) scale(1); }
+        100% { opacity: 0; transform: translateX(-30px) scale(0.95); }
+      }
+      @keyframes mpBossRailScroll {
+        0%   { transform: translateX(16px); }
+        100% { transform: translateX(-32px); }
+      }
+      @keyframes mpBossRailScrollRev {
+        0%   { transform: translateX(-16px); }
+        100% { transform: translateX(32px); }
+      }
       #mp-canvas {
         display: block; flex-shrink: 0; max-width: 100%; aspect-ratio: 1 / 1;
         border-radius: 16px; cursor: pointer; touch-action: none;
@@ -12259,6 +12439,7 @@
               <canvas id="mp-canvas"></canvas>
               <div class="mp-board-danger" id="mp-board-danger"></div>
               <div class="mp-skill-cutin-layer" id="mp-skill-cutin-layer" aria-hidden="true"></div>
+              <div class="mp-boss-cutin-layer" id="mp-boss-cutin-layer" aria-hidden="true"></div>
               <div class="mp-turn0-bar" id="mp-turn0-bar">
                 <div class="mp-turn0-card">
                   <div class="mp-turn0-head">
@@ -12694,6 +12875,10 @@
       fxEngine,
       {
         onWaveSpawn: (...args) => {
+          const spawnedMonsters = Array.isArray(args[0]) ? args[0] : [];
+          if (!spawnedMonsters.some((m) => m && m.isBoss)) {
+            clearBossCutin(true);
+          }
           renderWaveArena(...args);
           if (coachStep === 1 && game && (game.status === 'playing' || game.status === 'animating')) {
             game.tutorialHighlight = game.findBestTutorialCluster();
@@ -12704,6 +12889,7 @@
         onHeroFlash: triggerHeroBarFlash,
         onArenaKick: triggerArenaKick,
         onSkillCutin: triggerSkillCutin,
+        onBossWaveAppear: queueBossCutin,
         getMonsterCenter: getMonsterCenterInShell,
         onGameOver: showGameOverModal,
         onSkillsUnlocked: showSkillUnlockModal,
@@ -13544,6 +13730,8 @@
       activeSpecialBossCtx = null;
       if (ctx && ctx.monster && ctx.monster.alive && game && (game.status === 'playing' || game.status === 'animating')) {
         startBossSpotlightCoach('gimmick', ctx.monster, ctx.bossInfo);
+      } else {
+        scheduleFlushPendingBossCutin(140);
       }
     });
     document.getElementById('mp-over-shop')?.addEventListener('click', () => {
@@ -13645,12 +13833,10 @@
       modalGuardObserver = null;
     }
     const prevShown = new Map();
-    const guardedEls = [];
+    const observedEls = [];
     for (const id of GUARDED_MODAL_IDS) {
       const el = document.getElementById(id);
       if (!el) continue;
-      prevShown.set(id, el.classList.contains('show'));
-      guardedEls.push(el);
       if (!el.dataset.mpGuardBound) {
         el.dataset.mpGuardBound = '1';
         const blockIfGuarded = (e) => {
@@ -13666,26 +13852,40 @@
         el.addEventListener('touchstart', blockIfGuarded, { capture: true, passive: false });
       }
     }
-    if (typeof MutationObserver !== 'undefined' && guardedEls.length > 0) {
+    const allModals = Array.from(document.querySelectorAll('#mp-root .mp-modal'));
+    for (const el of allModals) {
+      if (!el || !el.id) continue;
+      prevShown.set(el.id, el.classList.contains('show'));
+      observedEls.push(el);
+    }
+    if (typeof MutationObserver !== 'undefined' && observedEls.length > 0) {
       modalGuardObserver = new MutationObserver((mutations) => {
+        let anyModalClosed = false;
         for (const mut of mutations) {
           const el = mut.target;
-          if (!el || !el.id || !GUARDED_MODAL_IDS.has(el.id)) continue;
+          if (!el || !el.id) continue;
           const isNowShown = el.classList.contains('show');
           const wasShown = Boolean(prevShown.get(el.id));
           if (isNowShown === wasShown) continue;
           prevShown.set(el.id, isNowShown);
+          const isGuarded = GUARDED_MODAL_IDS.has(el.id);
           if (isNowShown) {
-            armModalInputGuard(el, MODAL_INPUT_GUARD_MS);
+            if (isGuarded) armModalInputGuard(el, MODAL_INPUT_GUARD_MS);
           } else {
-            if (el.classList.contains('mp-modal-guarding')) {
-              el.classList.remove('mp-modal-guarding');
+            if (isGuarded) {
+              if (el.classList.contains('mp-modal-guarding')) {
+                el.classList.remove('mp-modal-guarding');
+              }
+              modalGuardUntil.delete(el.id);
             }
-            modalGuardUntil.delete(el.id);
+            anyModalClosed = true;
           }
         }
+        if (anyModalClosed) {
+          scheduleFlushPendingBossCutin(140);
+        }
       });
-      for (const el of guardedEls) {
+      for (const el of observedEls) {
         modalGuardObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
       }
     }
@@ -13950,6 +14150,7 @@
       }
       if (changed) saveGameData(saveData);
     }
+    scheduleFlushPendingBossCutin(140);
   }
 
   function armShopCoachGuard(ms = 420) {
@@ -14254,6 +14455,7 @@
       saveGameData(saveData);
     }
     flushPendingGimmickTutorial();
+    scheduleFlushPendingBossCutin(140);
   }
 
   function handleTutorialPlayerAction(action) {
@@ -14471,6 +14673,8 @@
   }
 
   function showStartScreen() {
+    clearBossCutin(true);
+    clearSkillCutin();
     const el = document.getElementById('mp-start-screen');
     if (!el) return;
     if (game && (game.status === 'playing' || game.status === 'animating')) {
@@ -14622,7 +14826,10 @@
   }
 
   function flushPendingGimmickTutorial() {
-    if (pendingGimmickTutorials.length === 0) return;
+    if (pendingGimmickTutorials.length === 0) {
+      scheduleFlushPendingBossCutin(140);
+      return;
+    }
     if (coachStep > 0) return;
     const unlockOpen = document.getElementById('mp-unlock-modal')?.classList.contains('show');
     const slotUnlockOpen = document.getElementById('mp-slot-unlock-modal')?.classList.contains('show');
@@ -14980,6 +15187,7 @@
     const portrait = getCompanionPortrait(skillId);
 
     if (skillCutinClearTimer) { clearTimeout(skillCutinClearTimer); skillCutinClearTimer = null; }
+    clearBossCutin(false);
     layer.innerHTML = '';
 
     const el = document.createElement('div');
@@ -15026,6 +15234,126 @@
       return;
     }
     renderSkillCutinNow(skillId);
+  }
+
+  const BOSS_CUTIN_THEMES = {
+    0: { c1: 'rgba(110, 18, 22, 0.95)', c2: 'rgba(220, 38, 38, 0.92)', accent: '#fde047', glow: 'rgba(249, 115, 22, 0.88)' },
+    1: { c1: 'rgba(92, 54, 8, 0.95)',  c2: 'rgba(202, 138, 4, 0.92)', accent: '#fef08a', glow: 'rgba(250, 204, 21, 0.88)' },
+    2: { c1: 'rgba(10, 64, 38, 0.95)', c2: 'rgba(22, 163, 74, 0.90)', accent: '#bbf7d0', glow: 'rgba(52, 211, 153, 0.86)' },
+    3: { c1: 'rgba(12, 42, 92, 0.95)', c2: 'rgba(2, 132, 199, 0.92)', accent: '#bae6fd', glow: 'rgba(56, 189, 248, 0.88)' },
+    4: { c1: 'rgba(48, 14, 88, 0.95)', c2: 'rgba(126, 34, 206, 0.92)', accent: '#e9d5ff', glow: 'rgba(192, 132, 252, 0.88)' },
+    shield: { c1: 'rgba(102, 14, 28, 0.96)', c2: 'rgba(190, 24, 93, 0.92)', accent: '#fda4af', glow: 'rgba(244, 63, 94, 0.90)' },
+  };
+  let pendingBossCutin = null;
+  let bossCutinClearTimer = null;
+  let bossCutinFlushTimer = null;
+
+  function clearBossCutin(dropPending = true) {
+    if (dropPending) pendingBossCutin = null;
+    if (bossCutinClearTimer) { clearTimeout(bossCutinClearTimer); bossCutinClearTimer = null; }
+    if (bossCutinFlushTimer) { clearTimeout(bossCutinFlushTimer); bossCutinFlushTimer = null; }
+    const layer = document.getElementById('mp-boss-cutin-layer');
+    if (layer) layer.innerHTML = '';
+  }
+
+  function canPlayPendingBossCutin() {
+    if (!pendingBossCutin || !isOpen || !game) return false;
+    if ((game._runGen || 0) !== pendingBossCutin.runGen) {
+      pendingBossCutin = null;
+      return false;
+    }
+    if (game.status !== 'playing' && game.status !== 'animating') {
+      pendingBossCutin = null;
+      return false;
+    }
+    const stillAlive = Array.isArray(game.monsters) && game.monsters.some((m) => m && m.id === pendingBossCutin.monster?.id && m.alive);
+    if (!stillAlive) {
+      pendingBossCutin = null;
+      return false;
+    }
+    // 약점 안내 스포트라이트, 보스 경고 팝업, 기믹 튜토리얼 등 모든 팝업/가이드가 우선함!
+    if (bossCoachState || coachStep > 0) return false;
+    if (pendingGimmickTutorials.length > 0) return false;
+    if (document.querySelector('#mp-root .mp-modal.show')) return false;
+    if (document.getElementById('mp-start-screen')?.classList.contains('show')) return false;
+    return true;
+  }
+
+  function flushPendingBossCutin() {
+    if (!canPlayPendingBossCutin()) return;
+    const item = pendingBossCutin;
+    pendingBossCutin = null;
+    renderBossCutinNow(item.monster, item.stage);
+  }
+
+  function scheduleFlushPendingBossCutin(delayMs = 140) {
+    if (!pendingBossCutin) return;
+    if (bossCutinFlushTimer) { clearTimeout(bossCutinFlushTimer); bossCutinFlushTimer = null; }
+    bossCutinFlushTimer = setTimeout(() => {
+      bossCutinFlushTimer = null;
+      flushPendingBossCutin();
+    }, delayMs);
+  }
+
+  function queueBossCutin(monster, stage = null) {
+    if (!monster || !monster.isBoss) return;
+    pendingBossCutin = {
+      monster,
+      stage: stage || (game ? game.currentStage : null),
+      runGen: game ? (game._runGen || 0) : 0,
+    };
+    // 같은 턴에 열리는 보스 경고 모달 / 약점 코치 / 기믹 팝업이 먼저 마운트되도록 한 박자 뒤에 판정
+    scheduleFlushPendingBossCutin(140);
+  }
+
+  function renderBossCutinNow(monster, stage = null) {
+    const layer = document.getElementById('mp-boss-cutin-layer');
+    if (!layer || !monster) return;
+    clearSkillCutin();
+    if (bossCutinClearTimer) { clearTimeout(bossCutinClearTimer); bossCutinClearTimer = null; }
+    layer.innerHTML = '';
+
+    const cleanName = String(monster.name || '보스').replace(/^👑\s*/, '');
+    const stageName = stage?.name || game?.currentStage?.name || '보스전';
+    const stageIcon = stage?.icon || game?.currentStage?.icon || '👑';
+    const bossMark = getBossTurnHintMark(monster);
+    const isShield = Boolean(bossMark?.isShield);
+    const theme = isShield && bossMark?.kind === 'gimmick'
+      ? BOSS_CUTIN_THEMES.shield
+      : (BOSS_CUTIN_THEMES[monster.weakness] || BOSS_CUTIN_THEMES[0]);
+    const sprite = MONSTER_SPRITES[monster.art] || '';
+    const railText = '⚠️ WARNING · BOSS APPROACHING · ⚠️ WARNING · BOSS APPROACHING · ⚠️ WARNING · ';
+    const tagLabel = isShield ? `🛡️ ${stageIcon} ${stageName} BOSS` : `👑 ${stageIcon} ${stageName} BOSS`;
+    const subLabel = bossMark
+      ? `${bossMark.badge} · ❤️ ${monster.maxHp} · ${monster.atkTurns}T`
+      : `❤️ ${monster.maxHp} · ${monster.atkTurns}T`;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'mp-boss-cutin-wrap';
+    wrap.style.setProperty('--bc-c1', theme.c1);
+    wrap.style.setProperty('--bc-c2', theme.c2);
+    wrap.style.setProperty('--bc-accent', theme.accent);
+    wrap.style.setProperty('--bc-glow', theme.glow);
+    wrap.innerHTML = `
+      <div class="mp-boss-cutin-backdrop"></div>
+      <div class="mp-boss-cutin-band">
+        <div class="mp-boss-cutin-rail top"><span>${railText}</span></div>
+        ${sprite ? `<img class="mp-boss-cutin-art" src="${sprite}" alt="${cleanName}" draggable="false" />` : ''}
+        <div class="mp-boss-cutin-meta">
+          <span class="mp-boss-cutin-tag">${tagLabel}</span>
+          <div class="mp-boss-cutin-title">${cleanName}</div>
+          <span class="mp-boss-cutin-sub${isShield ? ' is-shield' : ''}">${subLabel}</span>
+        </div>
+        <div class="mp-boss-cutin-rail bottom"><span>${railText}</span></div>
+      </div>
+    `;
+    layer.appendChild(wrap);
+    if (sound && typeof sound.playBossEntrance === 'function') sound.playBossEntrance();
+    triggerArenaKick();
+    bossCutinClearTimer = setTimeout(() => {
+      bossCutinClearTimer = null;
+      if (layer.contains(wrap)) wrap.remove();
+    }, 1600);
   }
 
   function renderHud() {
@@ -16007,6 +16335,7 @@
   }
 
   function showStageClearModal(info) {
+    clearBossCutin(true);
     const modal = document.getElementById('mp-clear-modal');
     if (!modal) return;
     const stName = info.stageName || (game ? game.currentStage.name : '스테이지');
@@ -16291,6 +16620,7 @@
   }
 
   function showGameOverModal(info) {
+    clearBossCutin(true);
     if (info && info.reason === 'victory') {
       showStageClearModal(info);
       return;
@@ -16607,6 +16937,8 @@
 
   async function closeGame() {
     isOpen = false;
+    clearBossCutin(true);
+    clearSkillCutin();
     stopChatPolling();
     if (ticketToastDelayTimer) {
       clearTimeout(ticketToastDelayTimer);
@@ -16727,7 +17059,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.32.2 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.32.3 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
