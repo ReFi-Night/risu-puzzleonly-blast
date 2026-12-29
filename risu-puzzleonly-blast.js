@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.32.4
+//@version 0.32.5
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.32.4
+//@display-name 퍼즐온리 블라스트 0.32.5
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.32.4)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.32.5)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -1957,28 +1957,28 @@
 
   let nextMonsterId = 1;
 
-  // v0.32.1: 엑셀 [밸런싱] 시트 기준 17개 랜드 체력(일반 80% · 보스 60% 보정) · 보스 타입(A/B/C) · 일반 3턴 통일 / 보스 4~6턴 · 유저 체력 5(일반 -1 / 보스 -2)
+  // v0.32.5: 현실 라이트 유저(+0~+3강 · 혼합 파티 · 직관 플레이) 기준 17개 랜드 일반 80% / 보스 60% 재보정 · 일반 3턴 통일 / 보스 4~6턴 · 유저 체력 5(일반 -1 / 보스 -2)
   const STAGE_DIFF_CFG = {
     waveHpMult: [1.0, 1.10, 1.20],     // 일반 스테이지 개체당 체력: 1W(시트 그대로) → 2W(+10%) → 3W(+20%)
     bossPreWaveMult: [0.65, 0.55],     // 보스 스테이지 전초 웨이브 개체당 보정: 1W(2마리 ×0.65) → 2W(3마리 ×0.55)
     landHpTable: {
-      chili_desert:        { norm: 310, boss: 460,  bossType: 'A', normTurns: 3, bossTurns: 4 },
-      lemon_cave:          { norm: 310, boss: 460,  bossType: 'A', normTurns: 3, bossTurns: 4 },
-      pistachio_forest:    { norm: 310, boss: 460,  bossType: 'A', normTurns: 3, bossTurns: 4 },
-      mint_beach:          { norm: 310, boss: 460,  bossType: 'A', normTurns: 3, bossTurns: 4 },
-      fruit_island:        { norm: 500, boss: 470,  bossType: 'A', normTurns: 3, bossTurns: 4 },
-      catad_catacombs:     { norm: 350, boss: 690,  bossType: 'A', normTurns: 3, bossTurns: 6 },
-      blackpepper_pyramid: { norm: 510, boss: 540,  bossType: 'B', normTurns: 3, bossTurns: 6 },
-      shineberry_garden:   { norm: 370, boss: 590,  bossType: 'A', normTurns: 3, bossTurns: 6 },
-      cinnamon_mine:       { norm: 610, boss: 680,  bossType: 'C', normTurns: 3, bossTurns: 5 },
-      soda_strait:         { norm: 370, boss: 630,  bossType: 'A', normTurns: 3, bossTurns: 6 },
-      honeydduk_forest:    { norm: 430, boss: 450,  bossType: 'C', normTurns: 3, bossTurns: 5 },
-      yogurt_mountain:     { norm: 370, boss: 710,  bossType: 'A', normTurns: 3, bossTurns: 5 },
-      steam_forest:        { norm: 480, boss: 800,  bossType: 'C', normTurns: 3, bossTurns: 5 },
-      ghost_forest:        { norm: 320, boss: 380,  bossType: 'B', normTurns: 3, bossTurns: 5 },
-      bourbon_canyon:      { norm: 440, boss: 1000, bossType: 'C', normTurns: 3, bossTurns: 5 },
-      abandoned_lab:       { norm: 320, boss: 460,  bossType: 'B', normTurns: 3, bossTurns: 5 },
-      coffeebean_tower:    { norm: 400, boss: 420,  bossType: 'B', normTurns: 3, bossTurns: 5 },
+      chili_desert:        { norm: 280, boss: 450,  bossType: 'A', normTurns: 3, bossTurns: 4 },
+      lemon_cave:          { norm: 280, boss: 450,  bossType: 'A', normTurns: 3, bossTurns: 4 },
+      pistachio_forest:    { norm: 290, boss: 450,  bossType: 'A', normTurns: 3, bossTurns: 4 },
+      mint_beach:          { norm: 290, boss: 450,  bossType: 'A', normTurns: 3, bossTurns: 4 },
+      fruit_island:        { norm: 370, boss: 480,  bossType: 'A', normTurns: 3, bossTurns: 4 },
+      catad_catacombs:     { norm: 270, boss: 600,  bossType: 'A', normTurns: 3, bossTurns: 6 },
+      blackpepper_pyramid: { norm: 410, boss: 400,  bossType: 'B', normTurns: 3, bossTurns: 6 },
+      shineberry_garden:   { norm: 320, boss: 530,  bossType: 'A', normTurns: 3, bossTurns: 6 },
+      cinnamon_mine:       { norm: 600, boss: 620,  bossType: 'C', normTurns: 3, bossTurns: 5 },
+      soda_strait:         { norm: 260, boss: 580,  bossType: 'A', normTurns: 3, bossTurns: 6 },
+      honeydduk_forest:    { norm: 360, boss: 360,  bossType: 'C', normTurns: 3, bossTurns: 5 },
+      yogurt_mountain:     { norm: 290, boss: 490,  bossType: 'A', normTurns: 3, bossTurns: 5 },
+      steam_forest:        { norm: 430, boss: 800,  bossType: 'C', normTurns: 3, bossTurns: 5 },
+      ghost_forest:        { norm: 250, boss: 380,  bossType: 'B', normTurns: 3, bossTurns: 5 },
+      bourbon_canyon:      { norm: 370, boss: 800,  bossType: 'C', normTurns: 3, bossTurns: 6 },
+      abandoned_lab:       { norm: 290, boss: 340,  bossType: 'B', normTurns: 3, bossTurns: 5 },
+      coffeebean_tower:    { norm: 340, boss: 350,  bossType: 'B', normTurns: 3, bossTurns: 5 },
     },
   };
 
@@ -17085,7 +17085,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.32.4 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.32.5 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
