@@ -2156,7 +2156,7 @@
       id: 'shield_pierce',
       icon: '🗡️',
       name: '방패 균열',
-      desc: '비약점 일반 공격도 타입 B 방패에 30% 관통 (중첩 시 +20%)',
+      desc: '비약점 일반 공격도 🛡️ 속성 방패를 30% 관통 (중첩 시 +20%)',
       maxStacks: 3,
     },
     {
@@ -2927,7 +2927,7 @@
         isMobShield: true,
         icon: wk.emoji,
         badge: `🛡️${wk.emoji}전용`,
-        tooltip: `${wk.emoji} ${wk.name} 속성 방패 (타입 B) — ${wk.emoji} ${wk.name} 피해 1.5배 · 비약점 동료 스킬 1/2 · 비약점 일반 공격 면역!`,
+        tooltip: `${wk.emoji} ${wk.name} 속성 방패 — ${wk.emoji} ${wk.name} 피해 1.5배 · 비약점 동료 스킬 1/2 · 비약점 일반 공격 면역!`,
         weaknessBlock: wk,
       };
     }
@@ -13824,7 +13824,7 @@
                 <span class="mp-endless-rule-chip">🎨 5색 보드</span>
                 <span class="mp-endless-rule-chip">❤️ 체력 30</span>
                 <span class="mp-endless-rule-chip">👑 7W마다 보스·회복</span>
-                <span class="mp-endless-rule-chip">🛡️ 타입 B 중심</span>
+                <span class="mp-endless-rule-chip">🛡️ 속성 방패 적</span>
               </div>
               <div class="mp-draft-grid" id="mp-endless-draft-grid"></div>
               <div class="mp-modal-actions" style="margin-top:8px;display:grid;grid-template-columns:0.8fr 1.6fr;gap:7px;">
@@ -14573,6 +14573,8 @@
       activeSpecialBossCtx = null;
       game.tutorialHighlight = null;
       renderCoachBar();
+      game.isEndless = false;
+      game.endlessState = null;
       game.syncEquippedSkills(saveData.equippedSkills);
       game.buildFreshBoard();
       game.monsters = [];
@@ -14605,7 +14607,7 @@
       if (focusSkillId) {
         shopCarouselSelectedId = focusSkillId;
       } else {
-        const curEq = game ? game.getEquippedSkills() : (Array.isArray(saveData?.equippedSkills) ? saveData.equippedSkills : []);
+        const curEq = getActivePartyIds();
         if (curEq[0]) shopCarouselSelectedId = curEq[0];
       }
       renderShopModal();
@@ -14638,7 +14640,21 @@
       document.getElementById('mp-stage-modal').classList.add('show');
     };
     document.getElementById('mp-shop-btn').addEventListener('click', () => openShop(null));
-    document.getElementById('mp-skill-grid').addEventListener('click', () => openShop(null));
+    document.getElementById('mp-skill-grid').addEventListener('click', (e) => {
+      if (game && game.isEndless) {
+        const tile = e.target?.closest?.('button[data-endless-sid]');
+        const sid = tile?.dataset?.endlessSid;
+        const sk = sid ? HERO_SKILLS[sid] : null;
+        if (sk) {
+          const disp = getSkillDisplayName(sk, saveData);
+          game.spawnPopup(GRID_SIZE / 2, GRID_SIZE - 1.2, `${sk.icon} ${disp} · 임시 4인 파티 (7W 정비소 교체)`, '#e9d5ff', 1.0);
+        } else {
+          game.spawnPopup(GRID_SIZE / 2, GRID_SIZE - 1.2, '🌌 무한 던전 임시 4인 파티 (7W 정비소에서 교체)', '#e9d5ff', 1.0);
+        }
+        return;
+      }
+      openShop(null);
+    });
     document.getElementById('mp-shop-scroll')?.addEventListener('scroll', () => {
       if (shopCoachStep > 0) positionShopCoachPins();
     }, { passive: true });
@@ -16187,7 +16203,7 @@
           <div class="mp-stage-thumb" style="display:flex;align-items:center;justify-content:center;font-size:26px;background:radial-gradient(circle, rgba(192,132,252,0.38), rgba(15,23,42,0.8));border-radius:10px;">🌌</div>
           <div class="mp-stage-info">
             <div class="mp-stage-name" style="color:#fef08a;">🌌 무한 던전 ${endlessRunning ? `<span class="mp-stage-pill playing">▶ ${game.endlessState?.floor || 1}층 W.${game.waveNum}</span>` : ebWave > 0 ? `<span class="mp-stage-pill clear">🏆 최고 ${ebWave}W (${ebFloor}층)</span>` : '<span class="mp-stage-pill clear">ENDGAME</span>'}</div>
-            <div class="mp-stage-sub" style="color:#e9d5ff;">5색 보드 · 4인 드래프트 · ❤️30 · 7W 보스&정비소 · 타입 B 중심</div>
+            <div class="mp-stage-sub" style="color:#e9d5ff;">5색 보드 · 4인 드래프트 · ❤️30 · 7W 보스&amp;정비소 · 🛡️ 속성 방패</div>
           </div>
           <div class="mp-stage-go" style="color:#fde047;">${endlessRunning ? '새 도전 →' : '출격 →'}</div>
         </button>`
@@ -16947,7 +16963,7 @@
             ? `다음: ${rest.map((m) => `${m.name}(${m.atkTurns}턴)`).join(' → ')}`
             : (bossMark
                 ? (bossMark.isMobShield
-                    ? `🛡️ 타입 B · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name} 1.5배 · 스킬 1/2 · 일반 면역(0)`
+                    ? `🛡️ 속성 방패 · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name} 1.5배 · 스킬 1/2 · 일반 면역(0)`
                     : bossMark.isTypeB
                       ? (bossMark.kind === 'gimmick'
                           ? (nextMon.key === 'giantbear'
@@ -17117,7 +17133,7 @@
             : (isMulti ? `${sk.icon} ${dispName}` : `${sk.icon} ${fullTitle}`);
           const rightTxt = onBoard > 0 ? `⚡${onBoard}` : `${cur}/${chargeMax}`;
           return `
-            <button class="mp-skill-mini ${onBoard > 0 ? 'has-block' : ''}" type="button" title="${fullTitle} (${reqLabel})${isEndless ? ' · 무한 던전 4인 편성(7W 정비소에서 교체)' : ''}">
+            <button class="mp-skill-mini ${onBoard > 0 ? 'has-block' : ''}" type="button" ${isEndless ? `data-endless-sid="${sid}"` : ''} title="${fullTitle} (${reqLabel})${isEndless ? ' · 무한 던전 임시 4인 편성 (7W 정비소에서 교체)' : ''}">
               <div class="mp-skill-mini-fill" style="width:${pct}%;background:${sk.color || '#f59e0b'};"></div>
               <div class="mp-skill-mini-txt">
                 <span class="mp-skill-mini-name">${label}</span>
@@ -17157,7 +17173,8 @@
 
   function getActivePartyIds() {
     const cap = getCurrentCompanionLimit();
-    if (game) return game.getEquippedSkills();
+    // 무한 던전의 임시 4인 파티는 기존 일반 스테이지 3인 편성 창과 완전히 분리한다.
+    if (game && !game.isEndless) return game.getEquippedSkills();
     return (Array.isArray(saveData?.equippedSkills) ? saveData.equippedSkills : [])
       .filter((id) => Boolean(HERO_SKILLS[id]))
       .slice(0, cap);
@@ -17176,10 +17193,11 @@
     } else {
       nextEq = [...curActive.slice(0, Math.max(0, cap - 1)), sid];
     }
+    nextEq = [...new Set(nextEq.filter((id) => Boolean(HERO_SKILLS[id])))].slice(0, cap);
     saveData.equippedSkills = nextEq;
     saveData.selectedSkill = nextEq[0] || null;
     if (game) game.syncEquippedSkills(nextEq);
-    if (game && (game.status === 'playing' || game.status === 'animating')) saveData.activeRun = game.serializeRun();
+    if (game && (game.status === 'playing' || game.status === 'animating' || game.status === 'resting')) saveData.activeRun = game.serializeRun();
     await saveGameData(saveData);
     return true;
   }
@@ -17290,12 +17308,13 @@
   }
 
   async function unequipCompanionById(sid) {
+    const cap = getCurrentCompanionLimit();
     const curActive = getActivePartyIds();
-    const nextActive = curActive.filter((id) => id !== sid);
+    const nextActive = curActive.filter((id) => id !== sid).slice(0, cap);
     saveData.equippedSkills = nextActive;
     saveData.selectedSkill = nextActive[0] || null;
     if (game) game.syncEquippedSkills(nextActive);
-    if (game && (game.status === 'playing' || game.status === 'animating')) saveData.activeRun = game.serializeRun();
+    if (game && (game.status === 'playing' || game.status === 'animating' || game.status === 'resting')) saveData.activeRun = game.serializeRun();
     await saveGameData(saveData);
   }
 
@@ -17454,15 +17473,22 @@
     const eq = getActivePartyIds();
     const eqSkill = eq[0] ? HERO_SKILLS[eq[0]] : null;
 
+    const inEndless = Boolean(game && game.isEndless && (game.status === 'playing' || game.status === 'resting'));
     const descEl = document.getElementById('mp-shop-desc');
     if (descEl) {
-      descEl.textContent = `동료는 ${maxSlots}명까지 동행 가능하며 영입한 동료는 코인을 이용하여 강화할 수 있습니다.`;
+      if (inEndless) {
+        descEl.textContent = '🌌 무한 던전 진행 중 · 아래 편성(최대 3명)은 일반 스테이지 전용이며, 무한 던전 임시 4인은 드래프트·정비소에서 변경됩니다. (영입·강화는 즉시 반영)';
+      } else {
+        descEl.textContent = `동료는 ${maxSlots}명까지 동행 가능하며 영입한 동료는 코인을 이용하여 강화할 수 있습니다.`;
+      }
     }
 
     const coinsEl = document.getElementById('mp-shop-coins');
     if (coinsEl) {
       if (maxSlots > 1) {
-        coinsEl.textContent = `🪙 ${coins.toLocaleString()} 코인 · 동행 중 ${eq.length}/${maxSlots}명`;
+        coinsEl.textContent = inEndless
+          ? `🪙 ${coins.toLocaleString()} 코인 · 일반 스테이지 편성 ${eq.length}/${maxSlots}명`
+          : `🪙 ${coins.toLocaleString()} 코인 · 동행 중 ${eq.length}/${maxSlots}명`;
       } else if (eqSkill) {
         const eqLabel = eqSkill.skillName && eqSkill.skillName !== eqSkill.name
           ? `${getSkillDisplayName(eqSkill, saveData)} · ${eqSkill.skillName}`
