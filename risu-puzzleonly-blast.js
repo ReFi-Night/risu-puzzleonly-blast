@@ -517,6 +517,7 @@
       shopTutorialSeen: false,
       welcomeTicketGranted: false,
       seenCompanionSlotMax: 1,
+      crystals: 0,
       endlessBestWave: 0,
       endlessBestFloor: 0,
       endlessClaimedMilestones: [],
@@ -565,6 +566,7 @@
         : [];
 
       if (typeof merged.coins !== 'number' || Number.isNaN(merged.coins)) merged.coins = 0;
+      merged.crystals = Math.max(0, Math.floor(Number(merged.crystals) || 0));
       if (typeof merged.bestClearedWave !== 'number' || Number.isNaN(merged.bestClearedWave)) {
         merged.bestClearedWave = Math.max(0, (merged.bestWave || 0) - 1);
       }
@@ -2122,6 +2124,8 @@
   const ENDLESS_MAX_COMPANIONS = 4;
   const ENDLESS_DRAFT_POOL_SIZE = 6;
   const ENDLESS_SWAP_OFFER_SIZE = 3;
+  const ENDLESS_FLOOR_CRYSTAL_REWARD = 10;
+  const ENDLESS_STRICT_MIN_FLOOR = 8; // 7층 돌파 후(8층+) 낮은 확률로 약점 외 완전 면역 적 등장
 
   const ENDLESS_BLESSINGS = [
     {
@@ -2197,30 +2201,42 @@
   ];
   const ENDLESS_BLESSING_MAP = Object.fromEntries(ENDLESS_BLESSINGS.map((b) => [b.id, b]));
 
+  // 층별 첫 돌파 코인 마일스톤 (상시 처치 코인 폐지 대체 · 반복 보상은 매 층 💎 10 크리스탈)
   const ENDLESS_MILESTONES = [
-    { wave: 7,  floor: 1, coins: 500,  tickets: 1 },
-    { wave: 14, floor: 2, coins: 800,  tickets: 2 },
-    { wave: 21, floor: 3, coins: 1200, tickets: 2 },
-    { wave: 28, floor: 4, coins: 1800, tickets: 3 },
-    { wave: 35, floor: 5, coins: 2500, tickets: 3 },
-    { wave: 42, floor: 6, coins: 3500, tickets: 4 },
-    { wave: 49, floor: 7, coins: 5000, tickets: 5 },
+    { wave: 7,  floor: 1, coins: 500 },
+    { wave: 14, floor: 2, coins: 800 },
+    { wave: 21, floor: 3, coins: 1200 },
+    { wave: 28, floor: 4, coins: 1800 },
+    { wave: 35, floor: 5, coins: 2500 },
+    { wave: 42, floor: 6, coins: 3500 },
+    { wave: 49, floor: 7, coins: 5000 },
   ];
 
+  function getEndlessMilestoneCoins(floor) {
+    const fl = Math.max(1, Math.floor(Number(floor) || 1));
+    const fixed = ENDLESS_MILESTONES.find((m) => m.floor === fl);
+    if (fixed) return fixed.coins;
+    return 5000 + (fl - 7) * 1000;
+  }
+
+  function isStrictWeaknessEnemy(monster) {
+    return Boolean(monster && monster.strictWeaknessOnly);
+  }
+
   const ENDLESS_FLOOR_THEMES = [
-    { themeId: 'fruit_island',        gimmick: 'grape_bomb',   label: '🍇 포도폭탄 구역' },
-    { themeId: 'catad_catacombs',     gimmick: 'soul',         label: '👻 영혼 구역' },
-    { themeId: 'blackpepper_pyramid', gimmick: 'mummy',        label: '🧻 미라 구역' },
-    { themeId: 'shineberry_garden',   gimmick: 'light_prison', label: '✨ 빛의 감옥 구역' },
-    { themeId: 'cinnamon_mine',       gimmick: 'mole',         label: '🐹 두더쥐 구역' },
-    { themeId: 'soda_strait',         gimmick: 'shell_block',  label: '🐚 조개 블록 구역' },
-    { themeId: 'honeydduk_forest',    gimmick: 'honey_pot',    label: '🍯 꿀통 구역' },
-    { themeId: 'yogurt_mountain',     gimmick: 'hard_ice',     label: '🧊 단단한 얼음 구역' },
-    { themeId: 'steam_forest',        gimmick: 'bamboo',       label: '🎋 대나무 구역' },
-    { themeId: 'ghost_forest',        gimmick: 'ghost_lamp',   label: '🏮 유령 램프 구역' },
-    { themeId: 'bourbon_canyon',      gimmick: 'rockfall',     label: '🪨 낙석 구역' },
-    { themeId: 'abandoned_lab',       gimmick: 'slime_block',  label: '🟢 슬라임 구역' },
-    { themeId: 'coffeebean_tower',    gimmick: 'gear',         label: '⚙️ 톱니바퀴 구역' },
+    { themeId: 'fruit_island',        gimmick: 'grape_bomb',     label: '🍇 포도폭탄 구역' },
+    { themeId: 'catad_catacombs',     gimmick: 'soul',           label: '👻 영혼 구역' },
+    { themeId: 'blackpepper_pyramid', gimmick: 'treasure_chest', label: '🧰 보물상자 구역' },
+    { themeId: 'shineberry_garden',   gimmick: 'light_prison',   label: '✨ 빛의 감옥 구역' },
+    { themeId: 'cinnamon_mine',       gimmick: 'mole',           label: '🐹 두더쥐 구역' },
+    { themeId: 'soda_strait',         gimmick: 'shell_block',    label: '🐚 조개 블록 구역' },
+    { themeId: 'honeydduk_forest',    gimmick: 'honey_pot',      label: '🍯 꿀통 구역' },
+    { themeId: 'yogurt_mountain',     gimmick: 'hard_ice',       label: '🧊 단단한 얼음 구역' },
+    { themeId: 'steam_forest',        gimmick: 'bamboo',         label: '🎋 대나무 구역' },
+    { themeId: 'ghost_forest',        gimmick: 'ghost_lamp',     label: '🏮 유령 램프 구역' },
+    { themeId: 'bourbon_canyon',      gimmick: 'rockfall',       label: '🪨 낙석 구역' },
+    { themeId: 'abandoned_lab',       gimmick: 'slime_block',    label: '🟢 슬라임 구역' },
+    { themeId: 'coffeebean_tower',    gimmick: 'gear',           label: '⚙️ 톱니바퀴 구역' },
   ];
 
   const ENDLESS_BOSS_POOL = (() => {
@@ -2359,6 +2375,9 @@
       const bossHp = Math.max(280, Math.round((350 * floorScale) / STAT_SCALE) * STAT_SCALE);
       const atkTurns = floor <= 4 ? 4 : 3;
       const atkDmg = getEndlessEnemyAtkDmg(floor, true);
+      // 7층 돌파 후(8층+): 낮은 확률(20% → 최대 35%)로 약점 속성 외 완전 면역 보스 출현
+      const bossStrictChance = floor >= ENDLESS_STRICT_MIN_FLOOR ? Math.min(0.35, 0.20 + (floor - ENDLESS_STRICT_MIN_FLOOR) * 0.03) : 0;
+      const isStrictImmune = bossStrictChance > 0 && Math.random() < bossStrictChance;
       return [
         {
           id: nextMonsterId++,
@@ -2367,6 +2386,7 @@
           bossType: 'B',
           endlessTypeB: true,
           weaknessOnly: true,
+          strictWeaknessOnly: isStrictImmune,
           key: base.key,
           name: `👑 ${base.name}`,
           art: base.art,
@@ -2381,14 +2401,14 @@
           displayHp: bossHp,
           alive: true,
           healOnKill: 0,
-          rewardCoins: 120 + floor * 30,
+          rewardCoins: 0,
           rewardExp: 0,
           rewardScore: 1200 + floor * 450,
         },
       ];
     }
 
-    // 일반 웨이브 (1~6W): 2~3마리, 대부분(약 85%) 타입 B (속성 방패)
+    // 일반 웨이브 (1~6W): 2~3마리, 대부분(약 85%) 속성 방패 · 8층+는 낮은 확률로 약점 외 완전 면역 적 등장
     const count = waveInFloor <= 2 ? 2 : (waveInFloor >= 5 || (floor >= 2 && waveInFloor >= 4) ? 3 : 2);
     const pool = [...NORMAL_MONSTERS];
     for (let i = pool.length - 1; i > 0; i--) {
@@ -2398,14 +2418,18 @@
     const baseMobHp = (count >= 3 ? 95 : 120) * floorScale * waveSubScale;
     const mobHp = Math.max(80, Math.round(baseMobHp / STAT_SCALE) * STAT_SCALE);
     const atkDmg = getEndlessEnemyAtkDmg(floor, false);
+    const mobStrictChance = floor >= ENDLESS_STRICT_MIN_FLOOR ? Math.min(0.30, 0.15 + (floor - ENDLESS_STRICT_MIN_FLOOR) * 0.03) : 0;
+    const maxStrictPerWave = floor >= 10 ? 2 : 1;
 
-    // 한 웨이브에서 최소 (count - 1)마리, 대부분 전원 타입 B 부여 (약 85% 확률로 각 몹이 타입 B)
     const picks = [];
     let typeBCount = 0;
+    let strictCount = 0;
     for (let i = 0; i < count; i++) {
       const base = pool[i % pool.length];
-      let isTypeB = Math.random() < 0.85;
+      const isStrictImmune = mobStrictChance > 0 && strictCount < maxStrictPerWave && Math.random() < mobStrictChance;
+      let isTypeB = isStrictImmune || Math.random() < 0.85;
       if (i === count - 1 && typeBCount === 0) isTypeB = true;
+      if (isStrictImmune) strictCount++;
       if (isTypeB) typeBCount++;
       const atkTurns = (floor >= 5 && i === 0 && Math.random() < 0.35) ? 2 : 3;
       picks.push({
@@ -2415,6 +2439,7 @@
         bossType: null,
         endlessTypeB: false,
         weaknessOnly: isTypeB,
+        strictWeaknessOnly: isStrictImmune,
         key: base.key,
         name: base.name,
         art: base.art,
@@ -2429,7 +2454,7 @@
         displayHp: mobHp,
         alive: true,
         healOnKill: 0,
-        rewardCoins: 40 + floor * 10,
+        rewardCoins: 0,
         rewardExp: 0,
         rewardScore: 280 + floor * 90,
       });
@@ -2917,22 +2942,37 @@
   function getBossTurnHintMark(monster) {
     if (!monster) return null;
     if (!monster.isBoss) {
-      if (!monster.weaknessOnly) return null;
+      if (!monster.weaknessOnly && !monster.strictWeaknessOnly) return null;
       const wk = BLOCKS[monster.weakness] || BLOCKS[0];
+      if (monster.strictWeaknessOnly) {
+        return {
+          kind: 'weakness',
+          bossType: 'C',
+          isTypeB: true,
+          isShield: true,
+          isMobShield: true,
+          isStrictImmune: true,
+          icon: wk.emoji,
+          badge: `🔒${wk.emoji}절대`,
+          tooltip: `${wk.emoji} ${wk.name} 절대 방패 — 오직 ${wk.emoji} ${wk.name} 속성 공격만 피해(1.5배)! 비약점 스킬·기믹·일반 공격 모두 완전 면역!`,
+          weaknessBlock: wk,
+        };
+      }
       return {
         kind: 'weakness',
         bossType: 'B',
         isTypeB: true,
         isShield: true,
         isMobShield: true,
+        isStrictImmune: false,
         icon: wk.emoji,
         badge: `🛡️${wk.emoji}전용`,
-        tooltip: `${wk.emoji} ${wk.name} 속성 방패 — ${wk.emoji} ${wk.name} 피해 1.5배 · 비약점 동료 스킬 1/2 · 비약점 일반 공격 면역!`,
+        tooltip: `${wk.emoji} ${wk.name} 속성 방패 — ${wk.emoji} ${wk.name} 피해 1.5배 · 기믹 공격 1배 · 비약점 동료 스킬 1/2 · 비약점 일반 공격 면역!`,
         weaknessBlock: wk,
       };
     }
     const bossType = getBossType(monster) || 'A';
-    const isShield = bossType === 'B' || bossType === 'C';
+    const isShield = bossType === 'B' || bossType === 'C' || Boolean(monster.strictWeaknessOnly);
     const spBoss = monster.endlessTypeB ? null : (SPECIAL_GIMMICK_BOSSES[monster.key] || null);
     if (spBoss) {
       const icon = SPECIAL_GIMMICK_BOSS_MARK_ICONS[monster.key] || spBoss.icon || '✨';
@@ -2948,15 +2988,29 @@
       };
     }
     const wk = BLOCKS[monster.weakness] || BLOCKS[0];
+    if (monster.strictWeaknessOnly) {
+      return {
+        kind: 'weakness',
+        bossType: 'C',
+        isTypeB: true,
+        isShield: true,
+        isStrictImmune: true,
+        icon: wk.emoji,
+        badge: `🔒${wk.emoji}절대`,
+        tooltip: `${wk.emoji} ${wk.name} 절대 방패 보스 — 오직 ${wk.emoji} ${wk.name} 속성 공격만 피해(1배)! 비약점 스킬·기믹·일반 공격 모두 완전 면역!`,
+        weaknessBlock: wk,
+      };
+    }
     return {
       kind: 'weakness',
       bossType,
       isTypeB: isShield,
       isShield,
+      isStrictImmune: false,
       icon: wk.emoji,
       badge: isShield ? `🛡️${wk.emoji}전용` : `${wk.emoji}약점`,
       tooltip: isShield
-        ? `${wk.emoji} ${wk.name} 전용 방패 보스 — ${wk.emoji} ${wk.name} 피해 1배 · 비약점 동료 스킬 1/2 · 그 외 일반 공격은 피해를 받지 않습니다(면역)!`
+        ? `${wk.emoji} ${wk.name} 전용 방패 보스 — ${wk.emoji} ${wk.name} 피해 1배 · 기믹 공격 1배 · 비약점 동료 스킬 1/2 · 비약점 일반 공격 면역!`
         : `${wk.emoji} ${wk.name} 약점 보스 — 약점 피해는 1배, 그 외 속성 피해는 1/2만 적용됩니다!`,
       weaknessBlock: wk,
     };
@@ -4190,6 +4244,7 @@
         usedBosses: floor1.usedBosses,
         pendingRest: null,
         chargeFrac: {},
+        crystalsEarned: 0,
       };
       this.currentStageId = ENDLESS_STAGE_ID;
       this.subStage = 1;
@@ -4420,6 +4475,7 @@
           usedBosses: Array.isArray(es.usedBosses) ? es.usedBosses : [],
           pendingRest: es.pendingRest || null,
           chargeFrac: es.chargeFrac && typeof es.chargeFrac === 'object' ? es.chargeFrac : {},
+          crystalsEarned: Math.max(0, Math.floor(Number(es.crystalsEarned) || 0)),
         };
         this.currentStageId = ENDLESS_STAGE_ID;
         this.subStage = floor;
@@ -4501,7 +4557,8 @@
               : 0);
         const atkTurns = Math.max(2, Math.floor(Number(m.atkTurns) || (baseMon?.atkTurns || 3)));
         const endlessTypeB = Boolean(this.isEndless && m.isBoss) || Boolean(m.endlessTypeB);
-        const weaknessOnly = Boolean(m.weaknessOnly) || endlessTypeB;
+        const strictWeaknessOnly = Boolean(m.strictWeaknessOnly);
+        const weaknessOnly = Boolean(m.weaknessOnly) || endlessTypeB || strictWeaknessOnly;
         const bossType = m.isBoss
           ? (endlessTypeB ? 'B' : (BOSS_TYPE_BY_KEY[m.key] || ((m.bossType === 'B' || m.bossType === 'C') ? m.bossType : 'A')))
           : null;
@@ -4513,6 +4570,7 @@
           ...m,
           bossType,
           endlessTypeB,
+          strictWeaknessOnly,
           weaknessOnly,
           weakness,
           atkTurns,
@@ -6144,12 +6202,13 @@
         const isGimmickBossTarget = Boolean(target.isBoss && !target.endlessTypeB && (isTypeCBoss(target) || SPECIAL_GIMMICK_BOSSES[target.key]));
         const isBossShield = isShieldBoss(target);
         const isMobShield = isTypeBMob(target);
+        const isStrictImmuneTarget = isStrictWeaknessEnemy(target);
         const pierceStacks = this.getEndlessBlessingStacks('shield_pierce');
         const shieldPierceMult = pierceStacks > 0 ? Math.min(0.70, 0.30 + (pierceStacks - 1) * 0.20) : 0;
         const nonWeakBossMult = isBossShield ? 0 : (1 / 2);
         const isGimmickHit = isGimmickBossTarget && isGimmickAttackHit(target, h);
         const isWeak = isGimmickBossTarget ? isGimmickHit : (target.weakness === h.colorId);
-        const isGimmickProjectile = Boolean(h.fromDynamite || h.fromMole || h.fromBamboo || h.fromRockfall);
+        const isGimmickProjectile = Boolean(h.fromDynamite || h.fromMole || h.fromBamboo || h.fromRockfall || h.fromSodaFountain);
         const heroAtk = this.getHeroAtkForColor(h.colorId, { fromSkill: Boolean(h.fromSkill), isGimmick: isGimmickProjectile });
         const clampedHoney = Math.min(mult, honeyCount);
         const moleMult = h.fromMole ? MOLE_DMG_MULT : 1;
@@ -6160,15 +6219,21 @@
         const skillBlessMult = (this.isEndless && h.fromSkill) ? (1 + 0.30 * this.getEndlessBlessingStacks('skill_dmg')) : 1;
         const bossBlessMult = (this.isEndless && target.isBoss) ? (1 + 0.25 * this.getEndlessBlessingStacks('boss_slayer')) : 1;
         const endlessBlessMult = weakBlessMult * skillBlessMult * bossBlessMult;
-        // 보스 및 무한 던전 타입 B 잡몹 피해 규칙:
-        // - 보스타입 A (속성 약점): 약점 1배, 비약점 1/2
-        // - 보스타입 B (속성 전용 방패): 약점 1배, 비약점 일반 공격 0(면역 · 방패 균열 시 관통), 비약점 동료 스킬 1/2
-        // - 보스타입 C (기믹 전용 방패): 기믹 공격만 1배(자이언트 베어 꿀 블록 2배), 그 외 모든 일반·스킬 공격 0(면역 · 관통 불가)
-        // - 무한 던전 타입 B 잡몹: 약점 1.5배, 비약점 동료 스킬 1/2, 비약점 일반 공격 0(면역 · 방패 균열 시 관통)
+        // 보스 및 무한 던전 방패 적 피해 규칙:
+        // - 일반 약점 보스: 약점 1배, 비약점 1/2
+        // - 속성 방패 보스 (내부 B): 약점 1배, 기믹 공격(대나무·낙석·두더쥐 등) 1배, 비약점 동료 스킬 1/2, 비약점 일반 0(방패 균열 시 관통)
+        // - 기믹 전용 보스 (일반 모드): 해당 기믹 공격만 1배(자이언트 베어 꿀 블록 2배), 그 외 0(면역)
+        // - 무한 던전 속성 방패 잡몹 (내부 B): 약점 1.5배, 기믹 공격 1배, 비약점 동료 스킬 1/2, 비약점 일반 0(방패 균열 시 관통)
+        // - 무한 던전 8층+ 절대 방패 적 (내부 C, strictWeaknessOnly): 오직 약점 속성(잡몹 1.5배 / 보스 1배)만 피해, 그 외 모든 공격(스킬·기믹·관통) 완전 면역(0)
         // - 일반 몬스터: 약점 2배, 그 외 1배 (꿀 블록은 2배 처리)
         let dmg = 0;
         let isBossResisted = false;
-        if (target.isBoss) {
+        if (isStrictImmuneTarget) {
+          const strictMult = isWeak ? (target.isBoss ? 1 : 1.5) : 0;
+          dmg = +(baseSum * strictMult * ghostLampMult * endlessBlessMult).toFixed(1);
+          isImmune = !isWeak;
+          isBossResisted = false;
+        } else if (target.isBoss) {
           if (isGimmickBossTarget) {
             if (target.key === 'giantbear') {
               const honeyBlocks = clampedHoney;
@@ -6184,6 +6249,11 @@
               isImmune = isBossShield && !isGimmickHit;
               isBossResisted = !isImmune && !isGimmickHit;
             }
+          } else if (isGimmickProjectile) {
+            // 대나무·낙석·두더쥐 등 기믹 공격은 속성 방패(타입 B) 보스에게도 1배 정상 피해!
+            dmg = +(baseSum * 1 * ghostLampMult * endlessBlessMult).toFixed(1);
+            isImmune = false;
+            isBossResisted = false;
           } else {
             const nonWeakAttrMult = isBossShield ? (h.fromSkill ? (1 / 2) : shieldPierceMult) : (1 / 2);
             const attrMult = isWeak ? 1 : nonWeakAttrMult;
@@ -6192,11 +6262,18 @@
             isBossResisted = !isImmune && !isWeak;
           }
         } else if (isMobShield) {
-          const nonWeakMobMult = h.fromSkill ? (1 / 2) : shieldPierceMult;
-          const attrMult = isWeak ? 1.5 : nonWeakMobMult;
-          dmg = +(baseSum * attrMult * ghostLampMult * endlessBlessMult).toFixed(1);
-          isImmune = !isWeak && !h.fromSkill && shieldPierceMult <= 0;
-          isBossResisted = !isImmune && !isWeak;
+          if (isGimmickProjectile) {
+            // 대나무·낙석·두더쥐 등 기믹 공격은 속성 방패(타입 B) 잡몹에게도 1배 정상 피해!
+            dmg = +(baseSum * 1 * ghostLampMult * endlessBlessMult).toFixed(1);
+            isImmune = false;
+            isBossResisted = false;
+          } else {
+            const nonWeakMobMult = h.fromSkill ? (1 / 2) : shieldPierceMult;
+            const attrMult = isWeak ? 1.5 : nonWeakMobMult;
+            dmg = +(baseSum * attrMult * ghostLampMult * endlessBlessMult).toFixed(1);
+            isImmune = !isWeak && !h.fromSkill && shieldPierceMult <= 0;
+            isBossResisted = !isImmune && !isWeak;
+          }
         } else {
           const attrMult = isWeak ? 2 : 1;
           dmg = +(baseSum * attrMult * ghostLampMult * endlessBlessMult).toFixed(1);
@@ -6332,12 +6409,14 @@
       if (this.kills > this.saveData.bestKills) this.saveData.bestKills = this.kills;
       this.addScore(m.rewardScore);
 
-      // Award Coins (Boss = 100, Normal = 18)
-      const gainedCoins = m.rewardCoins || (m.isBoss ? 100 : 18);
-      this.saveData.coins = (this.saveData.coins || 0) + gainedCoins;
-      if (!opts.deferVisualDefeat && this.fx) {
-        const pt = this.cb.getMonsterCenter(m.id);
-        this.fx.spawnFloat(pt.x, pt.y - 26, `🪙 +${gainedCoins}`, '#ffe066', m.isBoss ? 1.32 : 1.08);
+      // Award Coins (일반 모드: Boss = 100, Normal = 18 / 무한 던전: 상시 처치 코인 폐지 → 층별 첫 마일스톤으로 대체)
+      const gainedCoins = this.isEndless ? 0 : (typeof m.rewardCoins === 'number' ? m.rewardCoins : (m.isBoss ? 100 : 18));
+      if (gainedCoins > 0) {
+        this.saveData.coins = (this.saveData.coins || 0) + gainedCoins;
+        if (!opts.deferVisualDefeat && this.fx) {
+          const pt = this.cb.getMonsterCenter(m.id);
+          this.fx.spawnFloat(pt.x, pt.y - 26, `🪙 +${gainedCoins}`, '#ffe066', m.isBoss ? 1.32 : 1.08);
+        }
       }
 
       // v0.23.0: 레벨/EXP 폐지 (공격력 10 고정 · 3하트 단판 긴장감 유지)
@@ -7690,24 +7769,19 @@
           if (this.kills > (this.saveData.bestKills || 0)) this.saveData.bestKills = this.kills;
           if (this.score > (this.saveData.bestScore || 0)) this.saveData.bestScore = this.score;
 
-          // 최초 돌파 마일스톤 보상 체크 (7W, 14W, 21W...)
+          // 매 층(7W 보스) 클리어 보상: 반복 💎 10 크리스탈 + 최초 돌파 시 🪙 코인 마일스톤 (상시 처치 코인 대체)
+          let crystalReward = 0;
           let milestoneReward = null;
           if (isBossCleared) {
+            crystalReward = ENDLESS_FLOOR_CRYSTAL_REWARD;
+            this.saveData.crystals = Math.max(0, Math.floor(Number(this.saveData.crystals) || 0)) + crystalReward;
+            es.crystalsEarned = Math.max(0, Math.floor(Number(es.crystalsEarned) || 0)) + crystalReward;
             if (!Array.isArray(this.saveData.endlessClaimedMilestones)) this.saveData.endlessClaimedMilestones = [];
-            const ms = ENDLESS_MILESTONES.find((m) => m.wave === clearedWave);
-            if (ms && !this.saveData.endlessClaimedMilestones.includes(ms.wave)) {
-              this.saveData.endlessClaimedMilestones.push(ms.wave);
-              this.saveData.coins = (this.saveData.coins || 0) + ms.coins;
-              const tk = normalizeBoosterTickets(this.saveData.boosterTickets);
-              const grantedTickets = [];
-              const tkPool = ['bomb', 'rocket', 'rainbow'];
-              for (let i = 0; i < ms.tickets; i++) {
-                const tid = tkPool[Math.floor(Math.random() * tkPool.length)];
-                tk[tid] = (tk[tid] || 0) + 1;
-                grantedTickets.push(tid);
-              }
-              this.saveData.boosterTickets = tk;
-              milestoneReward = { wave: ms.wave, floor: ms.floor, coins: ms.coins, tickets: grantedTickets };
+            if (!this.saveData.endlessClaimedMilestones.includes(clearedWave)) {
+              const msCoins = getEndlessMilestoneCoins(curFloor);
+              this.saveData.endlessClaimedMilestones.push(clearedWave);
+              this.saveData.coins = (this.saveData.coins || 0) + msCoins;
+              milestoneReward = { wave: clearedWave, floor: curFloor, coins: msCoins };
             }
           }
 
@@ -7720,7 +7794,7 @@
           }
 
           if (isBossCleared) {
-            // 7웨이브 보스 격파 → 체력 완전 회복 + 심연 정비소(축복 3택1 + 동료 3명 제시 후 1명 교체 선택)
+            // 7웨이브 보스 격파 → 💎 10 크리스탈 + 체력 완전 회복 + 심연 정비소(축복 3택1 + 동료 3명 제시 후 1명 교체 선택)
             const prevHp = this.heroHp;
             this.heroHp = this.maxHeroHp;
             const healedAmt = Math.max(0, this.heroHp - prevHp);
@@ -7730,6 +7804,7 @@
               clearedWave,
               healedAmt,
               maxHp: this.maxHeroHp,
+              crystalReward,
               blessings: rollEndlessBlessingChoices(es.blessings, 3),
               swapOffers: rollEndlessSwapOffers(this.saveData, es.party, ENDLESS_SWAP_OFFER_SIZE),
               nextFloor,
@@ -7740,7 +7815,7 @@
             this._animStartMs = 0;
             this.sound.playUnlock();
             this.spawnShockwave(GRID_SIZE / 2, GRID_SIZE / 2, 4.8, '#c084fc');
-            this.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, `👑 ${curFloor}층 보스 격파! ❤️ 완전 회복!`, '#fde047', 1.44);
+            this.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, `👑 ${curFloor}층 보스 격파! 💎+${crystalReward} · ❤️ 완전 회복!`, '#fde047', 1.44);
             this.persistActiveRun();
             this.cb.onHudUpdate();
             await this.delay(340);
@@ -8007,6 +8082,8 @@
           endlessFloor: endlessFloorReached,
           endlessClearedWaves,
           endlessBestWave: this.saveData.endlessBestWave || 0,
+          endlessCrystalsEarned: this.isEndless ? (this.endlessState?.crystalsEarned || 0) : 0,
+          totalCrystals: this.saveData.crystals || 0,
           isNewEndlessRecord,
           stageId: this.currentStageId,
           stageName: this.currentStage.name,
@@ -14326,6 +14403,7 @@
         clearedWave: game.waveNum,
         healedAmt: 8,
         maxHp: game.maxHeroHp,
+        crystalReward: ENDLESS_FLOOR_CRYSTAL_REWARD,
         blessings: rollEndlessBlessingChoices(es.blessings, 3),
         swapOffers: rollEndlessSwapOffers(saveData, es.party, ENDLESS_SWAP_OFFER_SIZE),
         nextFloor: pickEndlessFloorPlan(curFloor + 1, es.usedGimmicks, es.usedBosses),
@@ -15907,7 +15985,9 @@
     const best = document.getElementById('mp-start-best');
     if (best) {
       const endlessTag = (saveData?.endlessBestWave || 0) > 0 ? ` · 🌌 ${saveData.endlessBestWave}W` : '';
-      best.textContent = `🗺️ ${clearedCnt}/${STAGES.length} 랜드 클리어${endlessTag} · 🪙 ${(saveData.coins || 0).toLocaleString()} · 🎟️ 이용권 ${totalTk}장`;
+      const crys = saveData?.crystals || 0;
+      const crysTag = (isEndlessUnlocked(saveData) || crys > 0) ? ` · 💎 ${crys.toLocaleString()}` : '';
+      best.textContent = `🗺️ ${clearedCnt}/${STAGES.length} 랜드 클리어${endlessTag}${crysTag} · 🪙 ${(saveData.coins || 0).toLocaleString()} · 🎟️ 이용권 ${totalTk}장`;
     }
     const mons = document.getElementById('mp-start-mons');
     if (mons && !mons.dataset.ready) {
@@ -16040,14 +16120,14 @@
       titleEl.textContent = `❤️ 체력 ${nextMaxHp}/${nextMaxHp} 완전 회복!`;
     }
     if (msEl) {
+      const crysGain = Number(restData.crystalReward) || ENDLESS_FLOOR_CRYSTAL_REWARD;
       const ms = restData.milestoneReward;
-      if (ms) {
-        const tkIcons = (ms.tickets || []).map((t) => BOOSTER_TICKET_MAP[t]?.icon || '🎟️').join('');
-        msEl.textContent = `🏆 최초 ${ms.floor}층(${ms.wave}W) 돌파 보상: 🪙 +${ms.coins.toLocaleString()} · 이용권 ${tkIcons} (${(ms.tickets || []).length}장)!`;
-        msEl.style.display = '';
-      } else {
-        msEl.style.display = 'none';
+      const parts = [`💎 ${restData.clearedFloor}층 클리어 보상: +${crysGain} 크리스탈 (보유 💎${(saveData?.crystals || 0).toLocaleString()})`];
+      if (ms && ms.coins > 0) {
+        parts.push(`🏆 최초 ${ms.floor}층(${ms.wave}W) 돌파 마일스톤: 🪙 +${ms.coins.toLocaleString()} 코인!`);
       }
+      msEl.innerHTML = parts.join('<br/>');
+      msEl.style.display = '';
     }
     if (previewEl && restData.nextFloor) {
       const nf = restData.nextFloor;
@@ -16197,13 +16277,14 @@
     const endlessRunning = activeStageId === ENDLESS_STAGE_ID;
     const ebWave = saveData?.endlessBestWave || 0;
     const ebFloor = saveData?.endlessBestFloor || 0;
+    const crysCnt = saveData?.crystals || 0;
     const endlessCardHtml = endlessUnlocked
       ? `
         <button class="mp-stage-card endless-card ${endlessRunning ? 'active-run' : ''}" id="mp-stage-endless-btn" type="button">
           <div class="mp-stage-thumb" style="display:flex;align-items:center;justify-content:center;font-size:26px;background:radial-gradient(circle, rgba(192,132,252,0.38), rgba(15,23,42,0.8));border-radius:10px;">🌌</div>
           <div class="mp-stage-info">
-            <div class="mp-stage-name" style="color:#fef08a;">🌌 무한 던전 ${endlessRunning ? `<span class="mp-stage-pill playing">▶ ${game.endlessState?.floor || 1}층 W.${game.waveNum}</span>` : ebWave > 0 ? `<span class="mp-stage-pill clear">🏆 최고 ${ebWave}W (${ebFloor}층)</span>` : '<span class="mp-stage-pill clear">ENDGAME</span>'}</div>
-            <div class="mp-stage-sub" style="color:#e9d5ff;">5색 보드 · 4인 드래프트 · ❤️30 · 7W 보스&amp;정비소 · 🛡️ 속성 방패</div>
+            <div class="mp-stage-name" style="color:#fef08a;">🌌 무한 던전 ${endlessRunning ? `<span class="mp-stage-pill playing">▶ ${game.endlessState?.floor || 1}층 W.${game.waveNum}</span>` : ebWave > 0 ? `<span class="mp-stage-pill clear">🏆 최고 ${ebWave}W (${ebFloor}층)</span>` : '<span class="mp-stage-pill clear">ENDGAME</span>'} <span class="mp-stage-pill" style="background:rgba(56,189,248,0.22);border-color:#7dd3fc;color:#e0f2fe;">💎 ${crysCnt.toLocaleString()}</span></div>
+            <div class="mp-stage-sub" style="color:#e9d5ff;">5색 보드 · 4인 드래프트 · ❤️30 · 층당 💎10 · 🛡️ 속성 방패</div>
           </div>
           <div class="mp-stage-go" style="color:#fde047;">${endlessRunning ? '새 도전 →' : '출격 →'}</div>
         </button>`
@@ -16532,9 +16613,11 @@
         const gmName = baseGmName + (bossMark ? ` · ${bossMark.badge}` : '');
         const leftChipHtml = m.isBoss
           ? `<span class="mp-wk-chip boss-only" title="${bossMark ? bossMark.tooltip : ''}">👑보스</span>`
-          : m.weaknessOnly
-            ? `<span class="mp-wk-chip" style="background:rgba(190,24,93,0.72);border-color:#fda4af;color:#fff1f2;" title="${bossMark ? bossMark.tooltip : ''}">🛡️${wk.emoji}</span>`
-            : `<span class="mp-wk-chip">${wk.emoji}×2</span>`;
+          : m.strictWeaknessOnly
+            ? `<span class="mp-wk-chip" style="background:rgba(153,27,27,0.88);border-color:#fca5a5;color:#fef2f2;box-shadow:0 0 6px rgba(248,113,113,0.55);" title="${bossMark ? bossMark.tooltip : ''}">🔒${wk.emoji}</span>`
+            : m.weaknessOnly
+              ? `<span class="mp-wk-chip" style="background:rgba(190,24,93,0.72);border-color:#fda4af;color:#fff1f2;" title="${bossMark ? bossMark.tooltip : ''}">🛡️${wk.emoji}</span>`
+              : `<span class="mp-wk-chip">${wk.emoji}×2</span>`;
         const bossMarkHtml = bossMark && m.isBoss
           ? `<span class="mp-boss-gimmick-chip ${bossMark.kind === 'weakness' ? 'weak' : ''} ${bossMark.isTypeB ? 'type-b' : ''}" id="mp-boss-mark-${m.id}" title="${bossMark.tooltip}">${bossMark.badge}</span>`
           : '';
@@ -16962,17 +17045,21 @@
           tbQueue.textContent = rest.length > 0
             ? `다음: ${rest.map((m) => `${m.name}(${m.atkTurns}턴)`).join(' → ')}`
             : (bossMark
-                ? (bossMark.isMobShield
-                    ? `🛡️ 속성 방패 · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name} 1.5배 · 스킬 1/2 · 일반 면역(0)`
-                    : bossMark.isTypeB
-                      ? (bossMark.kind === 'gimmick'
-                          ? (nextMon.key === 'giantbear'
-                              ? '🛡️ 보스 · 🍯꿀 블록 2배 · 그 외 면역(0)'
-                              : `🛡️ 보스 · ${bossMark.icon}${bossMark.spBoss?.gimmickWeakLabel || '기믹'}만 1배 · 그 외 면역(0)`)
-                          : `🛡️ 보스 · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name} 1배 · 스킬 1/2 · 일반 면역(0)`)
-                      : (bossMark.kind === 'gimmick'
-                          ? `👑 보스 · ${bossMark.icon}${bossMark.spBoss?.gimmickWeakLabel || '기믹'} 약점 1배 · 그 외 1/2`
-                          : `👑 보스 · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name} 약점 1배 · 그 외 1/2`))
+                ? (bossMark.isStrictImmune
+                    ? (bossMark.isMobShield
+                        ? `🔒 절대 방패 · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name}만 1.5배 · 그 외 완전 면역(0)`
+                        : `🔒 보스 절대 방패 · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name}만 1배 · 그 외 완전 면역(0)`)
+                    : bossMark.isMobShield
+                      ? `🛡️ 속성 방패 · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name} 1.5배 · 기믹 1배 · 스킬 1/2`
+                      : bossMark.isTypeB
+                        ? (bossMark.kind === 'gimmick'
+                            ? (nextMon.key === 'giantbear'
+                                ? '🛡️ 보스 · 🍯꿀 블록 2배 · 그 외 면역(0)'
+                                : `🛡️ 보스 · ${bossMark.icon}${bossMark.spBoss?.gimmickWeakLabel || '기믹'}만 1배 · 그 외 면역(0)`)
+                            : `🛡️ 보스 · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name} 1배 · 기믹 1배 · 스킬 1/2`)
+                        : (bossMark.kind === 'gimmick'
+                            ? `👑 보스 · ${bossMark.icon}${bossMark.spBoss?.gimmickWeakLabel || '기믹'} 약점 1배 · 그 외 1/2`
+                            : `👑 보스 · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name} 약점 1배 · 그 외 1/2`))
                 : (nextMon.isBoss
                     ? `👑 보스 단독전 · 빠른 ${nextMon.atkTurns}턴 주기`
                     : `단독 교전 · ${nextMon.atkTurns}턴 주기 (클릭 시 집중)`));
@@ -18215,8 +18302,10 @@
       const fl = info.endlessFloor || getEndlessFloorFromWave(info.wave || 1);
       const clearedW = info.endlessClearedWaves || 0;
       const bestW = info.endlessBestWave || saveData?.endlessBestWave || clearedW;
+      const crysEarned = info.endlessCrystalsEarned || 0;
+      const crysTotal = info.totalCrystals ?? saveData?.crystals ?? 0;
       document.getElementById('mp-over-desc').textContent =
-        `🌌 무한 던전 ${fl}층 · Wave ${info.wave}에서 종료! (${clearedW}W 돌파 · 최고 기록 ${bestW}W · 🐾 ${info.kills}마리 · 획득 코인 유지)`;
+        `🌌 무한 던전 ${fl}층 · Wave ${info.wave}에서 종료! (${clearedW}W 돌파 · 최고 ${bestW}W · 💎 +${crysEarned} 크리스탈 · 보유 💎${crysTotal.toLocaleString()})`;
     } else {
       document.getElementById('mp-over-title').textContent = info.reason === 'hp'
         ? '💔 하트가 모두 소진되었어요!'
