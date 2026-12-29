@@ -83,10 +83,7 @@
 
   const GRAPE_BOMB_POP_THRESHOLD = 15;
   const ROCKFALL_POP_THRESHOLD = 30;
-  const DYNAMITE_FUSE_MAX = 2;
-  const DYNAMITE_POP_THRESHOLD = 15;
   const MOLE_POP_THRESHOLD = 15;
-  const SODA_FOUNTAIN_CHARGE_MAX = 10;
   const BASE_EXP_MAX = 75; // 레거시 세이브 호환용 상수
 
   function calcHeroExpMax() {
@@ -2658,7 +2655,6 @@
 
   const GRAPE_BOMB_MONSTERS = new Set(['ollime', 'mangobird', 'applepenguin']);
   const SOUL_MONSTERS = new Set(['catadslime', 'catadskeleton', 'catadknight']);
-  const MUMMY_MONSTERS = new Set(['mummy', 'mummycat', 'giantmummy']);
   const LIGHT_PRISON_MONSTERS = new Set(['brilly', 'rosevine', 'sundead', 'nightmarepumpkin']);
   const HARD_ICE_MONSTERS = new Set(['cookingbear', 'snowpangolin', 'snowfox', 'taebaekho']);
 
@@ -2928,7 +2924,7 @@
 
   function isGimmickAttackHit(monster, hit) {
     if (!monster || !monster.isBoss) return false;
-    if (monster.key === 'stoneeater') return Boolean(hit && (hit.fromDynamite || hit.fromMole));
+    if (monster.key === 'stoneeater') return Boolean(hit && hit.fromMole);
     if (monster.key === 'giantbear') return Boolean(hit && ((hit.honeyCount || 0) > 0 || hit.hasHoney));
     if (monster.key === 'ulroof') return Boolean(hit && hit.fromBamboo);
     if (monster.key === 'roaringflame') return Boolean(hit && hit.fromRockfall);
@@ -2967,7 +2963,7 @@
         isStrictImmune: false,
         icon: wk.emoji,
         badge: `🛡️${wk.emoji}전용`,
-        tooltip: `${wk.emoji} ${wk.name} 속성 방패 — ${wk.emoji} ${wk.name} 피해 1.5배 · 기믹 공격 1배 · 비약점 동료 스킬 1/2 · 비약점 일반 공격 면역!`,
+        tooltip: `${wk.emoji} ${wk.name} 속성 방패 — ${wk.emoji} ${wk.name} 피해 1.5배 · 기믹·비약점 스킬 1/2 · 비약점 일반 공격 면역!`,
         weaknessBlock: wk,
       };
     }
@@ -3010,7 +3006,7 @@
       icon: wk.emoji,
       badge: isShield ? `🛡️${wk.emoji}전용` : `${wk.emoji}약점`,
       tooltip: isShield
-        ? `${wk.emoji} ${wk.name} 전용 방패 보스 — ${wk.emoji} ${wk.name} 피해 1배 · 기믹 공격 1배 · 비약점 동료 스킬 1/2 · 비약점 일반 공격 면역!`
+        ? `${wk.emoji} ${wk.name} 전용 방패 보스 — ${wk.emoji} ${wk.name} 피해 1배 · 기믹·비약점 스킬 1/2 · 비약점 일반 공격 면역!`
         : `${wk.emoji} ${wk.name} 약점 보스 — 약점 피해는 1배, 그 외 속성 피해는 1/2만 적용됩니다!`,
       weaknessBlock: wk,
     };
@@ -3101,7 +3097,7 @@
       this.obstacleSeq = 0;
       this.bambooCols = [];
       this.rockfallPopCount = 0;
-      this.dynamitePopCount = 0;
+      this.molePopCount = 0;
 
       this.equippedSkills = Array.isArray(saveData.equippedSkills)
         ? [...new Set(saveData.equippedSkills.filter((id) => Boolean(HERO_SKILLS[id])))].slice(0, MAX_EQUIPPED_SKILLS)
@@ -4183,7 +4179,7 @@
       this.obstacleSeq = 0;
       this.bambooCols = [];
       this.rockfallPopCount = 0;
-      this.dynamitePopCount = 0;
+      this.molePopCount = 0;
       this.status = 'playing';
 
       this.particles = [];
@@ -4276,7 +4272,7 @@
       this.obstacleSeq = 0;
       this.bambooCols = [];
       this.rockfallPopCount = 0;
-      this.dynamitePopCount = 0;
+      this.molePopCount = 0;
       this.status = 'playing';
 
       this.particles = [];
@@ -4441,7 +4437,7 @@
         obstacleSeq: this.obstacleSeq || 0,
         bambooCols: Array.isArray(this.bambooCols) ? [...this.bambooCols] : [],
         rockfallPopCount: Math.max(0, Math.floor(Number(this.rockfallPopCount) || 0)),
-        dynamitePopCount: Math.max(0, Math.floor(Number(this.dynamitePopCount) || 0)),
+        molePopCount: Math.max(0, Math.floor(Number(this.molePopCount) || 0)),
         activeColors: [...(this.activeColors || (this.isEndless ? [0, 1, 2, 3, 4] : [0, 1, 2, 3]))],
         skillCharges: { ...this.skillCharges },
         monsters: this.monsters.map((m) => ({ ...m })),
@@ -4540,7 +4536,7 @@
       this.obstacleSeq = Math.max(0, Math.floor(Number(run.obstacleSeq) || 0));
       this.bambooCols = Array.isArray(run.bambooCols) ? run.bambooCols.filter((c) => Number.isInteger(c) && c >= 0 && c < GRID_SIZE) : [];
       this.rockfallPopCount = Math.max(0, Math.floor(Number(run.rockfallPopCount) || 0));
-      this.dynamitePopCount = Math.max(0, Math.floor(Number(run.dynamitePopCount) || 0));
+      this.molePopCount = Math.max(0, Math.floor(Number(run.molePopCount ?? run.dynamitePopCount) || 0));
       this.skillCharges = {};
       for (const sid of this.getEquippedSkills()) {
         this.skillCharges[sid] = Math.max(0, Number(run.skillCharges?.[sid]) || 0);
@@ -4633,8 +4629,6 @@
             vy: r,
             scale: 1,
           };
-          if (d.f != null) extras.fuse = Math.max(1, Math.floor(Number(d.f) || DYNAMITE_FUSE_MAX));
-          if (d.sr != null) extras.sodaRemain = Math.max(1, Math.floor(Number(d.sr) || SODA_FOUNTAIN_CHARGE_MAX));
           if (restoredKind === 'ghost_lamp') extras.lampLit = Boolean(d.ll);
           if (restoredKind === 'gear') extras.gearDir = d.gd === -1 ? -1 : 1;
           return makeCell(restoredColor, extras);
@@ -5252,39 +5246,6 @@
       return true;
     }
 
-    initWaveSodaFountains() {
-      const bottomRow = GRID_SIZE - 1;
-      const preferred = [];
-      const fallback = [];
-      for (let i = 0; i < GRID_SIZE; i++) {
-        const cur = this.grid[bottomRow]?.[i];
-        if (!cur || (cur.kind === 'block' && !cur.booster)) preferred.push(i);
-        else fallback.push(i);
-      }
-      const shuffle = (arr) => {
-        for (let i = arr.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [arr[i], arr[j]] = [arr[j], arr[i]];
-        }
-        return arr;
-      };
-      const cols = [...shuffle(preferred), ...shuffle(fallback)].slice(0, 2).sort((a, b) => a - b);
-      for (const c of cols) {
-        const displaced = this.grid[bottomRow]?.[c];
-        this.grid[bottomRow][c] = makeCell(-1, {
-          kind: 'soda_fountain',
-          waveTemp: true,
-          sodaRemain: SODA_FOUNTAIN_CHARGE_MAX,
-          vx: c,
-          vy: bottomRow,
-          scale: 1.3,
-        });
-        if (displaced) this.relocateCellSafely(displaced, bottomRow, c);
-        this.spawnBurst(c, bottomRow, '#38bdf8', 8);
-      }
-      this.markGimmickSeen('soda_fountain');
-    }
-
     spawnWaveGears(count = 4) {
       // 4개 사분면의 내부 좌표(1..2 / 5..6)에서 각 1곳씩 배치해 주변 8칸 링이 절대 겹치지 않도록 보장
       const quadrants = [
@@ -5368,18 +5329,12 @@
         this.spawnGimmickBlocks('soul', 3, { waveTemp: true, ownerMonsterId: null });
       } else if (gm === 'treasure_chest') {
         this.spawnGimmickBlocks('treasure_chest', 2, { waveTemp: true });
-      } else if (gm === 'mummy') {
-        this.spawnGimmickBlocks('mummy', 1, { spreadTurns: 2, waveTemp: false });
       } else if (gm === 'light_prison') {
         this.spawnLightPrisonGimmick(3, true);
       } else if (gm === 'mole') {
         this.spawnGimmickBlocks('mole', 2, { waveTemp: true });
-      } else if (gm === 'dynamite') {
-        this.spawnGimmickBlocks('dynamite', 1, { waveTemp: true, fuse: DYNAMITE_FUSE_MAX });
       } else if (gm === 'shell_block') {
         this.spawnGimmickBlocks('shell_block', 3, { waveTemp: true });
-      } else if (gm === 'soda_fountain') {
-        this.initWaveSodaFountains();
       } else if (gm === 'honey_pot') {
         const potCount = isBossWaveNow ? 3 : 2;
         this.spawnGimmickBlocks('honey_pot', potCount, { waveTemp: true });
@@ -5498,68 +5453,24 @@
       }
     }
 
-    addDynamitePopProgress(amount = 1) {
+    addMolePopProgress(amount = 1) {
       const gm = this.currentStage?.gimmick;
-      if ((gm !== 'dynamite' && gm !== 'mole') || amount <= 0) return;
-      this.dynamitePopCount = (this.dynamitePopCount || 0) + amount;
+      if (gm !== 'mole' || amount <= 0) return;
+      this.molePopCount = (this.molePopCount || 0) + amount;
     }
 
-    checkDynamitePopSpawn() {
+    checkMolePopSpawn() {
       const gm = this.currentStage?.gimmick;
-      if (gm !== 'dynamite' && gm !== 'mole') return;
-      const threshold = gm === 'mole' ? MOLE_POP_THRESHOLD : DYNAMITE_POP_THRESHOLD;
+      if (gm !== 'mole') return;
       let totalSpawned = 0;
-      while ((this.dynamitePopCount || 0) >= threshold) {
-        this.dynamitePopCount -= threshold;
-        const n = gm === 'mole'
-          ? this.spawnGimmickBlocks('mole', 1, { waveTemp: true })
-          : this.spawnGimmickBlocks('dynamite', 1, { waveTemp: true, fuse: DYNAMITE_FUSE_MAX });
+      while ((this.molePopCount || 0) >= MOLE_POP_THRESHOLD) {
+        this.molePopCount -= MOLE_POP_THRESHOLD;
+        const n = this.spawnGimmickBlocks('mole', 1, { waveTemp: true });
         totalSpawned += n;
         if (n === 0) break;
       }
       if (totalSpawned > 0) {
-        const msg = gm === 'mole'
-          ? `🐹 ${threshold}블록 달성! 두더쥐 +${totalSpawned}`
-          : `🧨 ${threshold}블록 달성! 다이너마이트 +${totalSpawned}`;
-        this.spawnPopup(GRID_SIZE / 2, 0.85, msg, '#fdba74', 1.18);
-      }
-    }
-
-    triggerDynamiteHit(r, c, chainQueue) {
-      const cell = this.grid[r]?.[c];
-      if (!cell || cell.kind !== 'dynamite') return;
-      const nextFuse = (cell.fuse == null ? DYNAMITE_FUSE_MAX : cell.fuse) - 1;
-      if (nextFuse > 0) {
-        cell.fuse = nextFuse;
-        cell.scale = 1.2;
-        cell.shake = 0.24;
-        this.spawnBurst(c, r, '#fb923c', 7);
-        this.spawnPopup(c + 0.5, Math.max(0.65, r - 0.3), `🧨 점화! (${nextFuse})`, '#fdba74', 1.02);
-        this.addScore(50);
-      } else {
-        this.grid[r][c] = null;
-        chainQueue.push({ r, c, type: 'dynamite' });
-      }
-    }
-
-    chargeSodaFountain(r, c, amount, chainQueue) {
-      const cell = this.grid[r]?.[c];
-      if (!cell || cell.kind !== 'soda_fountain' || amount <= 0) return;
-      const cur = cell.sodaRemain == null ? SODA_FOUNTAIN_CHARGE_MAX : cell.sodaRemain;
-      const next = cur - amount;
-      if (next > 0) {
-        cell.sodaRemain = next;
-        cell.scale = 1.15;
-        cell.shake = 0.16;
-        this.spawnBurst(c, r, '#7dd3fc', 5);
-      } else {
-        cell.sodaRemain = SODA_FOUNTAIN_CHARGE_MAX;
-        if (!this._turnSodaTriggered) this._turnSodaTriggered = new Set();
-        const sk = `${r},${c}`;
-        if (!this._turnSodaTriggered.has(sk)) {
-          this._turnSodaTriggered.add(sk);
-          chainQueue.push({ r, c, type: 'soda_fountain' });
-        }
+        this.spawnPopup(GRID_SIZE / 2, 0.85, `🐹 ${MOLE_POP_THRESHOLD}블록 달성! 두더쥐 +${totalSpawned}`, '#fdba74', 1.18);
       }
     }
 
@@ -5753,59 +5664,6 @@
       return released;
     }
 
-    tickMummyBlocks() {
-      const mummies = [];
-      for (let r = 0; r < GRID_SIZE; r++) {
-        for (let c = 0; c < GRID_SIZE; c++) {
-          const cell = this.grid[r][c];
-          if (cell && cell.kind === 'mummy') mummies.push({ r, c, cell });
-        }
-      }
-      if (mummies.length === 0) return 0;
-
-      let spreadTotal = 0;
-      for (const { r, c, cell } of mummies) {
-        if (this.grid[r][c] !== cell) continue;
-        cell.spreadTurns = (cell.spreadTurns || 2) - 1;
-        if (cell.spreadTurns <= 0) {
-          cell.spreadTurns = 2;
-          const cardinal = [];
-          const diag = [];
-          for (let dr = -1; dr <= 1; dr++) {
-            for (let dc = -1; dc <= 1; dc++) {
-              if (dr === 0 && dc === 0) continue;
-              const nr = r + dr, nc = c + dc;
-              const nb = this.grid[nr]?.[nc];
-              if (nb && nb.kind === 'block' && !nb.booster && nb.lightPrison === 0) {
-                if (Math.abs(dr) + Math.abs(dc) === 1) cardinal.push({ nr, nc });
-                else diag.push({ nr, nc });
-              }
-            }
-          }
-          const shuffle = (arr) => {
-            for (let i = arr.length - 1; i > 0; i--) {
-              const j = Math.floor(Math.random() * (i + 1));
-              [arr[i], arr[j]] = [arr[j], arr[i]];
-            }
-            return arr;
-          };
-          const targets = [...shuffle(cardinal), ...shuffle(diag)].slice(0, 2);
-          if (targets.length > 0) {
-            this.evictOldestObstacles(targets.length, new Set([`${r},${c}`]));
-            for (const { nr, nc } of targets) {
-              this.grid[nr][nc] = makeCell(-1, { kind: 'mummy', spreadTurns: 2, waveTemp: false, obstacleOrder: ++this.obstacleSeq, vx: nc, vy: nr, scale: 1.3 });
-              this.spawnBurst(nc, nr, '#e3c28e', 6);
-              spreadTotal++;
-            }
-          }
-        }
-      }
-      if (spreadTotal > 0) {
-        this.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2 + 0.65, `🧻 미라 블록 ${spreadTotal}칸 확산!`, '#f5d9a6', 1.06);
-      }
-      return spreadTotal;
-    }
-
     tickSlimeBlocks() {
       const slimes = [];
       for (let r = 0; r < GRID_SIZE; r++) {
@@ -5888,7 +5746,7 @@
         [-1, -1], [-1, 0], [-1, 1], [0, 1],
         [1, 1], [1, 0], [1, -1], [0, -1],
       ];
-      const isFixedAnchor = (cell) => Boolean(cell && (cell.kind === 'gear' || cell.kind === 'bamboo' || cell.kind === 'soda_fountain'));
+      const isFixedAnchor = (cell) => Boolean(cell && (cell.kind === 'gear' || cell.kind === 'bamboo'));
 
       let rotatedGears = 0;
       for (const { r, c, cell } of gears) {
@@ -6115,13 +5973,13 @@
       if (aliveStart.length === 0) return;
 
       const specialHits = orbHits
-        .filter((h) => Boolean(h.fromDynamite || h.fromMole || h.fromSodaFountain || h.fromBamboo || h.fromRockfall))
+        .filter((h) => Boolean(h.fromMole || h.fromBamboo || h.fromRockfall))
         .map((h) => ({
           ...h,
           mult: h.mult || 1,
           honeyCount: h.hasHoney ? 1 : 0,
         }));
-      const normalHits = orbHits.filter((h) => !h.fromDynamite && !h.fromMole && !h.fromSodaFountain && !h.fromBamboo && !h.fromRockfall);
+      const normalHits = orbHits.filter((h) => !h.fromMole && !h.fromBamboo && !h.fromRockfall);
       let normalLaunch = normalHits.map((h) => ({ ...h, mult: h.mult || 1, honeyCount: h.hasHoney ? 1 : 0 }));
       if (normalHits.length > 24) {
         const byColor = new Map();
@@ -6171,7 +6029,7 @@
 
         if (stillUp.length > 0) {
           // 기믹 전용 구체는 해당 기믹 보스를 우선 조준!
-          if (h.fromDynamite || h.fromMole) {
+          if (h.fromMole) {
             const se = stillUp.find((m) => m.key === 'stoneeater' && m.isBoss);
             if (se) target = se;
           } else if (h.fromBamboo) {
@@ -6208,7 +6066,7 @@
         const nonWeakBossMult = isBossShield ? 0 : (1 / 2);
         const isGimmickHit = isGimmickBossTarget && isGimmickAttackHit(target, h);
         const isWeak = isGimmickBossTarget ? isGimmickHit : (target.weakness === h.colorId);
-        const isGimmickProjectile = Boolean(h.fromDynamite || h.fromMole || h.fromBamboo || h.fromRockfall || h.fromSodaFountain);
+        const isGimmickProjectile = Boolean(h.fromMole || h.fromBamboo || h.fromRockfall);
         const heroAtk = this.getHeroAtkForColor(h.colorId, { fromSkill: Boolean(h.fromSkill), isGimmick: isGimmickProjectile });
         const clampedHoney = Math.min(mult, honeyCount);
         const moleMult = h.fromMole ? MOLE_DMG_MULT : 1;
@@ -6221,9 +6079,9 @@
         const endlessBlessMult = weakBlessMult * skillBlessMult * bossBlessMult;
         // 보스 및 무한 던전 방패 적 피해 규칙:
         // - 일반 약점 보스: 약점 1배, 비약점 1/2
-        // - 속성 방패 보스 (내부 B): 약점 1배, 기믹 공격(대나무·낙석·두더쥐 등) 1배, 비약점 동료 스킬 1/2, 비약점 일반 0(방패 균열 시 관통)
+        // - 속성 방패 보스 (내부 B): 약점 1배, 기믹 공격(대나무·낙석·두더쥐)·비약점 동료 스킬 1/2, 비약점 일반 0(방패 균열 시 관통)
         // - 기믹 전용 보스 (일반 모드): 해당 기믹 공격만 1배(자이언트 베어 꿀 블록 2배), 그 외 0(면역)
-        // - 무한 던전 속성 방패 잡몹 (내부 B): 약점 1.5배, 기믹 공격 1배, 비약점 동료 스킬 1/2, 비약점 일반 0(방패 균열 시 관통)
+        // - 무한 던전 속성 방패 잡몹 (내부 B): 약점 1.5배, 기믹 공격(대나무·낙석·두더쥐)·비약점 동료 스킬 1/2, 비약점 일반 0(방패 균열 시 관통)
         // - 무한 던전 8층+ 절대 방패 적 (내부 C, strictWeaknessOnly): 오직 약점 속성(잡몹 1.5배 / 보스 1배)만 피해, 그 외 모든 공격(스킬·기믹·관통) 완전 면역(0)
         // - 일반 몬스터: 약점 2배, 그 외 1배 (꿀 블록은 2배 처리)
         let dmg = 0;
@@ -6250,10 +6108,10 @@
               isBossResisted = !isImmune && !isGimmickHit;
             }
           } else if (isGimmickProjectile) {
-            // 대나무·낙석·두더쥐 등 기믹 공격은 속성 방패(타입 B) 보스에게도 1배 정상 피해!
-            dmg = +(baseSum * 1 * ghostLampMult * endlessBlessMult).toFixed(1);
+            // 대나무·낙석·두더쥐 기믹 공격은 속성 방패(타입 B) 보스에게 스킬처럼 1/2(반감) 피해!
+            dmg = +(baseSum * (1 / 2) * ghostLampMult * endlessBlessMult).toFixed(1);
             isImmune = false;
-            isBossResisted = false;
+            isBossResisted = true;
           } else {
             const nonWeakAttrMult = isBossShield ? (h.fromSkill ? (1 / 2) : shieldPierceMult) : (1 / 2);
             const attrMult = isWeak ? 1 : nonWeakAttrMult;
@@ -6263,10 +6121,10 @@
           }
         } else if (isMobShield) {
           if (isGimmickProjectile) {
-            // 대나무·낙석·두더쥐 등 기믹 공격은 속성 방패(타입 B) 잡몹에게도 1배 정상 피해!
-            dmg = +(baseSum * 1 * ghostLampMult * endlessBlessMult).toFixed(1);
+            // 대나무·낙석·두더쥐 기믹 공격은 속성 방패(타입 B) 잡몹에게 스킬처럼 1/2(반감) 피해!
+            dmg = +(baseSum * (1 / 2) * ghostLampMult * endlessBlessMult).toFixed(1);
             isImmune = false;
-            isBossResisted = false;
+            isBossResisted = true;
           } else {
             const nonWeakMobMult = h.fromSkill ? (1 / 2) : shieldPierceMult;
             const attrMult = isWeak ? 1.5 : nonWeakMobMult;
@@ -6598,12 +6456,9 @@
             nb.lightPrison > 0 ||
             nb.kind === 'grape_bomb' ||
             nb.kind === 'soul' ||
-            nb.kind === 'mummy' ||
             nb.kind === 'slime_block' ||
             nb.kind === 'treasure_chest' ||
             nb.kind === 'mole' ||
-            nb.kind === 'dynamite' ||
-            nb.kind === 'soda_fountain' ||
             nb.kind === 'hard_ice' ||
             nb.kind === 'honey_pot' ||
             nb.kind === 'bamboo' ||
@@ -6640,10 +6495,6 @@
           this.grid[hr][hc] = null;
           this.spawnBurst(hc, hr, '#cbd5e1', 9);
           this.addScore(60);
-        } else if (hCell.kind === 'mummy') {
-          this.grid[hr][hc] = null;
-          this.spawnBurst(hc, hr, '#e3c28e', 9);
-          this.addScore(60);
         } else if (hCell.kind === 'slime_block') {
           this.grid[hr][hc] = null;
           this.spawnBurst(hc, hr, '#4ade80', 9);
@@ -6655,10 +6506,6 @@
         } else if (hCell.kind === 'grape_bomb') {
           this.grid[hr][hc] = null;
           chainQueue.push({ r: hr, c: hc, type: 'grape_bomb' });
-        } else if (hCell.kind === 'dynamite') {
-          this.triggerDynamiteHit(hr, hc, chainQueue);
-        } else if (hCell.kind === 'soda_fountain') {
-          this.chargeSodaFountain(hr, hc, touchCount, chainQueue);
         } else if (hCell.kind === 'honey_pot') {
           hCell.shake = 0.24;
           const pk = `${hr},${hc}`;
@@ -6674,7 +6521,7 @@
       this.addSkillCharge(colorId, orbHits.length);
       this.addGrapeBombPopProgress(orbHits.length);
       this.addRockfallPopProgress(orbHits.length);
-      this.addDynamitePopProgress(orbHits.length);
+      this.addMolePopProgress(orbHits.length);
 
       if (chainQueue.length > 0) {
         await this.processChainQueue(chainQueue);
@@ -7412,54 +7259,6 @@
           this._fromMole = prevFromMole || false;
         }
         this.addScore(280);
-      } else if (type === 'dynamite') {
-        // 🧨 다이너마이트: 주변 14칸 모두 파괴 (스톤 이터 특효 타격!)
-        this.sound.playFireball();
-        this.screenShake = Math.max(this.screenShake, 0.32);
-        this.spawnShockwave(c + 0.5, r + 0.5, 3.1, '#f97316');
-        this.spawnPopup(c + 0.5, Math.max(0.7, r - 0.35), '🧨 다이너마이트!!', '#fdba74', 1.28);
-        const cands = [];
-        for (let rr = 0; rr < GRID_SIZE; rr++) {
-          for (let cc = 0; cc < GRID_SIZE; cc++) {
-            if (rr === r && cc === c) continue;
-            const d2 = (rr - r) * (rr - r) + (cc - c) * (cc - c);
-            cands.push({ rr, cc, d2, rnd: Math.random() });
-          }
-        }
-        cands.sort((a, b) => a.d2 - b.d2 || a.rnd - b.rnd);
-        const prevFromDynamite = this._fromDynamite;
-        this._fromDynamite = true;
-        try {
-          for (const p of cands.slice(0, 14)) {
-            this.blastCell(p.rr, p.cc, chainQueue, true);
-          }
-        } finally {
-          this._fromDynamite = prevFromDynamite || false;
-        }
-        this.addScore(360);
-      } else if (type === 'soda_fountain') {
-        // ⛲ 소다 분수: 해당 세로줄 전체에 분수를 분출하여 전부 파괴 (제트버드 보스 전용 타격!)
-        this.sound.playSplash();
-        this.screenShake = Math.max(this.screenShake, 0.24);
-        this.spawnLineBeam(r, c, false);
-        this.spawnShockwave(c + 0.5, r + 0.5, 2.4, '#38bdf8');
-        this.spawnPopup(c + 0.5, Math.max(0.7, r - 0.55), '⛲ 소다 분수 분출!!', '#7dd3fc', 1.26);
-        const fCell = this.grid[r]?.[c];
-        if (fCell && fCell.kind === 'soda_fountain') {
-          fCell.scale = 1.32;
-          fCell.shake = 0.22;
-        }
-        const prevFromSoda = this._fromSodaFountain;
-        this._fromSodaFountain = true;
-        try {
-          for (let rr = 0; rr < GRID_SIZE; rr++) {
-            if (rr === r && this.grid[rr]?.[c]?.kind === 'soda_fountain') continue;
-            this.blastCell(rr, c, chainQueue, true);
-          }
-        } finally {
-          this._fromSodaFountain = prevFromSoda || false;
-        }
-        this.addScore(320);
       } else if (type === 'rockfall') {
         // 🪨 낙석: 금 간 바위 파괴 시 낙석이 아래로 떨어지며 해당 세로줄 전체를 파괴!
         this.sound.playFireball();
@@ -7593,14 +7392,6 @@
         chainQueue.push({ r, c, type: 'grape_bomb' });
         return;
       }
-      if (cell.kind === 'dynamite') {
-        this.triggerDynamiteHit(r, c, chainQueue);
-        return;
-      }
-      if (cell.kind === 'soda_fountain') {
-        this.chargeSodaFountain(r, c, 1, chainQueue);
-        return;
-      }
       if (cell.lightPrison > 0) {
         cell.lightPrison = 0;
         cell.lightPrisonTemp = false;
@@ -7626,9 +7417,7 @@
         fromSkill,
         freezeSkill: Boolean(this._skillFreezeActive),
         hasHoney: Boolean(cell.honey),
-        fromDynamite: Boolean(this._fromDynamite),
         fromMole: Boolean(this._fromMole),
-        fromSodaFountain: Boolean(this._fromSodaFountain),
       });
       if (!this._turnHoneyTriggered) this._turnHoneyTriggered = new Set();
       for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
@@ -7643,8 +7432,6 @@
           }
         } else if (nb && nb.kind === 'ghost_lamp' && !nb.lampLit) {
           this.lightGhostLamp(nr, nc);
-        } else if (nb && nb.kind === 'soda_fountain') {
-          this.chargeSodaFountain(nr, nc, 1, chainQueue);
         }
       }
       this.grid[r][c] = null;
@@ -7653,7 +7440,7 @@
       this.addGrapeBombPopProgress(1);
       this.addRockfallPopProgress(1);
       // 두더쥐가 직접 부순 블록은 두더쥐 15블록 충전 카운트에서 제외
-      if (!this._fromMole) this.addDynamitePopProgress(1);
+      if (!this._fromMole) this.addMolePopProgress(1);
       this.spawnBurst(c, r, BLOCKS[colorId]?.fill || '#fff', 5);
     }
 
@@ -7678,7 +7465,7 @@
     // -----------------------------------------------------------------------
 
     applyGravityAndRefill() {
-      const isFixedAnchor = (cell) => Boolean(cell && (cell.kind === 'bamboo' || cell.kind === 'soda_fountain' || cell.kind === 'gear'));
+      const isFixedAnchor = (cell) => Boolean(cell && (cell.kind === 'bamboo' || cell.kind === 'gear'));
       const settleColumns = () => {
         for (let c = 0; c < GRID_SIZE; c++) {
           let writeRow = GRID_SIZE - 1;
@@ -7745,7 +7532,7 @@
 
       this.checkGrapeBombPopSpawn();
       this.checkRockfallPopSpawn();
-      this.checkDynamitePopSpawn();
+      this.checkMolePopSpawn();
     }
 
     async finishTurn(advanceMonsterTurn, runGen = this._runGen || 0) {
@@ -7995,7 +7782,6 @@
 
       if (advanceMonsterTurn) {
         this.tickAtkBuffs();
-        this.tickMummyBlocks();
         this.tickSlimeBlocks();
         this.tickGearBlocks();
         const attacker = this.syncEnemyTurnQueue(false);
@@ -8530,7 +8316,7 @@
       const pulse =
         cell.booster === 'skill'
           ? 1 + Math.sin(this.time * 8.5) * 0.06
-          : cell.booster || hovered || cell.kind === 'grape_bomb' || cell.kind === 'treasure_chest' || cell.kind === 'mole' || cell.kind === 'dynamite' || cell.kind === 'soda_fountain' || cell.kind === 'honey_pot' || (cell.kind === 'ghost_lamp' && !cell.lampLit)
+          : cell.booster || hovered || cell.kind === 'grape_bomb' || cell.kind === 'treasure_chest' || cell.kind === 'mole' || cell.kind === 'honey_pot' || (cell.kind === 'ghost_lamp' && !cell.lampLit)
             ? 1 + Math.sin(this.time * 7) * 0.035
             : 1;
       const s = (this.cellPx - 4.5) * cell.scale * pulse * (hovered ? 1.05 : 1);
@@ -8564,23 +8350,8 @@
         ctx.restore();
         return;
       }
-      if (cell.kind === 'mummy') {
-        this.drawMummyBlock(ctx, x, y, s, rad, cell);
-        ctx.restore();
-        return;
-      }
       if (cell.kind === 'slime_block') {
         this.drawSlimeBlock(ctx, x, y, s, rad, cell);
-        ctx.restore();
-        return;
-      }
-      if (cell.kind === 'dynamite') {
-        this.drawDynamiteBlock(ctx, x, y, s, rad, cell);
-        ctx.restore();
-        return;
-      }
-      if (cell.kind === 'soda_fountain') {
-        this.drawSodaFountain(ctx, x, y, s, rad, cell);
         ctx.restore();
         return;
       }
@@ -9040,81 +8811,6 @@
       if (cell.waveTemp) this.drawHourglassTag(ctx, x, y, s);
     }
 
-    drawMummyBlock(ctx, x, y, s, rad, cell) {
-      // 🧻 미라 블록 (블랙페퍼 피라미드): 붕대 감긴 블록 + 2턴마다 주변 2칸 확산 카운터
-      const cx = x + s / 2;
-      const cy = y + s / 2;
-
-      this.roundRect(ctx, x, y + 2, s, s, rad * 0.9);
-      ctx.fillStyle = '#785a32';
-      ctx.fill();
-
-      ctx.save();
-      this.roundRect(ctx, x, y, s, s - 2, rad * 0.9);
-      ctx.clip();
-
-      const grad = ctx.createLinearGradient(x, y, x, y + s);
-      grad.addColorStop(0, '#fef3c7');
-      grad.addColorStop(0.55, '#e6cfa3');
-      grad.addColorStop(1, '#bfa06a');
-      ctx.fillStyle = grad;
-      ctx.fillRect(x, y, s, s);
-
-      // 붕대 스트립
-      ctx.strokeStyle = '#9a7b4f';
-      ctx.lineWidth = 1.6;
-      const bands = [0.22, 0.42, 0.64, 0.82];
-      bands.forEach((ratio, idx) => {
-        const y1 = y + s * ratio;
-        const tilt = idx % 2 === 0 ? -s * 0.07 : s * 0.07;
-        ctx.beginPath();
-        ctx.moveTo(x - 2, y1 + tilt);
-        ctx.lineTo(x + s + 2, y1 - tilt);
-        ctx.stroke();
-      });
-
-      // 눈 틈새 (어두운 그림자 밴드)
-      ctx.fillStyle = '#291c0e';
-      this.roundRect(ctx, x + s * 0.14, cy - s * 0.13, s * 0.72, s * 0.22, 4);
-      ctx.fill();
-
-      // 빛나는 미라 눈
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath();
-      ctx.arc(cx - s * 0.15, cy - s * 0.02, s * 0.065, 0, Math.PI * 2);
-      ctx.arc(cx + s * 0.15, cy - s * 0.02, s * 0.065, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#b45309';
-      ctx.beginPath();
-      ctx.arc(cx - s * 0.15, cy - s * 0.02, s * 0.026, 0, Math.PI * 2);
-      ctx.arc(cx + s * 0.15, cy - s * 0.02, s * 0.026, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // 외곽 테두리
-      this.roundRect(ctx, x + 1, y + 1, s - 2, s - 4, rad * 0.88);
-      ctx.strokeStyle = '#92400e';
-      ctx.lineWidth = 1.8;
-      ctx.stroke();
-
-      // 확산 카운터 배지 (2 또는 1)
-      const turns = Math.max(1, cell.spreadTurns || 2);
-      const bw = Math.max(13, s * 0.3);
-      const bx = x + s - bw - 1.5;
-      const by = y + s - bw - 2;
-      this.roundRect(ctx, bx, by, bw, bw, 4.5);
-      ctx.fillStyle = turns <= 1 ? '#dc2626' : '#78350f';
-      ctx.fill();
-      ctx.strokeStyle = '#fef3c7';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.font = `900 ${Math.max(8, Math.round(bw * 0.72))}px system-ui, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(String(turns), bx + bw / 2, by + bw / 2 + 0.5);
-    }
-
     drawSlimeBlock(ctx, x, y, s, rad, cell) {
       // 🟢 슬라임 블록 (버려진 실험실): 2턴마다 자신 제거 후 주변 2칸 분열·증식 + 카운트다운 배지
       const cx = x + s / 2;
@@ -9274,341 +8970,6 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(dir === 1 ? '↻' : '↺', bx + bw / 2, by + bw / 2 + 0.5);
-    }
-
-    drawDynamiteBlock(ctx, x, y, s, rad, cell) {
-      // 🧨 다이너마이트 (시나몬 광산): 주변 팝 2회 시 주위 14칸 대폭발
-      const cx = x + s / 2;
-      const cy = y + s / 2;
-      const fuse = Math.max(1, cell.fuse == null ? DYNAMITE_FUSE_MAX : cell.fuse);
-      const hot = fuse <= 1;
-      const t = this.time || 0;
-
-      // 대비감이 또렷한 광산 화로 톤 타일 배경 + 은은한 잔불 후광
-      ctx.save();
-      ctx.shadowColor = hot ? '#ef4444' : '#f97316';
-      ctx.shadowBlur = hot ? 12 : 9;
-      this.roundRect(ctx, x, y + 2.2, s, s, rad);
-      ctx.fillStyle = '#2b120a';
-      ctx.fill();
-
-      this.roundRect(ctx, x, y, s, s - 2, rad);
-      const bg = ctx.createLinearGradient(x, y, x, y + s);
-      bg.addColorStop(0, hot ? '#7c2d12' : '#573021');
-      bg.addColorStop(0.55, hot ? '#451a03' : '#351c14');
-      bg.addColorStop(1, '#1e0f0a');
-      ctx.fillStyle = bg;
-      ctx.fill();
-
-      const ember = ctx.createRadialGradient(cx, cy, s * 0.05, cx, cy, s * 0.52);
-      ember.addColorStop(0, hot ? 'rgba(251, 146, 60, 0.52)' : 'rgba(249, 115, 22, 0.34)');
-      ember.addColorStop(1, 'rgba(249, 115, 22, 0)');
-      ctx.fillStyle = ember;
-      ctx.fill();
-
-      ctx.strokeStyle = hot ? '#fde047' : '#fdba74';
-      ctx.lineWidth = 1.9;
-      ctx.stroke();
-      ctx.restore();
-
-      // 경쾌하게 기울어진 3연발 원통형 TNT 묶음
-      ctx.save();
-      ctx.translate(cx - s * 0.03, cy + s * 0.06);
-      ctx.rotate(-0.22);
-
-      const stickW = s * 0.165;
-      const stickH = s * 0.52;
-      const stickY = -stickH * 0.5;
-      const offsets = [-stickW * 0.98, 0, stickW * 0.98];
-
-      // 3개 원통 막대 (입체 좌→우 원통 그라데이션 + 진한 외곽선 + 광택)
-      for (let i = 0; i < offsets.length; i++) {
-        const ox = offsets[i];
-        const sx = ox - stickW / 2;
-        const sy = stickY + (i === 1 ? -s * 0.025 : 0);
-        this.roundRect(ctx, sx, sy, stickW, stickH, stickW * 0.42);
-        const sg = ctx.createLinearGradient(sx, sy, sx + stickW, sy);
-        sg.addColorStop(0, '#fca5a5');
-        sg.addColorStop(0.28, '#ef4444');
-        sg.addColorStop(0.75, '#b91c1c');
-        sg.addColorStop(1, '#7f1d1d');
-        ctx.fillStyle = sg;
-        ctx.fill();
-        ctx.strokeStyle = '#3b0a0a';
-        ctx.lineWidth = 1.45;
-        ctx.stroke();
-
-        // 상단 원통 뚜껑 하이라이트
-        ctx.beginPath();
-        ctx.ellipse(ox, sy + stickW * 0.28, stickW * 0.34, stickW * 0.14, 0, 0, Math.PI * 2);
-        ctx.fillStyle = '#fecaca';
-        ctx.fill();
-
-        // 세로 광택선
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.36)';
-        ctx.fillRect(sx + stickW * 0.18, sy + stickH * 0.16, stickW * 0.18, stickH * 0.68);
-      }
-
-      // 가죽/철제 결속 밴드 2줄 + 중앙 금속 리벳
-      const bandW = stickW * 3.12;
-      const bandH = Math.max(3.5, stickH * 0.15);
-      for (const frac of [0.22, 0.65]) {
-        const byBand = stickY + stickH * frac;
-        this.roundRect(ctx, -bandW / 2, byBand, bandW, bandH, 2.2);
-        const bgBand = ctx.createLinearGradient(0, byBand, 0, byBand + bandH);
-        bgBand.addColorStop(0, '#475569');
-        bgBand.addColorStop(0.5, '#1e293b');
-        bgBand.addColorStop(1, '#0f172a');
-        ctx.fillStyle = bgBand;
-        ctx.fill();
-        ctx.strokeStyle = '#020617';
-        ctx.lineWidth = 1.1;
-        ctx.stroke();
-
-        // 황금 리벳 2개
-        ctx.fillStyle = '#fde047';
-        ctx.beginPath();
-        ctx.arc(-bandW * 0.32, byBand + bandH * 0.5, Math.max(1.1, s * 0.026), 0, Math.PI * 2);
-        ctx.arc(bandW * 0.32, byBand + bandH * 0.5, Math.max(1.1, s * 0.026), 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // 중앙 작은 경고 다이아 라벨
-      ctx.fillStyle = '#fef08a';
-      ctx.strokeStyle = '#78350f';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(0, stickY + stickH * 0.41);
-      ctx.lineTo(s * 0.075, stickY + stickH * 0.5);
-      ctx.lineTo(0, stickY + stickH * 0.59);
-      ctx.lineTo(-s * 0.075, stickY + stickH * 0.5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // 꼬인 밧줄 도화선 (모래시계 ⏳와 겹치지 않도록 위-중앙 쪽으로 호를 그림)
-      const fuseBaseY = stickY - s * 0.025;
-      const tipX = -s * 0.02;
-      const tipY = fuseBaseY - s * 0.16;
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = '#451a03';
-      ctx.lineWidth = Math.max(3.2, s * 0.085);
-      ctx.beginPath();
-      ctx.moveTo(0, fuseBaseY);
-      ctx.bezierCurveTo(-s * 0.06, fuseBaseY - s * 0.11, s * 0.05, fuseBaseY - s * 0.18, tipX, tipY);
-      ctx.stroke();
-      ctx.strokeStyle = '#fde68a';
-      ctx.lineWidth = Math.max(1.7, s * 0.045);
-      ctx.stroke();
-
-      // 타오르는 2중 스파크 불꽃 (점화 직전엔 더 크게 깜빡임)
-      const pulse = 1 + Math.sin(t * (hot ? 22 : 13)) * (hot ? 0.22 : 0.12);
-      const spR = s * (hot ? 0.165 : 0.135) * pulse;
-      const glow = ctx.createRadialGradient(tipX, tipY, 0.5, tipX, tipY, spR * 1.45);
-      glow.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
-      glow.addColorStop(0.45, 'rgba(253, 224, 71, 0.85)');
-      glow.addColorStop(1, 'rgba(239, 68, 68, 0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath();
-      ctx.arc(tipX, tipY, spR * 1.45, 0, Math.PI * 2);
-      ctx.fill();
-
-      this.drawStar(ctx, tipX, tipY, 6, spR, spR * 0.44, hot ? '#fb923c' : '#facc15');
-      this.drawStar(ctx, tipX, tipY, 4, spR * 0.65, spR * 0.26, '#ffffff');
-      ctx.restore();
-
-      // 폭발 카운트다운 배지 (2 -> 1)
-      const bw = Math.max(13, s * 0.3);
-      const bx = x + s - bw - 1.5;
-      const by = y + s - bw - 2;
-      this.roundRect(ctx, bx, by, bw, bw, 4.5);
-      ctx.fillStyle = hot ? '#dc2626' : '#9a3412';
-      ctx.fill();
-      ctx.strokeStyle = '#fef3c7';
-      ctx.lineWidth = 1.3;
-      ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.font = `900 ${Math.max(8, Math.round(bw * 0.72))}px system-ui, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(String(fuse), bx + bw / 2, by + bw / 2 + 0.5);
-
-      if (cell.waveTemp) this.drawHourglassTag(ctx, x, y, s);
-    }
-
-    drawSodaFountain(ctx, x, y, s, rad, cell) {
-      // ⛲ 소다 분수 (소다 해협): 인접 블록 10개 파괴 시 세로줄 전체 시원하게 분출 파괴
-      const cx = x + s / 2;
-      const cy = y + s / 2;
-      const remain = Math.max(1, cell.sodaRemain == null ? SODA_FOUNTAIN_CHARGE_MAX : cell.sodaRemain);
-      const nearReady = remain <= 3;
-      const t = this.time || 0;
-
-      // 청량한 깊은 소다-민트 타일 배경
-      ctx.save();
-      ctx.shadowColor = nearReady ? '#67e8f9' : '#0ea5e9';
-      ctx.shadowBlur = nearReady ? 12 : 9;
-      this.roundRect(ctx, x, y + 2.2, s, s, rad);
-      ctx.fillStyle = '#082f49';
-      ctx.fill();
-
-      this.roundRect(ctx, x, y, s, s - 2, rad);
-      const bg = ctx.createLinearGradient(x, y, x, y + s);
-      bg.addColorStop(0, '#0c4a6e');
-      bg.addColorStop(0.5, '#0284c7');
-      bg.addColorStop(1, '#0369a1');
-      ctx.fillStyle = bg;
-      ctx.fill();
-
-      // 배경 탄산 기포 (은은하게 떠다님)
-      ctx.fillStyle = 'rgba(224, 242, 254, 0.25)';
-      const bgBubbles = [[-0.31, -0.26, 0.055], [0.3, -0.18, 0.045], [-0.28, 0.06, 0.038], [0.26, -0.32, 0.035]];
-      for (const [bxr, byr, brr] of bgBubbles) {
-        ctx.beginPath();
-        ctx.arc(cx + bxr * s, cy + byr * s, s * brr, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      ctx.strokeStyle = nearReady ? '#fef08a' : '#bae6fd';
-      ctx.lineWidth = 1.9;
-      ctx.stroke();
-      ctx.restore();
-
-      ctx.save();
-      // 우측 배지(⏳ / 카운트)와의 시각 균형을 위해 살짝 좌측 배치
-      const fxC = cx - s * 0.045;
-      const jetBob = Math.sin(t * (nearReady ? 12 : 7)) * s * 0.025;
-
-      // 1) 뒤쪽 양옆 아치형 소다 물줄기 (좌/우 둥글게 포물선 분출)
-      const nozzleY = cy + s * 0.05;
-      const drawArcStream = (dir) => {
-        ctx.strokeStyle = '#075985';
-        ctx.lineWidth = Math.max(4.2, s * 0.125);
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(fxC + dir * s * 0.02, nozzleY - s * 0.16);
-        ctx.bezierCurveTo(
-          fxC + dir * s * 0.15, cy - s * 0.35 + jetBob,
-          fxC + dir * s * 0.31, cy - s * 0.23,
-          fxC + dir * s * 0.27, cy + s * 0.1
-        );
-        ctx.stroke();
-
-        ctx.strokeStyle = '#7dd3fc';
-        ctx.lineWidth = Math.max(2.6, s * 0.08);
-        ctx.stroke();
-
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = Math.max(1.15, s * 0.036);
-        ctx.stroke();
-      };
-      drawArcStream(-1);
-      drawArcStream(1);
-
-      // 2) 중앙 솟구치는 풍성한 소다 물기둥
-      const colW = s * 0.165;
-      const colTop = cy - s * 0.3 + jetBob;
-      const colBot = nozzleY + s * 0.02;
-      ctx.beginPath();
-      ctx.moveTo(fxC - colW * 0.55, colBot);
-      ctx.quadraticCurveTo(fxC - colW * 0.45, (colTop + colBot) * 0.5, fxC - colW * 0.72, colTop + s * 0.06);
-      ctx.quadraticCurveTo(fxC, colTop - s * 0.08, fxC + colW * 0.72, colTop + s * 0.06);
-      ctx.quadraticCurveTo(fxC + colW * 0.45, (colTop + colBot) * 0.5, fxC + colW * 0.55, colBot);
-      ctx.closePath();
-      const colGrad = ctx.createLinearGradient(fxC - colW, colTop, fxC + colW, colTop);
-      colGrad.addColorStop(0, '#bae6fd');
-      colGrad.addColorStop(0.5, '#ffffff');
-      colGrad.addColorStop(1, '#7dd3fc');
-      ctx.fillStyle = colGrad;
-      ctx.fill();
-      ctx.strokeStyle = '#075985';
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-
-      // 꼭대기 부글거리는 탄산 거품 왕관 (3알)
-      const foamPts = [[-0.085, 0.02, 0.072], [0.085, 0.02, 0.072], [0, -0.04, 0.09]];
-      for (const [fx, fy, fr] of foamPts) {
-        const px = fxC + fx * s;
-        const py = colTop + fy * s;
-        ctx.beginPath();
-        ctx.arc(px, py, s * fr, 0, Math.PI * 2);
-        const fg = ctx.createRadialGradient(px - s * 0.02, py - s * 0.02, 0.5, px, py, s * fr);
-        fg.addColorStop(0, '#ffffff');
-        fg.addColorStop(0.7, '#e0f2fe');
-        fg.addColorStop(1, '#38bdf8');
-        ctx.fillStyle = fg;
-        ctx.fill();
-        ctx.strokeStyle = '#0369a1';
-        ctx.lineWidth = 1.1;
-        ctx.stroke();
-      }
-
-      // 3) 2단 조각 대리석·아쿠아 분수대 수반 (하단 고정)
-      // 받침 기둥
-      this.roundRect(ctx, fxC - s * 0.13, cy + s * 0.21, s * 0.26, s * 0.15, 3);
-      const pedG = ctx.createLinearGradient(fxC - s * 0.13, 0, fxC + s * 0.13, 0);
-      pedG.addColorStop(0, '#e0f2fe');
-      pedG.addColorStop(0.5, '#93c5fd');
-      pedG.addColorStop(1, '#3b82f6');
-      ctx.fillStyle = pedG;
-      ctx.fill();
-      ctx.strokeStyle = '#082f49';
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-
-      // 둥근 수반 그릇 본체
-      ctx.beginPath();
-      ctx.moveTo(fxC - s * 0.33, cy + s * 0.1);
-      ctx.quadraticCurveTo(fxC - s * 0.28, cy + s * 0.29, fxC, cy + s * 0.29);
-      ctx.quadraticCurveTo(fxC + s * 0.28, cy + s * 0.29, fxC + s * 0.33, cy + s * 0.1);
-      ctx.closePath();
-      const bowlG = ctx.createLinearGradient(fxC - s * 0.33, cy + s * 0.1, fxC + s * 0.33, cy + s * 0.29);
-      bowlG.addColorStop(0, '#f0f9ff');
-      bowlG.addColorStop(0.45, '#bae6fd');
-      bowlG.addColorStop(1, '#0284c7');
-      ctx.fillStyle = bowlG;
-      ctx.fill();
-      ctx.strokeStyle = '#082f49';
-      ctx.lineWidth = 1.7;
-      ctx.stroke();
-
-      // 수반 위쪽 물결 테두리 (청량한 소다 수면)
-      ctx.beginPath();
-      ctx.ellipse(fxC, cy + s * 0.1, s * 0.33, s * 0.075, 0, 0, Math.PI * 2);
-      ctx.fillStyle = '#38bdf8';
-      ctx.fill();
-      ctx.strokeStyle = '#082f49';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      // 수반 광택 + 작은 거품 방울
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.ellipse(fxC - s * 0.13, cy + s * 0.09, s * 0.085, s * 0.026, -0.1, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(fxC - s * 0.2, cy - s * 0.05 + jetBob * 0.7, s * 0.034, 0, Math.PI * 2);
-      ctx.arc(fxC + s * 0.21, cy - s * 0.06 - jetBob * 0.7, s * 0.03, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // 분출 카운트다운 배지 (10 -> 1)
-      const bw = Math.max(15, s * 0.34);
-      const bx = x + s - bw - 1.5;
-      const by = y + s - bw - 2;
-      this.roundRect(ctx, bx, by, bw, bw * 0.9, 4.5);
-      ctx.fillStyle = nearReady ? '#ea580c' : '#082f49';
-      ctx.fill();
-      ctx.strokeStyle = nearReady ? '#fef08a' : '#e0f2fe';
-      ctx.lineWidth = 1.3;
-      ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.font = `900 ${Math.max(8, Math.round(bw * 0.62))}px system-ui, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(String(remain), bx + bw / 2, by + (bw * 0.9) / 2 + 0.5);
-
-      if (cell.waveTemp) this.drawHourglassTag(ctx, x, y, s);
     }
 
     drawLightPrisonOverlay(ctx, x, y, s, rad, cell) {
@@ -10099,8 +9460,6 @@
         this.drawMoleBlock(ctx, pad, pad, s, rad, { waveTemp: opts.waveTemp !== false });
       } else if (gimmickId === 'shell_block') {
         this.drawShellBlock(ctx, pad, pad, s, rad, { waveTemp: Boolean(opts.waveTemp) });
-      } else if (gimmickId === 'mummy') {
-        this.drawMummyBlock(ctx, pad, pad, s, rad, { spreadTurns: opts.spreadTurns ?? 2 });
       } else if (gimmickId === 'light_prison') {
         const blk = BLOCKS[opts.color ?? 1] || BLOCKS[1];
         this.roundRect(ctx, pad, pad + 2, s, s, rad);
@@ -10115,10 +9474,6 @@
         ctx.fill();
         this.drawClearIcon(ctx, pad + s / 2, pad + s / 2 + 0.5, s * 0.3, blk.shape, blk.dark);
         this.drawLightPrisonOverlay(ctx, pad, pad, s, rad, { lightPrisonTemp: Boolean(opts.waveTemp) });
-      } else if (gimmickId === 'dynamite') {
-        this.drawDynamiteBlock(ctx, pad, pad, s, rad, { waveTemp: Boolean(opts.waveTemp), fuse: opts.fuse != null ? opts.fuse : DYNAMITE_FUSE_MAX });
-      } else if (gimmickId === 'soda_fountain') {
-        this.drawSodaFountain(ctx, pad, pad, s, rad, { waveTemp: opts.waveTemp !== false, sodaRemain: opts.sodaRemain != null ? opts.sodaRemain : SODA_FOUNTAIN_CHARGE_MAX });
       } else if (gimmickId === 'hard_ice') {
         this.drawHardIceBlock(ctx, pad, pad, s, rad, { hp: opts.hp ?? 2, waveTemp: Boolean(opts.waveTemp) });
       } else if (gimmickId === 'honey_pot') {
@@ -14470,9 +13825,7 @@
       const gmId = document.getElementById('mp-dbg-sel-spawn-gm')?.value;
       closeDebugModal();
       if (gmId === 'light_prison') game.spawnLightPrisonGimmick(3, false);
-      else if (gmId === 'soda_fountain') game.initWaveSodaFountains();
       else if (gmId === 'bamboo') game.initWaveBambooStalks(true);
-      else if (gmId === 'mummy') game.spawnGimmickBlocks('mummy', 2, { spreadTurns: 2, waveTemp: false });
       else if (gmId === 'hard_ice') game.spawnGimmickBlocks('hard_ice', 3, { hp: 2, waveTemp: false });
       else if (gmId === 'ghost_lamp') game.spawnGimmickBlocks('ghost_lamp', 2, { waveTemp: true, lampLit: false });
       else if (gmId === 'rockfall') game.spawnTopRowRockfalls(2, false);
@@ -16606,8 +15959,8 @@
         const src = MONSTER_SPRITES[m.art] || '';
         const wk = BLOCKS[m.weakness];
         const curGm = game?.currentStage?.gimmick || null;
-        const baseGmIcon = curGm === 'slime_block' ? '🟢' : (curGm === 'soul' || (!isEndless && SOUL_MONSTERS.has(m.key))) ? '👻' : (curGm === 'mummy' || (!isEndless && MUMMY_MONSTERS.has(m.key))) ? '🧻' : (curGm === 'light_prison' || (!isEndless && LIGHT_PRISON_MONSTERS.has(m.key))) ? '✨' : (curGm === 'hard_ice' || (!isEndless && HARD_ICE_MONSTERS.has(m.key))) ? '🧊' : '';
-        const baseGmName = curGm === 'slime_block' ? ' + 슬라임 블록' : (curGm === 'soul' || (!isEndless && SOUL_MONSTERS.has(m.key))) ? ' + 영혼 블록' : (curGm === 'mummy' || (!isEndless && MUMMY_MONSTERS.has(m.key))) ? ' + 미라 블록' : (curGm === 'light_prison' || (!isEndless && LIGHT_PRISON_MONSTERS.has(m.key))) ? ' + 빛의 감옥' : (curGm === 'hard_ice' || (!isEndless && HARD_ICE_MONSTERS.has(m.key))) ? ' + 단단한 얼음' : '';
+        const baseGmIcon = curGm === 'slime_block' ? '🟢' : (curGm === 'soul' || (!isEndless && SOUL_MONSTERS.has(m.key))) ? '👻' : (curGm === 'light_prison' || (!isEndless && LIGHT_PRISON_MONSTERS.has(m.key))) ? '✨' : (curGm === 'hard_ice' || (!isEndless && HARD_ICE_MONSTERS.has(m.key))) ? '🧊' : '';
+        const baseGmName = curGm === 'slime_block' ? ' + 슬라임 블록' : (curGm === 'soul' || (!isEndless && SOUL_MONSTERS.has(m.key))) ? ' + 영혼 블록' : (curGm === 'light_prison' || (!isEndless && LIGHT_PRISON_MONSTERS.has(m.key))) ? ' + 빛의 감옥' : (curGm === 'hard_ice' || (!isEndless && HARD_ICE_MONSTERS.has(m.key))) ? ' + 단단한 얼음' : '';
         const bossMark = getBossTurnHintMark(m);
         const gmIcon = baseGmIcon;
         const gmName = baseGmName + (bossMark ? ` · ${bossMark.badge}` : '');
@@ -17019,7 +16372,7 @@
         }
         const gmIcon = bossMark
           ? bossMark.icon
-          : (game?.currentStage?.gimmick === 'slime_block' ? '🟢' : SOUL_MONSTERS.has(nextMon.key) ? '👻' : MUMMY_MONSTERS.has(nextMon.key) ? '🧻' : LIGHT_PRISON_MONSTERS.has(nextMon.key) ? '✨' : HARD_ICE_MONSTERS.has(nextMon.key) ? '🧊' : '');
+          : (game?.currentStage?.gimmick === 'slime_block' ? '🟢' : SOUL_MONSTERS.has(nextMon.key) ? '👻' : LIGHT_PRISON_MONSTERS.has(nextMon.key) ? '✨' : HARD_ICE_MONSTERS.has(nextMon.key) ? '🧊' : '');
         if (tbName) tbName.textContent = nextMon.name;
         if (tbGm) tbGm.textContent = gmIcon;
         if (tbCount) tbCount.textContent = isFrozenNow ? `❄️ ${turnsLeft}턴` : (turnsLeft <= 1 ? '⚠️ 1턴!' : `${turnsLeft}턴`);
@@ -17050,13 +16403,13 @@
                         ? `🔒 절대 방패 · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name}만 1.5배 · 그 외 완전 면역(0)`
                         : `🔒 보스 절대 방패 · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name}만 1배 · 그 외 완전 면역(0)`)
                     : bossMark.isMobShield
-                      ? `🛡️ 속성 방패 · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name} 1.5배 · 기믹 1배 · 스킬 1/2`
+                      ? `🛡️ 속성 방패 · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name} 1.5배 · 기믹·스킬 1/2`
                       : bossMark.isTypeB
                         ? (bossMark.kind === 'gimmick'
                             ? (nextMon.key === 'giantbear'
                                 ? '🛡️ 보스 · 🍯꿀 블록 2배 · 그 외 면역(0)'
                                 : `🛡️ 보스 · ${bossMark.icon}${bossMark.spBoss?.gimmickWeakLabel || '기믹'}만 1배 · 그 외 면역(0)`)
-                            : `🛡️ 보스 · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name} 1배 · 기믹 1배 · 스킬 1/2`)
+                            : `🛡️ 보스 · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name} 1배 · 기믹·스킬 1/2`)
                         : (bossMark.kind === 'gimmick'
                             ? `👑 보스 · ${bossMark.icon}${bossMark.spBoss?.gimmickWeakLabel || '기믹'} 약점 1배 · 그 외 1/2`
                             : `👑 보스 · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name} 약점 1배 · 그 외 1/2`))
