@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.31.1
+//@version 0.31.2
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.31.1
+//@display-name 퍼즐온리 블라스트 0.31.2
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.31.1)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.31.2)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -13446,19 +13446,19 @@
         if (msgEl) {
           if (isTypeB) {
             msgEl.innerHTML = isHoneyBoss
-              ? `<b>${sp ? sp.badgeLabel : '🛡️ 기믹 전용 보스'}!</b> 이 보스는 <b>🍯 꿀 묻은 블록 타격만 2배 피해</b>를 입고, <b>꿀 없는 일반·스킬 공격은 피해를 받지 않습니다(면역)!</b> 공격 턴 옆 마크(<b>${mark ? mark.badge : '🛡️🍯전용'}</b>)가 약점 힌트예요!`
-              : `<b>${sp ? sp.badgeLabel : '🛡️ 기믹 전용 보스'}!</b> 이 보스는 <b>${mark ? mark.icon : '✨'} ${gmLbl} 공격만 1배 피해</b>를 입고, <b>그 외 모든 공격은 피해를 받지 않습니다(면역)!</b> 공격 턴 옆 마크(<b>${mark ? mark.badge : '🛡️전용'}</b>)가 약점 힌트예요!`;
+              ? `<b>${sp ? sp.badgeLabel : '🛡️ 기믹 전용 보스'}!</b> 보스는 공격 시 <b>❤️ 2 데미지</b>를 주며, <b>🍯 꿀 묻은 블록 타격만 2배 피해</b>를 입고 <b>꿀 없는 일반·스킬 공격은 피해를 받지 않습니다(면역)!</b> 공격 턴 옆 마크(<b>${mark ? mark.badge : '🛡️🍯전용'}</b>)가 약점 힌트예요!`
+              : `<b>${sp ? sp.badgeLabel : '🛡️ 기믹 전용 보스'}!</b> 보스는 공격 시 <b>❤️ 2 데미지</b>를 주며, <b>${mark ? mark.icon : '✨'} ${gmLbl} 공격만 1배 피해</b>를 입고 <b>그 외 모든 공격은 피해를 받지 않습니다(면역)!</b> 공격 턴 옆 마크(<b>${mark ? mark.badge : '🛡️전용'}</b>)가 약점 힌트예요!`;
           } else {
-            msgEl.innerHTML = `<b>${sp ? sp.badgeLabel : '기믹 약점 보스'}!</b> 이 보스는 <b>${mark ? mark.icon : '✨'} ${gmLbl} 기믹 자체가 약점</b>입니다! 보스의 <b>공격 턴 옆 마크(${mark ? mark.badge : '✨약점'})</b>가 약점의 힌트이며, <b>기믹 공격은 1배 · 그 외 모든 공격은 1/2 피해</b>만 들어가요!`;
+            msgEl.innerHTML = `<b>${sp ? sp.badgeLabel : '기믹 약점 보스'}!</b> 보스는 공격 시 <b>❤️ 2 데미지</b>를 주며, <b>${mark ? mark.icon : '✨'} ${gmLbl} 기믹 자체가 약점</b>입니다! 보스의 <b>공격 턴 옆 마크(${mark ? mark.badge : '✨약점'})</b>가 약점의 힌트이며, <b>기믹 공격은 1배 · 그 외 모든 공격은 1/2 피해</b>만 들어가요!`;
           }
         }
       } else {
         if (stepEl) stepEl.textContent = isTypeB ? '🛡️ 약점 전용 보스!' : '👑 보스 약점!';
         if (msgEl) {
           if (isTypeB) {
-            msgEl.innerHTML = `<b>방패가 붙은 속성 약점 보스입니다!</b> 이 보스는 <b>약점(${wk.emoji} ${wk.name}) 피해 1배 · 비약점 동료 스킬 1/2</b>만 적용되며, <b>비약점 일반 공격은 피해를 받지 않습니다(0)!</b> 공격 턴 옆 <b>${mark ? mark.badge : `🛡️${wk.emoji}전용`}</b> 마크를 보고 약점이나 동료 스킬로 공략하세요!`;
+            msgEl.innerHTML = `<b>방패가 붙은 속성 약점 보스입니다!</b> 보스는 공격 시 <b>❤️ 2 데미지</b>를 주며, <b>약점(${wk.emoji} ${wk.name}) 피해 1배 · 비약점 동료 스킬 1/2</b>만 적용되고 <b>비약점 일반 공격은 피해를 받지 않습니다(0)!</b> 공격 턴 옆 <b>${mark ? mark.badge : `🛡️${wk.emoji}전용`}</b> 마크를 보고 약점이나 동료 스킬로 공략하세요!`;
           } else {
-            msgEl.innerHTML = `<b>보스는 약점(${wk.emoji} ${wk.name}) 피해를 1배로 받고, 그 외 피해는 1/2만 받습니다!</b> 보스의 <b>공격 턴 옆 마크(${mark ? mark.badge : `${wk.emoji}약점`})</b>가 약점의 힌트예요!`;
+            msgEl.innerHTML = `<b>보스는 공격 시 ❤️ 2 데미지를 주며, 약점(${wk.emoji} ${wk.name}) 피해를 1배 · 그 외 피해는 1/2만 받습니다!</b> 보스의 <b>공격 턴 옆 마크(${mark ? mark.badge : `${wk.emoji}약점`})</b>가 약점의 힌트예요!`;
           }
         }
       }
@@ -14398,7 +14398,7 @@
     const seen = new Set(Array.isArray(saveData.seenMonsters) ? saveData.seenMonsters : []);
 
     if (codexTab === 'bosses') {
-      if (sub) sub.textContent = '보스는 약점에 1배 데미지를 받고, 그 외에는 1/2 데미지를 받습니다.';
+      if (sub) sub.textContent = '보스는 공격 시 ❤️ 2 데미지를 주며, 약점에 1배 · 그 외에는 1/2 데미지를 받습니다.';
       const allBosses = STAGES.map((st) => {
         const bKey = st.bossKey || st.bossWave?.find((e) => e.boss)?.key;
         const base = bKey ? findMonsterBase(bKey) : null;
@@ -16369,7 +16369,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.31.1 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.31.2 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }

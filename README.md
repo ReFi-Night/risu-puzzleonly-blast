@@ -7,6 +7,8 @@ RisuAI 채팅 도중에 켜서 즐길 수 있는 탭-투-블라스트 퍼즐 RPG
 2. 이후 새 버전이 올라오면 RisuAI 플러그인 목록에서 **업데이트** 버튼만으로 최신 버전으로 자동 갱신됩니다 (`//@update-url` 지원).
 
 ## 현재 버전
+- **v0.31.2**:
+  - **보스 가이드 & 보스 도감 2 데미지 안내 추가 (`renderCoachOverlay` · `renderCodexModal`)**: 보스 첫 조우 스포트라이트 가이드(일반·속성 방패·기믹 전용 보스 4종 안내 문구) 및 보스 도감 상단 안내에 **보스 공격 시 ❤️ 2 데미지** 서술 추가
 - **v0.31.1**:
   - **스킬 파괴 블록 스킬 충전 제외 (`executeSkillAt` · `blastCell`)**: 동료 스킬로 직접 파괴한 블록은 스킬 게이지 충전에 포함되지 않도록 변경
   - **동료 영입 & 강화 `+5강 추가 능력` 줄바꿈 서술 (`getEffectiveSkillBaseDesc` · `getEffectiveSkillDesc` · `renderShopModal`)**: 기본 스킬 설명 아래 별도 줄(`.mp-shop-subdesc`)로 `+5강 추가` 능력을 구분 표시하고 영입/해금 모달에도 줄바꿈 적용
