@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.33.0
+//@version 0.33.1
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.33.0
+//@display-name 퍼즐온리 블라스트 0.33.1
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.0)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.1)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -16,7 +16,7 @@
  * - 동료 24인 체계(+5강 시 부가 능력 해금) & 진행도 연동 동행 슬롯 해금(1→2→최대 3명 · 영입 축하 팝업 및 동행 확장 축하 팝업 지원)
  * - RisuAI 채팅 메시지 입력 시 🎟️ 부스터 이용권(💣 폭탄 · 🚀 폭죽 · 🌈 무지개) 중 랜덤 1장 지급, 스테이지 진입 시 보드 오버레이에서 자유 선택 사용!
  * - 동적 4색 보드(보스 약점 최우선 → 동행 동료 최대 3인 속성 → 일반 적 약점 → 기타 랜덤) + 연타 가능한 쾌속 구체/입력 버퍼링!
- * - 17개 랜드 × 3~5스테이지 × 3웨이브 · 총 63종 몬스터(일반 49 · 보스 14) + 올클리어 엔드 컨텐츠 🌌 무한 던전(5색 보드 · 4인 드래프트 · 30HP · 7W 보스/정비소 · 타입 B 중심)!
+ * - 17개 랜드 × 3~5스테이지 × 3웨이브 · 총 63종 몬스터(일반 49 · 보스 14) + 올클리어 엔드 컨텐츠 🌌 무한 던전(5색 보드 · 4인 드래프트 · 30HP · 7W 보스/정비소 · 층당 💎7 · 10층+ 절대 방패)!
  * - 스테이지 공식 기믹 13종 + 3단계 라이브 튜토리얼 & 기믹 도감
  *
  * 설치 방법:
@@ -2121,8 +2121,8 @@
   const ENDLESS_MAX_COMPANIONS = 4;
   const ENDLESS_DRAFT_POOL_SIZE = 6;
   const ENDLESS_SWAP_OFFER_SIZE = 3;
-  const ENDLESS_FLOOR_CRYSTAL_REWARD = 10;
-  const ENDLESS_STRICT_MIN_FLOOR = 8; // 7층 돌파 후(8층+) 낮은 확률로 약점 외 완전 면역 적 등장
+  const ENDLESS_FLOOR_CRYSTAL_REWARD = 7;
+  const ENDLESS_STRICT_MIN_FLOOR = 10; // 10층(W64)부터 절대 방패(약점 외 완전 면역) 출현: 웨이브당 최대 1체 · 층당 3~5체 · 보스 100% 확정
 
   const ENDLESS_BLESSINGS = [
     {
@@ -2267,15 +2267,17 @@
   function getEndlessEnemyAtkDmg(floor, isBoss) {
     const fl = Math.max(1, Math.floor(Number(floor) || 1));
     if (isBoss) {
-      if (fl <= 1) return 4;
-      if (fl <= 3) return 5;
-      if (fl <= 5) return 6;
-      return Math.min(9, 6 + Math.floor((fl - 4) / 2));
+      if (fl <= 2) return 4;
+      if (fl <= 5) return 5;
+      if (fl <= 7) return 6;
+      if (fl <= 10) return 7;
+      return Math.min(10, 7 + Math.floor((fl - 9) / 2));
     }
-    if (fl <= 2) return 2;
-    if (fl <= 4) return 3;
-    if (fl <= 6) return 4;
-    return Math.min(6, 4 + Math.floor((fl - 5) / 2));
+    if (fl <= 3) return 2;
+    if (fl <= 6) return 3;
+    if (fl <= 8) return 4;
+    if (fl <= 10) return 5;
+    return Math.min(7, 5 + Math.floor((fl - 9) / 2));
   }
 
   function pickEndlessFloorPlan(floor, usedGimmicks = [], usedBosses = []) {
@@ -2310,6 +2312,8 @@
     const bossWeakness = typeof bossBase.bossWeakness === 'number'
       ? bossBase.bossWeakness
       : (typeof bossBase.weakness === 'number' ? bossBase.weakness : Math.floor(Math.random() * BLOCKS.length));
+    // 10층 이상: 층당 일반 웨이브(1~6W)에 등장할 절대 방패 총량 3~5개 배정 (웨이브당 최대 1개)
+    const strictBudget = fl >= ENDLESS_STRICT_MIN_FLOOR ? (3 + Math.floor(Math.random() * 3)) : 0;
 
     return {
       floor: fl,
@@ -2320,6 +2324,7 @@
       bossName: bossBase.name,
       bossArt: bossBase.art,
       bossWeakness,
+      strictBudget,
       usedGimmicks: nextUsedGimmicks,
       usedBosses: nextUsedBosses,
     };
@@ -2359,8 +2364,11 @@
     const waveInFloor = getEndlessWaveInFloor(w);
     const isBoss = waveInFloor === ENDLESS_BOSS_INTERVAL;
 
-    // 웨이브/층 스케일링: 1층은 첫 정비소(7W 보스)까지 짜릿하게 돌파 가능하도록 잡고, 2층~고층은 기믹과 함께 가파르게 상승
-    const floorScale = 1 + (floor - 1) * 0.25 + Math.max(0, floor - 3) * 0.08;
+    // 1~7층(49W) 인간계: 완만한 성장(+14%/층)으로 풀강+전략이면 돌파 가능
+    // 8층(50W)~ 극한 영역: 급가속(+22%/층, 11층+는 +34%/층 · 10층부터 절대 방패 전면 도입)
+    const floorScale = floor <= 7
+      ? (1 + (floor - 1) * 0.14)
+      : (1.84 + (floor - 7) * 0.22 + Math.max(0, floor - 10) * 0.12);
     const waveSubScale = 1 + (waveInFloor - 1) * 0.04;
 
     if (isBoss) {
@@ -2370,11 +2378,11 @@
         ? endlessState.floorBossWeakness
         : (typeof base.bossWeakness === 'number' ? base.bossWeakness : base.weakness);
       const bossHp = Math.max(280, Math.round((350 * floorScale) / STAT_SCALE) * STAT_SCALE);
-      const atkTurns = floor <= 4 ? 4 : 3;
+      // 1~7층 보스 4턴 · 8층(50W)~ 보스 3턴 가속!
+      const atkTurns = floor <= 7 ? 4 : 3;
       const atkDmg = getEndlessEnemyAtkDmg(floor, true);
-      // 7층 돌파 후(8층+): 낮은 확률(20% → 최대 35%)로 약점 속성 외 완전 면역 보스 출현
-      const bossStrictChance = floor >= ENDLESS_STRICT_MIN_FLOOR ? Math.min(0.35, 0.20 + (floor - ENDLESS_STRICT_MIN_FLOOR) * 0.03) : 0;
-      const isStrictImmune = bossStrictChance > 0 && Math.random() < bossStrictChance;
+      // 10층 이상 보스는 반드시 절대 방패(약점 속성 외 완전 면역) 확정!
+      const isStrictImmune = floor >= ENDLESS_STRICT_MIN_FLOOR;
       return [
         {
           id: nextMonsterId++,
@@ -2405,8 +2413,9 @@
       ];
     }
 
-    // 일반 웨이브 (1~6W): 2~3마리, 대부분(약 85%) 속성 방패 · 8층+는 낮은 확률로 약점 외 완전 면역 적 등장
-    const count = waveInFloor <= 2 ? 2 : (waveInFloor >= 5 || (floor >= 2 && waveInFloor >= 4) ? 3 : 2);
+    // 일반 웨이브 (1~6W): 2~3마리, 대부분(약 85%) 속성 방패
+    // 10층+: 한 웨이브당 최대 1체, 한 층(6개 일반 웨이브)당 총 3~5체까지만 절대 방패 출현
+    const count = waveInFloor <= 2 ? 2 : (waveInFloor >= 5 || (floor >= 3 && waveInFloor >= 4) ? 3 : 2);
     const pool = [...NORMAL_MONSTERS];
     for (let i = pool.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -2415,20 +2424,34 @@
     const baseMobHp = (count >= 3 ? 95 : 120) * floorScale * waveSubScale;
     const mobHp = Math.max(80, Math.round(baseMobHp / STAT_SCALE) * STAT_SCALE);
     const atkDmg = getEndlessEnemyAtkDmg(floor, false);
-    const mobStrictChance = floor >= ENDLESS_STRICT_MIN_FLOOR ? Math.min(0.30, 0.15 + (floor - ENDLESS_STRICT_MIN_FLOOR) * 0.03) : 0;
-    const maxStrictPerWave = floor >= 10 ? 2 : 1;
+
+    let spawnStrictThisWave = false;
+    if (floor >= ENDLESS_STRICT_MIN_FLOOR) {
+      const budget = (endlessState && typeof endlessState.floorStrictBudget === 'number')
+        ? endlessState.floorStrictBudget
+        : 4;
+      const alreadySpawned = (endlessState && typeof endlessState.floorStrictSpawned === 'number')
+        ? endlessState.floorStrictSpawned
+        : 0;
+      const remainingBudget = Math.max(0, budget - alreadySpawned);
+      const remainingNormalWaves = Math.max(1, (ENDLESS_BOSS_INTERVAL - 1) - waveInFloor + 1);
+      if (remainingBudget > 0 && Math.random() < (remainingBudget / remainingNormalWaves)) {
+        spawnStrictThisWave = true;
+        if (endlessState) endlessState.floorStrictSpawned = alreadySpawned + 1;
+      }
+    }
+    const strictSlotIdx = spawnStrictThisWave ? Math.floor(Math.random() * count) : -1;
 
     const picks = [];
     let typeBCount = 0;
-    let strictCount = 0;
     for (let i = 0; i < count; i++) {
       const base = pool[i % pool.length];
-      const isStrictImmune = mobStrictChance > 0 && strictCount < maxStrictPerWave && Math.random() < mobStrictChance;
+      const isStrictImmune = i === strictSlotIdx;
       let isTypeB = isStrictImmune || Math.random() < 0.85;
       if (i === count - 1 && typeBCount === 0) isTypeB = true;
-      if (isStrictImmune) strictCount++;
       if (isTypeB) typeBCount++;
-      const atkTurns = (floor >= 5 && i === 0 && Math.random() < 0.35) ? 2 : 3;
+      // 8층+ 선두 몹 35% 확률 2턴 가속
+      const atkTurns = (floor >= 8 && i === 0 && Math.random() < 0.35) ? 2 : 3;
       picks.push({
         id: nextMonsterId++,
         slotIndex: i,
@@ -4238,6 +4261,8 @@
         floorBossWeakness: floor1.bossWeakness,
         usedGimmicks: floor1.usedGimmicks,
         usedBosses: floor1.usedBosses,
+        floorStrictBudget: floor1.strictBudget || 0,
+        floorStrictSpawned: 0,
         pendingRest: null,
         chargeFrac: {},
         crystalsEarned: 0,
@@ -4356,6 +4381,10 @@
       es.floorBossWeakness = nextPlan.bossWeakness;
       es.usedGimmicks = nextPlan.usedGimmicks || es.usedGimmicks;
       es.usedBosses = nextPlan.usedBosses || es.usedBosses;
+      es.floorStrictBudget = typeof nextPlan.strictBudget === 'number'
+        ? nextPlan.strictBudget
+        : (es.floor >= ENDLESS_STRICT_MIN_FLOOR ? (3 + Math.floor(Math.random() * 3)) : 0);
+      es.floorStrictSpawned = 0;
       es.pendingRest = null;
 
       this.clearEndlessFloorGimmicks();
@@ -4469,6 +4498,8 @@
           floorBossWeakness: typeof es.floorBossWeakness === 'number' ? es.floorBossWeakness : fallbackPlan.bossWeakness,
           usedGimmicks: Array.isArray(es.usedGimmicks) ? es.usedGimmicks : [],
           usedBosses: Array.isArray(es.usedBosses) ? es.usedBosses : [],
+          floorStrictBudget: typeof es.floorStrictBudget === 'number' ? es.floorStrictBudget : (fallbackPlan.strictBudget || 0),
+          floorStrictSpawned: Math.max(0, Math.floor(Number(es.floorStrictSpawned) || 0)),
           pendingRest: es.pendingRest || null,
           chargeFrac: es.chargeFrac && typeof es.chargeFrac === 'object' ? es.chargeFrac : {},
           crystalsEarned: Math.max(0, Math.floor(Number(es.crystalsEarned) || 0)),
@@ -15487,9 +15518,13 @@
       const wk = BLOCKS[nf.bossWeakness] || BLOCKS[0];
       const nextStartW = (restData.clearedWave || 7) + 1;
       const nextBossW = nextStartW + ENDLESS_BOSS_INTERVAL - 1;
+      const isStrictFloor = (nf.floor || 1) >= ENDLESS_STRICT_MIN_FLOOR;
+      const bossShieldTag = isStrictFloor
+        ? `<b style="color:#fca5a5;">🔒${wk.emoji}${wk.name} 절대 방패 (완전 면역)</b>`
+        : `<b style="color:#fde047;">🛡️${wk.emoji}${wk.name} 전용 방패</b>`;
       previewEl.innerHTML =
-        `🔮 <b>다음 구역 (${nf.floor}층 · W.${nextStartW}~${nextBossW})</b>: ${nf.themeLabel}<br/>` +
-        `👑 <b>${nf.floor}층 보스 예고</b>: ${nf.bossName} (<b style="color:#fde047;">🛡️${wk.emoji}${wk.name} 전용 방패</b>)`;
+        `🔮 <b>다음 구역 (${nf.floor}층 · W.${nextStartW}~${nextBossW})</b>: ${nf.themeLabel}${isStrictFloor ? ' · <b style="color:#fca5a5;">🔒 절대 방패 출현</b>' : ''}<br/>` +
+        `👑 <b>${nf.floor}층 보스 예고</b>: ${nf.bossName} (${bossShieldTag})`;
     }
     if (bCountEl) {
       const totalStacks = Object.values(es.blessings || {}).reduce((s, v) => s + (v || 0), 0);
@@ -15637,7 +15672,7 @@
           <div class="mp-stage-thumb" style="display:flex;align-items:center;justify-content:center;font-size:26px;background:radial-gradient(circle, rgba(192,132,252,0.38), rgba(15,23,42,0.8));border-radius:10px;">🌌</div>
           <div class="mp-stage-info">
             <div class="mp-stage-name" style="color:#fef08a;">🌌 무한 던전 ${endlessRunning ? `<span class="mp-stage-pill playing">▶ ${game.endlessState?.floor || 1}층 W.${game.waveNum}</span>` : ebWave > 0 ? `<span class="mp-stage-pill clear">🏆 최고 ${ebWave}W (${ebFloor}층)</span>` : '<span class="mp-stage-pill clear">ENDGAME</span>'} <span class="mp-stage-pill" style="background:rgba(56,189,248,0.22);border-color:#7dd3fc;color:#e0f2fe;">💎 ${crysCnt.toLocaleString()}</span></div>
-            <div class="mp-stage-sub" style="color:#e9d5ff;">5색 보드 · 4인 드래프트 · ❤️30 · 층당 💎10 · 🛡️ 속성 방패</div>
+            <div class="mp-stage-sub" style="color:#e9d5ff;">5색 보드 · 4인 드래프트 · ❤️30 · 층당 💎7 · 🛡️ 속성 방패</div>
           </div>
           <div class="mp-stage-go" style="color:#fde047;">${endlessRunning ? '새 도전 →' : '출격 →'}</div>
         </button>`
@@ -18093,7 +18128,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.0 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.1 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
