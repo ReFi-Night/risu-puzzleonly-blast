@@ -1,17 +1,17 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.32.0
+//@version 0.32.1
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.32.0
+//@display-name 퍼즐온리 블라스트 0.32.1
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.32.0)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.32.1)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
- * - 중앙 적 공격 카운트다운(교대 공격 · 일반 3~4턴 / 보스 4~6턴 · 웨이브 내 처치 시 잔여 턴 최소 2턴 승계) + 스테이지 진행 비례 난이도 상승
+ * - 중앙 적 공격 카운트다운(교대 공격 · 일반 3턴 통일 / 보스 4~6턴 · 웨이브 내 처치 시 잔여 턴 최소 2턴 승계) + 스테이지 진행 비례 난이도 상승
  * - 웨이브 구성: 일반 스테이지(1→1→2마리) · 보스 스테이지(2→3→보스 단독 1마리)
  * - 동료 24인 체계(+5강 시 부가 능력 해금) & 진행도 연동 동행 슬롯 해금(1→2→최대 3명 · 영입 축하 팝업 및 동행 확장 축하 팝업 지원)
  * - RisuAI 채팅 메시지 입력 시 🎟️ 부스터 이용권(💣 폭탄 · 🚀 폭죽 · 🌈 무지개) 중 랜덤 1장 지급, 스테이지 진입 시 보드 오버레이에서 자유 선택 사용!
@@ -1392,16 +1392,16 @@
       speech: 'casual',
       skillName: '크로스보우 샷',
       icon: '🎯',
-      color: '#26c963',
-      reqColor: 2, // 풀
-      reqLabel: '🍃 풀 블록 30개',
+      color: '#ff4757',
+      reqColor: 0, // 불
+      reqLabel: '🔥 불 블록 30개',
       chargeMax: 30,
       baseDestroy: 15,
       cost: 1500,
-      element: 2,
+      element: 0,
       unlockSubClear: { stageId: 'bourbon_canyon', subStage: 1 },
-      desc: '이 위치와 무작위 구간들 세로 15칸 파괴 → 🍃 풀 속성 피해.',
-      subDesc: '파괴한 곳 중 🚀 폭죽 1개 생성',
+      desc: '이 위치와 무작위 구간들 세로 15칸 파괴 → 🔥 불 속성 피해.',
+      subDesc: '파괴한 곳 중 🚀 폭죽, 💣 폭탄, 🌈 무지개 중 1개 생성',
     },
     axe_bite: {
       id: 'axe_bite',
@@ -1443,16 +1443,16 @@
       speech: 'casual',
       skillName: '스파크 샷',
       icon: '💉',
-      color: '#facc15',
-      reqColor: 1, // 빛
-      reqLabel: '✨ 빛 블록 30개',
+      color: '#9b4dff',
+      reqColor: 4, // 어둠
+      reqLabel: '🌙 어둠 블록 30개',
       chargeMax: 30,
       baseDestroy: 20,
       cost: 2000,
-      element: 1,
+      element: 4,
       unlockSubClear: { stageId: 'abandoned_lab', subStage: 1 },
-      desc: '이 위치와 무작위 구간들 세로 20칸 파괴 → ✨ 빛 속성 피해.',
-      subDesc: '파괴한 곳 중 🚀 폭죽 2개 생성',
+      desc: '이 위치와 무작위 구간들 세로 20칸 파괴 → 🌙 어둠 속성 피해.',
+      subDesc: '파괴한 곳 중 🚀 폭죽 1개, 💣 폭탄 1개 생성',
     },
     card_explosion: {
       id: 'card_explosion',
@@ -1915,28 +1915,28 @@
 
   let nextMonsterId = 1;
 
-  // v0.32.0: 엑셀 [밸런싱] 시트 기준 17개 랜드 체력 · 보스 타입(A/B/C) · 일반(3~4턴)/보스(4~6턴) · 유저 체력 5(일반 -1 / 보스 -2)
+  // v0.32.1: 엑셀 [밸런싱] 시트 기준 17개 랜드 체력(일반 80% · 보스 60% 보정) · 보스 타입(A/B/C) · 일반 3턴 통일 / 보스 4~6턴 · 유저 체력 5(일반 -1 / 보스 -2)
   const STAGE_DIFF_CFG = {
     waveHpMult: [1.0, 1.10, 1.20],     // 일반 스테이지 개체당 체력: 1W(시트 그대로) → 2W(+10%) → 3W(+20%)
-    bossPreWaveMult: [0.75, 0.65],     // 보스 스테이지 전초 웨이브 개체당 보정: 1W(2마리 ×0.75) → 2W(3마리 ×0.65)
+    bossPreWaveMult: [0.65, 0.55],     // 보스 스테이지 전초 웨이브 개체당 보정: 1W(2마리 ×0.65) → 2W(3마리 ×0.55)
     landHpTable: {
-      chili_desert:        { norm: 250, boss: 400,  bossType: 'A', normTurns: 3, bossTurns: 4 },
-      lemon_cave:          { norm: 250, boss: 400,  bossType: 'A', normTurns: 3, bossTurns: 4 },
-      pistachio_forest:    { norm: 250, boss: 400,  bossType: 'A', normTurns: 3, bossTurns: 4 },
-      mint_beach:          { norm: 250, boss: 400,  bossType: 'A', normTurns: 3, bossTurns: 4 },
-      fruit_island:        { norm: 350, boss: 600,  bossType: 'A', normTurns: 3, bossTurns: 4 },
-      catad_catacombs:     { norm: 310, boss: 520,  bossType: 'A', normTurns: 3, bossTurns: 6 },
-      blackpepper_pyramid: { norm: 380, boss: 450,  bossType: 'B', normTurns: 3, bossTurns: 6 },
-      shineberry_garden:   { norm: 290, boss: 500,  bossType: 'A', normTurns: 3, bossTurns: 6 },
-      cinnamon_mine:       { norm: 300, boss: 380,  bossType: 'C', normTurns: 3, bossTurns: 5 },
-      soda_strait:         { norm: 310, boss: 440,  bossType: 'A', normTurns: 4, bossTurns: 6 },
-      honeydduk_forest:    { norm: 320, boss: 500,  bossType: 'C', normTurns: 4, bossTurns: 5 },
-      yogurt_mountain:     { norm: 330, boss: 580,  bossType: 'A', normTurns: 4, bossTurns: 5 },
-      steam_forest:        { norm: 340, boss: 600,  bossType: 'C', normTurns: 4, bossTurns: 5 },
-      ghost_forest:        { norm: 350, boss: 440,  bossType: 'B', normTurns: 4, bossTurns: 5 },
-      bourbon_canyon:      { norm: 360, boss: 1200, bossType: 'C', normTurns: 4, bossTurns: 5 },
-      abandoned_lab:       { norm: 370, boss: 400,  bossType: 'B', normTurns: 4, bossTurns: 5 },
-      coffeebean_tower:    { norm: 380, boss: 440,  bossType: 'B', normTurns: 4, bossTurns: 5 },
+      chili_desert:        { norm: 310, boss: 460,  bossType: 'A', normTurns: 3, bossTurns: 4 },
+      lemon_cave:          { norm: 310, boss: 460,  bossType: 'A', normTurns: 3, bossTurns: 4 },
+      pistachio_forest:    { norm: 310, boss: 460,  bossType: 'A', normTurns: 3, bossTurns: 4 },
+      mint_beach:          { norm: 310, boss: 460,  bossType: 'A', normTurns: 3, bossTurns: 4 },
+      fruit_island:        { norm: 500, boss: 470,  bossType: 'A', normTurns: 3, bossTurns: 4 },
+      catad_catacombs:     { norm: 350, boss: 690,  bossType: 'A', normTurns: 3, bossTurns: 6 },
+      blackpepper_pyramid: { norm: 510, boss: 540,  bossType: 'B', normTurns: 3, bossTurns: 6 },
+      shineberry_garden:   { norm: 370, boss: 590,  bossType: 'A', normTurns: 3, bossTurns: 6 },
+      cinnamon_mine:       { norm: 610, boss: 340,  bossType: 'C', normTurns: 3, bossTurns: 5 },
+      soda_strait:         { norm: 370, boss: 630,  bossType: 'A', normTurns: 3, bossTurns: 6 },
+      honeydduk_forest:    { norm: 430, boss: 450,  bossType: 'C', normTurns: 3, bossTurns: 5 },
+      yogurt_mountain:     { norm: 370, boss: 710,  bossType: 'A', normTurns: 3, bossTurns: 5 },
+      steam_forest:        { norm: 480, boss: 400,  bossType: 'C', normTurns: 3, bossTurns: 4 },
+      ghost_forest:        { norm: 320, boss: 380,  bossType: 'B', normTurns: 3, bossTurns: 5 },
+      bourbon_canyon:      { norm: 440, boss: 1000, bossType: 'C', normTurns: 3, bossTurns: 5 },
+      abandoned_lab:       { norm: 320, boss: 460,  bossType: 'B', normTurns: 3, bossTurns: 5 },
+      coffeebean_tower:    { norm: 400, boss: 420,  bossType: 'B', normTurns: 3, bossTurns: 5 },
     },
   };
 
@@ -1989,7 +1989,7 @@
       maxHp = Math.max(150, Math.round((hpSpec.norm * waveScale) / STAT_SCALE) * STAT_SCALE);
     }
 
-    // 랜드별 일반(3~4턴)/보스(4~6턴) 공격 주기
+    // 일반 몬스터 3턴 통일 / 보스 4~6턴 공격 주기
     const atkTurns = isBoss ? (hpSpec.bossTurns || 4) : (hpSpec.normTurns || 3);
 
     const atkDmg = isBoss ? 2 : 1; // v0.31.0: 일반 몬스터 ❤️ -1 / 보스 ❤️ -2
@@ -2310,7 +2310,7 @@
       isHelpful: false,
       accent: '#fde047',
       summary: '블록을 감싸 직접 터치를 막고 1회 파괴를 무효화하는 황금빛 방해 감옥!',
-      spawnRule: '매 웨이브 시작 시 8개 임시 생성(⏳) · 브릴리·로즈바인·선데드·나이트메어 펌킨에게 공격당할 시 2개 영구 생성 (최대 16칸)',
+      spawnRule: '매 웨이브 시작 시 3개 임시 생성(⏳) · 브릴리·로즈바인·선데드·나이트메어 펌킨에게 공격당할 시 2개 영구 생성 (최대 16칸)',
       effectRule: '직접 터치 불가, 블록을 감싸 1회 파괴를 무효화합니다. 첫 타격 시 감옥만 부서지며 피해나 스킬 충전은 발생하지 않습니다.',
       tip: '주변 블록을 1회 터트리거나 부스터·스킬로 타격해 감옥을 먼저 부순 뒤 안쪽 블록을 활용하세요!',
     },
@@ -2340,7 +2340,7 @@
       isHelpful: false,
       accent: '#38bdf8',
       summary: '직접 터치와 인접 매칭으로는 깨지지 않고, 부스터·스킬 타격으로만 파괴되는 단단한 방해 블록!',
-      spawnRule: '매 웨이브 시작 시 8개 임시 생성(⏳) · 적에게 공격당할 시 1개 영구 생성 (최대 16칸)',
+      spawnRule: '매 웨이브 시작 시 3개 임시 생성(⏳) · 적에게 공격당할 시 1개 영구 생성 (최대 16칸)',
       effectRule: '직접 터치 불가, 일반 블록 인접 매칭으로도 파괴되지 않으며 오직 부스터나 동료 스킬 타격으로만 즉시 파괴됩니다.',
       tip: '부스터를 생성하거나 동료 스킬을 활용해 조개 블록이 보드에 쌓이기 전에 정리하세요!',
     },
@@ -2370,7 +2370,7 @@
       isHelpful: false,
       accent: '#bae6fd',
       summary: '직접 터치 불가, 2회에 걸쳐 깨뜨려야 완전히 파괴되는 빙결 방해 블록!',
-      spawnRule: '매 웨이브 시작 시 5개 임시 생성(⏳) · 쿠킹베어·설산갑·설미호·태백호에게 공격당할 시 2개씩 영구 생성 (최대 16칸)',
+      spawnRule: '매 웨이브 시작 시 3개 임시 생성(⏳) · 쿠킹베어·설산갑·설미호·태백호에게 공격당할 시 2개씩 영구 생성 (최대 16칸)',
       effectRule: '직접 터치할 수 없으며, 인접 블록 파괴나 부스터·스킬 타격 시 1회차에 금이 간 얼음으로 변하고 2회차에 완전히 파괴됩니다.',
       tip: '광역 스킬이나 부스터 연쇄 폭발로 여러 번 타격하면 단단한 얼음을 빠르게 정리할 수 있어요!',
     },
@@ -2492,7 +2492,7 @@
       summary: '약점은 🎋 대나무 공격! 대나무 돌파 공격에만 1배(200 피해) 피해를 입고, 그 외 모든 공격은 피해를 받지 않습니다(면역).',
       spawnRule: '증기의 숲 매 스테이지 시작 시 보드 맨 아래 끝(8번째 칸) 2곳의 🎋 대나무가 웨이브 간 유지됩니다.',
       damageRule: '보스 울루프는 약점 외에는 피해를 받지 않는 보스로, 🎋 대나무 공격이 유일한 약점입니다! 대나무를 맨 위칸까지 성장시켜 돌파시키면 200의 1배 피해를 입히고, 그 외 모든 일반·스킬 공격은 피해를 받지 않습니다.',
-      tip: '두 줄의 대나무 옆을 번갈아 매칭하거나 광역 스킬로 빠르게 성장시켜 맨 위칸까지 3회 돌파시키면 처치할 수 있습니다!',
+      tip: '두 줄의 대나무 옆을 번갈아 매칭하거나 광역 스킬로 빠르게 성장시켜 맨 위칸까지 2회 돌파시키면 처치할 수 있습니다!',
     },
     roaringflame: {
       key: 'roaringflame',
@@ -4576,20 +4576,20 @@
       } else if (gm === 'mummy') {
         this.spawnGimmickBlocks('mummy', 1, { spreadTurns: 2, waveTemp: false });
       } else if (gm === 'light_prison') {
-        this.spawnLightPrisonGimmick(8, true);
+        this.spawnLightPrisonGimmick(3, true);
       } else if (gm === 'mole') {
         this.spawnGimmickBlocks('mole', 2, { waveTemp: true });
       } else if (gm === 'dynamite') {
         this.spawnGimmickBlocks('dynamite', 1, { waveTemp: true, fuse: DYNAMITE_FUSE_MAX });
       } else if (gm === 'shell_block') {
-        this.spawnGimmickBlocks('shell_block', 8, { waveTemp: true });
+        this.spawnGimmickBlocks('shell_block', 3, { waveTemp: true });
       } else if (gm === 'soda_fountain') {
         this.initWaveSodaFountains();
       } else if (gm === 'honey_pot') {
         const potCount = (this.subStage === getLandSubStageCount(this.currentStage) && waveNum === STAGE_WAVE_COUNT) ? 3 : 2;
         this.spawnGimmickBlocks('honey_pot', potCount, { waveTemp: true });
       } else if (gm === 'hard_ice') {
-        this.spawnGimmickBlocks('hard_ice', 5, { hp: 2, waveTemp: true });
+        this.spawnGimmickBlocks('hard_ice', 3, { hp: 2, waveTemp: true });
       } else if (gm === 'bamboo') {
         this.initWaveBambooStalks(false);
       } else if (gm === 'ghost_lamp') {
@@ -6329,18 +6329,18 @@
         }
         this.addScore(820);
       } else if (sid === 'crossbow_shot') {
-        // 비로쉬 - 크로스보우 샷: 세로 15(+강화)칸 파괴 -> 풀 속성 피해 -> (+5강) 파괴한 곳 중 폭죽 1개 생성
-        this.sound.playArcane();
+        // 비로쉬 - 크로스보우 샷: 세로 15(+강화)칸 파괴 -> 불 속성 피해 -> (+5강) 파괴한 곳 중 폭죽/폭탄/무지개 중 1개 랜덤 생성
+        this.sound.playFireball();
         this.sound.playSlash();
         this.triggerHitstop(0.115, 0.5, true);
-        this.spawnPopup(c + 0.5, r + 0.5, hasSub ? '🎯 크로스보우 샷!! (🚀×1)' : '🎯 크로스보우 샷!!', '#93f5b4', 1.42);
-        this.spawnShockwave(c + 0.5, r + 0.5, 5.0, '#26c963');
-        const destroyedPts = runVerticalCols(destroyCount, '#26c963', '#93f5b4');
+        this.spawnPopup(c + 0.5, r + 0.5, hasSub ? '🎯 크로스보우 샷!! (🎲부스터×1)' : '🎯 크로스보우 샷!!', '#ff9aa2', 1.42);
+        this.spawnShockwave(c + 0.5, r + 0.5, 5.0, '#ff4757');
+        const destroyedPts = runVerticalCols(destroyCount, '#ff4757', '#ff9aa2');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
         if (hasSub) {
-          this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['rocket']));
+          this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['random']));
         }
         this.addScore(780);
       } else if (sid === 'axe_bite') {
@@ -6375,18 +6375,18 @@
         }
         this.addScore(580);
       } else if (sid === 'spark_shot') {
-        // 로덴 - 스파크 샷: 이 위치와 무작위 구간들 세로 20(+강화)칸 파괴 -> 빛 속성 피해 -> (+5강) 파괴한 곳 중 폭죽 2개 생성 (분산)
+        // 로덴 - 스파크 샷: 이 위치와 무작위 구간들 세로 20(+강화)칸 파괴 -> 어둠 속성 피해 -> (+5강) 파괴한 곳 중 폭죽 1개, 폭탄 1개 생성 (분산)
         this.sound.playArcane();
         this.sound.playSlash();
         this.triggerHitstop(0.12, 0.54, true);
-        this.spawnPopup(c + 0.5, r + 0.5, hasSub ? '💉 스파크 샷!! (🚀×2)' : '💉 스파크 샷!!', '#fef08a', 1.44);
-        this.spawnShockwave(c + 0.5, r + 0.5, 5.4, '#facc15');
-        const destroyedPts = runVerticalCols(destroyCount, '#facc15', '#fef08a');
+        this.spawnPopup(c + 0.5, r + 0.5, hasSub ? '💉 스파크 샷!! (🚀+💣)' : '💉 스파크 샷!!', '#ddb8ff', 1.44);
+        this.spawnShockwave(c + 0.5, r + 0.5, 5.4, '#9b4dff');
+        const destroyedPts = runVerticalCols(destroyCount, '#9b4dff', '#ddb8ff');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
         if (hasSub) {
-          this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['rocket', 'rocket']));
+          this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['rocket', 'bomb']));
         }
         this.addScore(860);
       } else if (sid === 'card_explosion') {
@@ -16725,7 +16725,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.32.0 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.32.1 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
