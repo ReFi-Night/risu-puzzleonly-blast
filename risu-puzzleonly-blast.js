@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.33.2
+//@version 0.33.3
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.33.2
+//@display-name 퍼즐온리 블라스트 0.33.3
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.2)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.3)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -2198,22 +2198,12 @@
   ];
   const ENDLESS_BLESSING_MAP = Object.fromEntries(ENDLESS_BLESSINGS.map((b) => [b.id, b]));
 
-  // 층별 첫 돌파 코인 마일스톤 (상시 처치 코인 폐지 대체 · 반복 보상은 매 층 💎 10 크리스탈)
-  const ENDLESS_MILESTONES = [
-    { wave: 7,  floor: 1, coins: 500 },
-    { wave: 14, floor: 2, coins: 800 },
-    { wave: 21, floor: 3, coins: 1200 },
-    { wave: 28, floor: 4, coins: 1800 },
-    { wave: 35, floor: 5, coins: 2500 },
-    { wave: 42, floor: 6, coins: 3500 },
-    { wave: 49, floor: 7, coins: 5000 },
-  ];
+  // 층별 첫 돌파 마일스톤: n층 × 3 크리스탈 (1층 3 · 2층 6 · 3층 9 · … · 7층 21 · 10층 30 / 반복 보상은 매 층 💎 7 크리스탈)
+  const ENDLESS_MILESTONE_CRYSTALS_PER_FLOOR = 3;
 
-  function getEndlessMilestoneCoins(floor) {
+  function getEndlessMilestoneCrystals(floor) {
     const fl = Math.max(1, Math.floor(Number(floor) || 1));
-    const fixed = ENDLESS_MILESTONES.find((m) => m.floor === fl);
-    if (fixed) return fixed.coins;
-    return 5000 + (fl - 7) * 1000;
+    return fl * ENDLESS_MILESTONE_CRYSTALS_PER_FLOOR;
   }
 
   function isStrictWeaknessEnemy(monster) {
@@ -7595,7 +7585,7 @@
           if (this.kills > (this.saveData.bestKills || 0)) this.saveData.bestKills = this.kills;
           if (this.score > (this.saveData.bestScore || 0)) this.saveData.bestScore = this.score;
 
-          // 매 층(7W 보스) 클리어 보상: 반복 💎 10 크리스탈 + 최초 돌파 시 🪙 코인 마일스톤 (상시 처치 코인 대체)
+          // 매 층(7W 보스) 클리어 보상: 반복 💎 7 크리스탈 + 최초 돌파 시 💎 n×3 크리스탈 마일스톤
           let crystalReward = 0;
           let milestoneReward = null;
           if (isBossCleared) {
@@ -7604,10 +7594,11 @@
             es.crystalsEarned = Math.max(0, Math.floor(Number(es.crystalsEarned) || 0)) + crystalReward;
             if (!Array.isArray(this.saveData.endlessClaimedMilestones)) this.saveData.endlessClaimedMilestones = [];
             if (!this.saveData.endlessClaimedMilestones.includes(clearedWave)) {
-              const msCoins = getEndlessMilestoneCoins(curFloor);
+              const msCrystals = getEndlessMilestoneCrystals(curFloor);
               this.saveData.endlessClaimedMilestones.push(clearedWave);
-              this.saveData.coins = (this.saveData.coins || 0) + msCoins;
-              milestoneReward = { wave: clearedWave, floor: curFloor, coins: msCoins };
+              this.saveData.crystals += msCrystals;
+              es.crystalsEarned += msCrystals;
+              milestoneReward = { wave: clearedWave, floor: curFloor, crystals: msCrystals };
             }
           }
 
@@ -7620,7 +7611,7 @@
           }
 
           if (isBossCleared) {
-            // 7웨이브 보스 격파 → 💎 10 크리스탈 + 체력 완전 회복 + 심연 정비소(축복 3택1 + 동료 3명 제시 후 1명 교체 선택)
+            // 7웨이브 보스 격파 → 💎 7 (+첫돌파 n×3) 크리스탈 + 체력 완전 회복 + 심연 정비소(축복 3택1 + 동료 3명 제시 후 1명 교체 선택)
             const prevHp = this.heroHp;
             this.heroHp = this.maxHeroHp;
             const healedAmt = Math.max(0, this.heroHp - prevHp);
@@ -7641,7 +7632,8 @@
             this._animStartMs = 0;
             this.sound.playUnlock();
             this.spawnShockwave(GRID_SIZE / 2, GRID_SIZE / 2, 4.8, '#c084fc');
-            this.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, `👑 ${curFloor}층 보스 격파! 💎+${crystalReward} · ❤️ 완전 회복!`, '#fde047', 1.44);
+            const totalGainPopup = crystalReward + (milestoneReward?.crystals || 0);
+            this.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, `👑 ${curFloor}층 보스 격파! 💎+${totalGainPopup} · ❤️ 완전 회복!`, '#fde047', 1.44);
             this.persistActiveRun();
             this.cb.onHudUpdate();
             await this.delay(340);
@@ -15515,7 +15507,9 @@
       const crysGain = Number(restData.crystalReward) || ENDLESS_FLOOR_CRYSTAL_REWARD;
       const ms = restData.milestoneReward;
       const parts = [`💎 ${restData.clearedFloor}층 클리어 보상: +${crysGain} 크리스탈 (보유 💎${(saveData?.crystals || 0).toLocaleString()})`];
-      if (ms && ms.coins > 0) {
+      if (ms && ms.crystals > 0) {
+        parts.push(`🏆 최초 ${ms.floor}층(${ms.wave}W) 돌파 마일스톤: 💎 +${ms.crystals.toLocaleString()} 크리스탈!`);
+      } else if (ms && ms.coins > 0) {
         parts.push(`🏆 최초 ${ms.floor}층(${ms.wave}W) 돌파 마일스톤: 🪙 +${ms.coins.toLocaleString()} 코인!`);
       }
       msEl.innerHTML = parts.join('<br/>');
@@ -18136,7 +18130,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.2 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.3 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
