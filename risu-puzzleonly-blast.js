@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.32.5
+//@version 0.33.0
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.32.5
+//@display-name 퍼즐온리 블라스트 0.33.0
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.32.5)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.0)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -16,7 +16,7 @@
  * - 동료 24인 체계(+5강 시 부가 능력 해금) & 진행도 연동 동행 슬롯 해금(1→2→최대 3명 · 영입 축하 팝업 및 동행 확장 축하 팝업 지원)
  * - RisuAI 채팅 메시지 입력 시 🎟️ 부스터 이용권(💣 폭탄 · 🚀 폭죽 · 🌈 무지개) 중 랜덤 1장 지급, 스테이지 진입 시 보드 오버레이에서 자유 선택 사용!
  * - 동적 4색 보드(보스 약점 최우선 → 동행 동료 최대 3인 속성 → 일반 적 약점 → 기타 랜덤) + 연타 가능한 쾌속 구체/입력 버퍼링!
- * - 17개 랜드 × 3~5스테이지 × 3웨이브 · 총 63종 몬스터(일반 49 · 보스 14)!
+ * - 17개 랜드 × 3~5스테이지 × 3웨이브 · 총 63종 몬스터(일반 49 · 보스 14) + 올클리어 엔드 컨텐츠 🌌 무한 던전(5색 보드 · 4인 드래프트 · 30HP · 7W 보스/정비소 · 타입 B 중심)!
  * - 스테이지 공식 기믹 13종 + 3단계 라이브 튜토리얼 & 기믹 도감
  *
  * 설치 방법:
@@ -517,6 +517,9 @@
       shopTutorialSeen: false,
       welcomeTicketGranted: false,
       seenCompanionSlotMax: 1,
+      endlessBestWave: 0,
+      endlessBestFloor: 0,
+      endlessClaimedMilestones: [],
       activeRun: null,
     };
   }
@@ -565,6 +568,11 @@
       if (typeof merged.bestClearedWave !== 'number' || Number.isNaN(merged.bestClearedWave)) {
         merged.bestClearedWave = Math.max(0, (merged.bestWave || 0) - 1);
       }
+      merged.endlessBestWave = Math.max(0, Math.floor(Number(merged.endlessBestWave) || 0));
+      merged.endlessBestFloor = Math.max(0, Math.floor(Number(merged.endlessBestFloor) || 0));
+      merged.endlessClaimedMilestones = Array.isArray(merged.endlessClaimedMilestones)
+        ? [...new Set(merged.endlessClaimedMilestones.map((x) => Math.floor(Number(x) || 0)).filter((x) => x > 0))]
+        : [];
       if (!Array.isArray(merged.seenMonsters)) merged.seenMonsters = [];
       if (!Array.isArray(merged.seenGimmicks)) merged.seenGimmicks = [];
       if (typeof merged.spicyMode !== 'boolean') merged.spicyMode = false;
@@ -1995,6 +2003,7 @@
 
   function getBossType(monster) {
     if (!monster || !monster.isBoss) return null;
+    if (monster.endlessTypeB) return 'B';
     if (monster.bossType === 'A' || monster.bossType === 'B' || monster.bossType === 'C') return monster.bossType;
     return BOSS_TYPE_BY_KEY[monster.key] || 'A';
   }
@@ -2004,12 +2013,16 @@
   }
 
   function isTypeCBoss(monster) {
-    return getBossType(monster) === 'C';
+    return !monster?.endlessTypeB && getBossType(monster) === 'C';
   }
 
   function isShieldBoss(monster) {
     const t = getBossType(monster);
     return t === 'B' || t === 'C';
+  }
+
+  function isTypeBMob(monster) {
+    return Boolean(monster && !monster.isBoss && monster.weaknessOnly);
   }
 
   function createStageMonsterInstance(base, stage, waveInStage, isBoss, countInWave, slotIndex, subStage = 1) {
@@ -2093,6 +2106,335 @@
 
   function generateWave(waveNum, stageId = 'chili_desert', subStage = 1) {
     return generateStageWave(stageId, waveNum, subStage);
+  }
+
+  // =========================================================================
+  // 3.5. Endgame Mode: Endless Dungeon (🌌 무한 던전)
+  //      - 해금: 17개 랜드 전부 클리어 (또는 디버그 모드)
+  //      - 5색 보드 · 4인 동료(시작 시 보유 중 6택4 · 7W마다 3명 제시 후 1명 교체 선택)
+  //      - 체력 30 (7W 보스 격파 시 풀회복 + 축복 3택1 + 동료 교체)
+  //      - 대부분 잡몹 & 전 보스 타입 B (약점 속성 방패), 웨이브 진행 비례 난이도 상승
+  // =========================================================================
+
+  const ENDLESS_STAGE_ID = 'endless_dungeon';
+  const ENDLESS_BASE_MAX_HP = 30;
+  const ENDLESS_BOSS_INTERVAL = 7;
+  const ENDLESS_MAX_COMPANIONS = 4;
+  const ENDLESS_DRAFT_POOL_SIZE = 6;
+  const ENDLESS_SWAP_OFFER_SIZE = 3;
+
+  const ENDLESS_BLESSINGS = [
+    {
+      id: 'weak_dmg',
+      icon: '⚡',
+      name: '약점 증폭',
+      desc: '약점 속성 공격 피해 +20% (중첩 가능)',
+      maxStacks: 5,
+    },
+    {
+      id: 'skill_charge',
+      icon: '🔋',
+      name: '초고속 충전',
+      desc: '동료 스킬 충전 속도 +25% (중첩 가능)',
+      maxStacks: 4,
+    },
+    {
+      id: 'shield_wave',
+      icon: '🛡️',
+      name: '심연의 가호',
+      desc: '매 웨이브 시작 시 임시 체력 +2 (중첩 시 +1)',
+      maxStacks: 3,
+    },
+    {
+      id: 'booster_drop',
+      icon: '💥',
+      name: '선제 화력',
+      desc: '매 웨이브 시작 시 랜덤 부스터 +1개 생성',
+      maxStacks: 3,
+    },
+    {
+      id: 'shield_pierce',
+      icon: '🗡️',
+      name: '방패 균열',
+      desc: '비약점 일반 공격도 타입 B 방패에 30% 관통 (중첩 시 +20%)',
+      maxStacks: 3,
+    },
+    {
+      id: 'max_hp',
+      icon: '❤️',
+      name: '심연의 그릇',
+      desc: '최대 체력 +6 영구 증가 및 즉시 회복',
+      maxStacks: 4,
+    },
+    {
+      id: 'booster_easy',
+      icon: '🎯',
+      name: '연쇄 장인',
+      desc: '부스터 생성 조건 -1칸 (4/6/8개 · 1회 한정)',
+      maxStacks: 1,
+    },
+    {
+      id: 'skill_dmg',
+      icon: '🌟',
+      name: '동료 각성',
+      desc: '동료 스킬 공격 피해 +30% (중첩 가능)',
+      maxStacks: 4,
+    },
+    {
+      id: 'boss_slayer',
+      icon: '👑',
+      name: '보스 학살자',
+      desc: '보스 몬스터 대상 최종 피해 +25% (중첩 가능)',
+      maxStacks: 4,
+    },
+    {
+      id: 'wave_regen',
+      icon: '💚',
+      name: '재생의 숨결',
+      desc: '매 웨이브 클리어 시 체력 +2 회복 (중첩 시 +1)',
+      maxStacks: 3,
+    },
+  ];
+  const ENDLESS_BLESSING_MAP = Object.fromEntries(ENDLESS_BLESSINGS.map((b) => [b.id, b]));
+
+  const ENDLESS_MILESTONES = [
+    { wave: 7,  floor: 1, coins: 500,  tickets: 1 },
+    { wave: 14, floor: 2, coins: 800,  tickets: 2 },
+    { wave: 21, floor: 3, coins: 1200, tickets: 2 },
+    { wave: 28, floor: 4, coins: 1800, tickets: 3 },
+    { wave: 35, floor: 5, coins: 2500, tickets: 3 },
+    { wave: 42, floor: 6, coins: 3500, tickets: 4 },
+    { wave: 49, floor: 7, coins: 5000, tickets: 5 },
+  ];
+
+  const ENDLESS_FLOOR_THEMES = [
+    { themeId: 'fruit_island',        gimmick: 'grape_bomb',   label: '🍇 포도폭탄 구역' },
+    { themeId: 'catad_catacombs',     gimmick: 'soul',         label: '👻 영혼 구역' },
+    { themeId: 'blackpepper_pyramid', gimmick: 'mummy',        label: '🧻 미라 구역' },
+    { themeId: 'shineberry_garden',   gimmick: 'light_prison', label: '✨ 빛의 감옥 구역' },
+    { themeId: 'cinnamon_mine',       gimmick: 'mole',         label: '🐹 두더쥐 구역' },
+    { themeId: 'soda_strait',         gimmick: 'shell_block',  label: '🐚 조개 블록 구역' },
+    { themeId: 'honeydduk_forest',    gimmick: 'honey_pot',    label: '🍯 꿀통 구역' },
+    { themeId: 'yogurt_mountain',     gimmick: 'hard_ice',     label: '🧊 단단한 얼음 구역' },
+    { themeId: 'steam_forest',        gimmick: 'bamboo',       label: '🎋 대나무 구역' },
+    { themeId: 'ghost_forest',        gimmick: 'ghost_lamp',   label: '🏮 유령 램프 구역' },
+    { themeId: 'bourbon_canyon',      gimmick: 'rockfall',     label: '🪨 낙석 구역' },
+    { themeId: 'abandoned_lab',       gimmick: 'slime_block',  label: '🟢 슬라임 구역' },
+    { themeId: 'coffeebean_tower',    gimmick: 'gear',         label: '⚙️ 톱니바퀴 구역' },
+  ];
+
+  const ENDLESS_BOSS_POOL = (() => {
+    const keys = [];
+    const seen = new Set();
+    for (const st of STAGES) {
+      const k = st.bossKey || st.bossWave?.find((e) => e.boss)?.key;
+      if (k && !seen.has(k)) {
+        seen.add(k);
+        keys.push(k);
+      }
+    }
+    return keys;
+  })();
+
+  function isEndlessUnlocked(sd) {
+    if (!sd) return false;
+    if (sd.debugMode) return true;
+    const cleared = Array.isArray(sd.clearedStages) ? sd.clearedStages.length : 0;
+    return cleared >= STAGES.length;
+  }
+
+  function getEndlessFloorFromWave(waveNum) {
+    return Math.max(1, Math.floor((Math.max(1, waveNum) - 1) / ENDLESS_BOSS_INTERVAL) + 1);
+  }
+
+  function getEndlessWaveInFloor(waveNum) {
+    return ((Math.max(1, waveNum) - 1) % ENDLESS_BOSS_INTERVAL) + 1;
+  }
+
+  function getEndlessEnemyAtkDmg(floor, isBoss) {
+    const fl = Math.max(1, Math.floor(Number(floor) || 1));
+    if (isBoss) {
+      if (fl <= 1) return 4;
+      if (fl <= 3) return 5;
+      if (fl <= 5) return 6;
+      return Math.min(9, 6 + Math.floor((fl - 4) / 2));
+    }
+    if (fl <= 2) return 2;
+    if (fl <= 4) return 3;
+    if (fl <= 6) return 4;
+    return Math.min(6, 4 + Math.floor((fl - 5) / 2));
+  }
+
+  function pickEndlessFloorPlan(floor, usedGimmicks = [], usedBosses = []) {
+    const fl = Math.max(1, Math.floor(Number(floor) || 1));
+    let themeId = 'ghost_forest';
+    let gimmick = null;
+    let themeLabel = '🌌 심연의 입구 (순수 5색)';
+    const nextUsedGimmicks = Array.isArray(usedGimmicks) ? [...usedGimmicks] : [];
+    const nextUsedBosses = Array.isArray(usedBosses) ? [...usedBosses] : [];
+
+    if (fl > 1) {
+      let avail = ENDLESS_FLOOR_THEMES.filter((t) => !nextUsedGimmicks.includes(t.gimmick));
+      if (avail.length === 0) {
+        nextUsedGimmicks.length = 0;
+        avail = [...ENDLESS_FLOOR_THEMES];
+      }
+      const picked = avail[Math.floor(Math.random() * avail.length)];
+      themeId = picked.themeId;
+      gimmick = picked.gimmick;
+      themeLabel = picked.label;
+      nextUsedGimmicks.push(picked.gimmick);
+    }
+
+    let bossAvail = ENDLESS_BOSS_POOL.filter((k) => !nextUsedBosses.includes(k));
+    if (bossAvail.length === 0) {
+      nextUsedBosses.length = 0;
+      bossAvail = [...ENDLESS_BOSS_POOL];
+    }
+    const bossKey = bossAvail[Math.floor(Math.random() * bossAvail.length)] || 'kinglizard';
+    nextUsedBosses.push(bossKey);
+    const bossBase = findMonsterBase(bossKey);
+    const bossWeakness = typeof bossBase.bossWeakness === 'number'
+      ? bossBase.bossWeakness
+      : (typeof bossBase.weakness === 'number' ? bossBase.weakness : Math.floor(Math.random() * BLOCKS.length));
+
+    return {
+      floor: fl,
+      themeId,
+      gimmick,
+      themeLabel,
+      bossKey,
+      bossName: bossBase.name,
+      bossArt: bossBase.art,
+      bossWeakness,
+      usedGimmicks: nextUsedGimmicks,
+      usedBosses: nextUsedBosses,
+    };
+  }
+
+  function rollEndlessBlessingChoices(blessingsMap = {}, count = 3) {
+    const avail = ENDLESS_BLESSINGS.filter((b) => (blessingsMap?.[b.id] || 0) < b.maxStacks);
+    const pool = avail.length >= count ? avail : [...ENDLESS_BLESSINGS];
+    const shuffled = [...pool].sort(() => Math.random() - 0.5);
+    return shuffled.slice(0, count).map((b) => b.id);
+  }
+
+  function getOwnedCompanionsForEndless(sd) {
+    const owned = Array.isArray(sd?.unlockedSkills)
+      ? [...new Set(sd.unlockedSkills.filter((id) => Boolean(HERO_SKILLS[id])))]
+      : [];
+    if (owned.length > 0) return owned;
+    return ['burning_crash', 'plasma_dash', 'grass_arrow', 'aqua_ball'].filter((id) => Boolean(HERO_SKILLS[id]));
+  }
+
+  function rollEndlessDraftPool(sd, count = ENDLESS_DRAFT_POOL_SIZE) {
+    const owned = getOwnedCompanionsForEndless(sd);
+    const shuffled = [...owned].sort(() => Math.random() - 0.5);
+    return shuffled.slice(0, Math.min(count, shuffled.length));
+  }
+
+  function rollEndlessSwapOffers(sd, currentParty = [], count = ENDLESS_SWAP_OFFER_SIZE) {
+    const partySet = new Set(Array.isArray(currentParty) ? currentParty : []);
+    const candidates = getOwnedCompanionsForEndless(sd).filter((id) => !partySet.has(id));
+    const shuffled = [...candidates].sort(() => Math.random() - 0.5);
+    return shuffled.slice(0, Math.min(count, shuffled.length));
+  }
+
+  function generateEndlessWave(waveNum, endlessState) {
+    const w = Math.max(1, Math.floor(Number(waveNum) || 1));
+    const floor = getEndlessFloorFromWave(w);
+    const waveInFloor = getEndlessWaveInFloor(w);
+    const isBoss = waveInFloor === ENDLESS_BOSS_INTERVAL;
+
+    // 웨이브/층 스케일링: 1층은 첫 정비소(7W 보스)까지 짜릿하게 돌파 가능하도록 잡고, 2층~고층은 기믹과 함께 가파르게 상승
+    const floorScale = 1 + (floor - 1) * 0.25 + Math.max(0, floor - 3) * 0.08;
+    const waveSubScale = 1 + (waveInFloor - 1) * 0.04;
+
+    if (isBoss) {
+      const bossKey = endlessState?.floorBossKey || ENDLESS_BOSS_POOL[(floor - 1) % ENDLESS_BOSS_POOL.length] || 'kinglizard';
+      const base = findMonsterBase(bossKey);
+      const resolvedWeakness = typeof endlessState?.floorBossWeakness === 'number'
+        ? endlessState.floorBossWeakness
+        : (typeof base.bossWeakness === 'number' ? base.bossWeakness : base.weakness);
+      const bossHp = Math.max(280, Math.round((350 * floorScale) / STAT_SCALE) * STAT_SCALE);
+      const atkTurns = floor <= 4 ? 4 : 3;
+      const atkDmg = getEndlessEnemyAtkDmg(floor, true);
+      return [
+        {
+          id: nextMonsterId++,
+          slotIndex: 0,
+          isBoss: true,
+          bossType: 'B',
+          endlessTypeB: true,
+          weaknessOnly: true,
+          key: base.key,
+          name: `👑 ${base.name}`,
+          art: base.art,
+          accent: base.accent,
+          weakness: resolvedWeakness,
+          atkTurns,
+          turnsLeft: atkTurns,
+          baseAtkDmg: atkDmg,
+          atkDmg,
+          maxHp: bossHp,
+          hp: bossHp,
+          displayHp: bossHp,
+          alive: true,
+          healOnKill: 0,
+          rewardCoins: 120 + floor * 30,
+          rewardExp: 0,
+          rewardScore: 1200 + floor * 450,
+        },
+      ];
+    }
+
+    // 일반 웨이브 (1~6W): 2~3마리, 대부분(약 85%) 타입 B (속성 방패)
+    const count = waveInFloor <= 2 ? 2 : (waveInFloor >= 5 || (floor >= 2 && waveInFloor >= 4) ? 3 : 2);
+    const pool = [...NORMAL_MONSTERS];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const baseMobHp = (count >= 3 ? 95 : 120) * floorScale * waveSubScale;
+    const mobHp = Math.max(80, Math.round(baseMobHp / STAT_SCALE) * STAT_SCALE);
+    const atkDmg = getEndlessEnemyAtkDmg(floor, false);
+
+    // 한 웨이브에서 최소 (count - 1)마리, 대부분 전원 타입 B 부여 (약 85% 확률로 각 몹이 타입 B)
+    const picks = [];
+    let typeBCount = 0;
+    for (let i = 0; i < count; i++) {
+      const base = pool[i % pool.length];
+      let isTypeB = Math.random() < 0.85;
+      if (i === count - 1 && typeBCount === 0) isTypeB = true;
+      if (isTypeB) typeBCount++;
+      const atkTurns = (floor >= 5 && i === 0 && Math.random() < 0.35) ? 2 : 3;
+      picks.push({
+        id: nextMonsterId++,
+        slotIndex: i,
+        isBoss: false,
+        bossType: null,
+        endlessTypeB: false,
+        weaknessOnly: isTypeB,
+        key: base.key,
+        name: base.name,
+        art: base.art,
+        accent: base.accent,
+        weakness: base.weakness,
+        atkTurns,
+        turnsLeft: atkTurns,
+        baseAtkDmg: atkDmg,
+        atkDmg,
+        maxHp: mobHp,
+        hp: mobHp,
+        displayHp: mobHp,
+        alive: true,
+        healOnKill: 0,
+        rewardCoins: 40 + floor * 10,
+        rewardExp: 0,
+        rewardScore: 280 + floor * 90,
+      });
+    }
+    return picks;
   }
 
   // =========================================================================
@@ -2569,14 +2911,29 @@
   }
 
   function isWeaknessOnlyBoss(monster) {
-    return Boolean(monster && monster.isBoss && !SPECIAL_GIMMICK_BOSSES[monster.key]);
+    return Boolean(monster && monster.isBoss && (monster.endlessTypeB || !SPECIAL_GIMMICK_BOSSES[monster.key]));
   }
 
   function getBossTurnHintMark(monster) {
-    if (!monster || !monster.isBoss) return null;
+    if (!monster) return null;
+    if (!monster.isBoss) {
+      if (!monster.weaknessOnly) return null;
+      const wk = BLOCKS[monster.weakness] || BLOCKS[0];
+      return {
+        kind: 'weakness',
+        bossType: 'B',
+        isTypeB: true,
+        isShield: true,
+        isMobShield: true,
+        icon: wk.emoji,
+        badge: `🛡️${wk.emoji}전용`,
+        tooltip: `${wk.emoji} ${wk.name} 속성 방패 (타입 B) — ${wk.emoji} ${wk.name} 피해 1.5배 · 비약점 동료 스킬 1/2 · 비약점 일반 공격 면역!`,
+        weaknessBlock: wk,
+      };
+    }
     const bossType = getBossType(monster) || 'A';
     const isShield = bossType === 'B' || bossType === 'C';
-    const spBoss = SPECIAL_GIMMICK_BOSSES[monster.key] || null;
+    const spBoss = monster.endlessTypeB ? null : (SPECIAL_GIMMICK_BOSSES[monster.key] || null);
     if (spBoss) {
       const icon = SPECIAL_GIMMICK_BOSS_MARK_ICONS[monster.key] || spBoss.icon || '✨';
       return {
@@ -2699,6 +3056,8 @@
       for (const sid of this.equippedSkills) this.skillCharges[sid] = 0;
 
       this.status = 'menu';
+      this.isEndless = false;
+      this.endlessState = null;
       this.debugGodMode = false;
       this.skillElementOverride = null;
       this.queuedTap = null;
@@ -2729,10 +3088,40 @@
     }
 
     get currentStage() {
+      if (this.isEndless) {
+        const fl = this.endlessState?.floor || getEndlessFloorFromWave(this.waveNum || 1);
+        return {
+          id: ENDLESS_STAGE_ID,
+          name: '무한 던전',
+          icon: '🌌',
+          tier: 16 + fl,
+          gimmick: this.endlessState?.floorGimmick || null,
+          themeId: this.endlessState?.floorThemeId || 'ghost_forest',
+          themeLabel: this.endlessState?.floorThemeLabel || '🌌 심연의 입구',
+          isEndless: true,
+        };
+      }
       return getStageById(this.currentStageId);
     }
 
+    getEndlessBlessingStacks(blessingId) {
+      if (!this.isEndless || !this.endlessState?.blessings) return 0;
+      return Math.max(0, Math.floor(Number(this.endlessState.blessings[blessingId]) || 0));
+    }
+
+    getBoosterThresholds() {
+      const red = this.getEndlessBlessingStacks('booster_easy') > 0 ? 1 : 0;
+      return {
+        rocket: 5 - red,
+        bomb: 7 - red,
+        rainbow: 9 - red,
+      };
+    }
+
     get maxHeroHp() {
+      if (this.isEndless) {
+        return ENDLESS_BASE_MAX_HP + this.getEndlessBlessingStacks('max_hp') * 6;
+      }
       return BASE_MAX_HERO_HP;
     }
 
@@ -3434,12 +3823,16 @@
     }
 
     getMaxCompanionSlots() {
+      if (this.isEndless) return ENDLESS_MAX_COMPANIONS;
       return getUnlockedCompanionSlots(this.saveData);
     }
 
     getEquippedSkills() {
       const cap = this.getMaxCompanionSlots();
-      return (Array.isArray(this.equippedSkills) ? this.equippedSkills : [])
+      const src = this.isEndless
+        ? (Array.isArray(this.endlessState?.party) ? this.endlessState.party : [])
+        : (Array.isArray(this.equippedSkills) ? this.equippedSkills : []);
+      return src
         .filter((id) => Boolean(HERO_SKILLS[id]))
         .slice(0, cap);
     }
@@ -3448,6 +3841,7 @@
       const prevSet = new Set(this.activeColors || []);
       const next = [...new Set((Array.isArray(list) ? list : []).filter((id) => Boolean(HERO_SKILLS[id])))].slice(0, MAX_EQUIPPED_SKILLS);
       this.equippedSkills = next;
+      if (this.isEndless) return;
       const activeEq = this.getEquippedSkills();
       for (const sid of activeEq) {
         if (typeof this.skillCharges[sid] !== 'number') this.skillCharges[sid] = 0;
@@ -3466,6 +3860,10 @@
     }
 
     computeActiveColors(monsters = this.monsters) {
+      if (this.isEndless) {
+        // 무한 던전 전용 5색 보드 (🔥✨🍃💧🌙 전 속성 등장)
+        return BLOCKS.map((b) => b.id);
+      }
       const chosen = [];
       const addColor = (cid) => {
         if (typeof cid === 'number' && cid >= 0 && cid < BLOCKS.length && !chosen.includes(cid) && chosen.length < BOARD_COLOR_COUNT) {
@@ -3677,15 +4075,24 @@
         : Math.max(1, Math.min(maxUnlockedSub, this.saveData.lastStageId === targetStage.id ? (this.saveData.lastSubStage || 1) : maxUnlockedSub));
       if (recordPrevious && !this.runRecorded && (this.kills > 0 || this.waveNum > 1)) {
         this.runRecorded = true;
-        updateBestRecords(this.saveData, {
-          stageId: this.currentStageId,
-          wave: toGlobalWave(this.subStage || 1, this.waveNum),
-          level: this.heroLv,
-          kills: this.kills,
-          score: this.score,
-        });
+        if (this.isEndless) {
+          const clearedW = Math.max(0, (this.waveNum || 1) - 1);
+          if (clearedW > (this.saveData.endlessBestWave || 0)) this.saveData.endlessBestWave = clearedW;
+          const clearedF = Math.floor(clearedW / ENDLESS_BOSS_INTERVAL);
+          if (clearedF > (this.saveData.endlessBestFloor || 0)) this.saveData.endlessBestFloor = clearedF;
+        } else {
+          updateBestRecords(this.saveData, {
+            stageId: this.currentStageId,
+            wave: toGlobalWave(this.subStage || 1, this.waveNum),
+            level: this.heroLv,
+            kills: this.kills,
+            score: this.score,
+          });
+        }
         saveGameData(this.saveData);
       }
+      this.isEndless = false;
+      this.endlessState = null;
       this.currentStageId = targetStage.id;
       this.subStage = chosenSub;
       this.saveData.lastStageId = targetStage.id;
@@ -3739,12 +4146,191 @@
       this.cb.onHudUpdate();
     }
 
+    startEndless(partyIds = [], recordPrevious = false) {
+      this._runGen = (this._runGen || 0) + 1;
+      this._animStartMs = 0;
+      if (recordPrevious && !this.runRecorded && (this.kills > 0 || this.waveNum > 1)) {
+        this.runRecorded = true;
+        if (this.isEndless) {
+          const clearedW = Math.max(0, (this.waveNum || 1) - 1);
+          if (clearedW > (this.saveData.endlessBestWave || 0)) this.saveData.endlessBestWave = clearedW;
+          const clearedF = Math.floor(clearedW / ENDLESS_BOSS_INTERVAL);
+          if (clearedF > (this.saveData.endlessBestFloor || 0)) this.saveData.endlessBestFloor = clearedF;
+        } else {
+          updateBestRecords(this.saveData, {
+            stageId: this.currentStageId,
+            wave: toGlobalWave(this.subStage || 1, this.waveNum),
+            level: this.heroLv,
+            kills: this.kills,
+            score: this.score,
+          });
+        }
+        saveGameData(this.saveData);
+      }
+
+      const validParty = [...new Set((Array.isArray(partyIds) ? partyIds : []).filter((id) => Boolean(HERO_SKILLS[id])))].slice(0, ENDLESS_MAX_COMPANIONS);
+      const finalParty = validParty.length > 0
+        ? validParty
+        : getOwnedCompanionsForEndless(this.saveData).slice(0, ENDLESS_MAX_COMPANIONS);
+
+      const floor1 = pickEndlessFloorPlan(1, [], []);
+      this.isEndless = true;
+      this.endlessState = {
+        floor: 1,
+        party: finalParty,
+        blessings: {},
+        floorThemeId: floor1.themeId,
+        floorGimmick: floor1.gimmick,
+        floorThemeLabel: floor1.themeLabel,
+        floorBossKey: floor1.bossKey,
+        floorBossName: floor1.bossName,
+        floorBossArt: floor1.bossArt,
+        floorBossWeakness: floor1.bossWeakness,
+        usedGimmicks: floor1.usedGimmicks,
+        usedBosses: floor1.usedBosses,
+        pendingRest: null,
+        chargeFrac: {},
+      };
+      this.currentStageId = ENDLESS_STAGE_ID;
+      this.subStage = 1;
+      this.numColors = BLOCKS.length;
+      this.activeColors = BLOCKS.map((b) => b.id);
+      this.heroLv = Math.max(1, Math.floor(Number(this.saveData.heroLv) || 1));
+      this.heroExpMax = calcHeroExpMax(this.heroLv);
+      this.heroExp = Math.max(0, Math.min(this.heroExpMax - 1, Math.floor(Number(this.saveData.heroExp) || 0)));
+      this.heroHp = this.maxHeroHp;
+      this.shieldBuffs = [];
+      this.heroShields = 0;
+      this.atkBuffs = [];
+      this._pendingSkillEffects = [];
+      this._turnFrozenFlashUntil = 0;
+      this._skillFreezeActive = false;
+      this.hitstopTimer = 0;
+      this.runRecorded = false;
+      this.waveNum = 1;
+      this.turnCount = 0;
+      this.queuedTap = null;
+      this._orbGen = (this._orbGen || 0) + 1;
+      this.kills = 0;
+      this.score = 0;
+      this.combo = 0;
+      this.maxCombo = 0;
+      this.skillCharges = {};
+      for (const sid of this.getEquippedSkills()) this.skillCharges[sid] = 0;
+      this.lockedTargetId = null;
+      this.obstacleSeq = 0;
+      this.bambooCols = [];
+      this.rockfallPopCount = 0;
+      this.dynamitePopCount = 0;
+      this.status = 'playing';
+
+      this.particles = [];
+      this.beams = [];
+      this.popups = [];
+      this.shockwaves = [];
+
+      this.spawnWave(true);
+      const preUsedTickets = this.applySelectedTicketsForStageStart();
+      this.turn0TicketPromptDone = preUsedTickets.length > 0;
+      this.ensurePlayableBoard(true);
+      this.computeClusterHints();
+      this.persistActiveRun();
+      this.cb.onHudUpdate();
+    }
+
+    clearEndlessFloorGimmicks() {
+      this.bambooCols = [];
+      if (!Array.isArray(this.grid) || this.grid.length !== GRID_SIZE) return;
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          const cell = this.grid[r]?.[c];
+          if (!cell) continue;
+          if (cell.kind !== 'block') {
+            this.grid[r][c] = makeCell(this.pickRandomActiveColor(), { vx: c, vy: r, scale: 1 });
+          } else {
+            cell.lightPrison = 0;
+            cell.lightPrisonTemp = false;
+            cell.honey = 0;
+          }
+        }
+      }
+    }
+
+    completeEndlessRest({ blessingId = null, swapOutId = null, swapInId = null } = {}) {
+      if (!this.isEndless || !this.endlessState) return false;
+      const es = this.endlessState;
+      const rest = es.pendingRest;
+      if (!rest) return false;
+
+      if (blessingId && ENDLESS_BLESSING_MAP[blessingId]) {
+        const bDef = ENDLESS_BLESSING_MAP[blessingId];
+        const prev = Math.max(0, Math.floor(Number(es.blessings[blessingId]) || 0));
+        es.blessings[blessingId] = Math.min(bDef.maxStacks, prev + 1);
+      }
+
+      // 풀회복 (max_hp 축복 선택 시 확장된 최대 체력까지 즉시 회복!)
+      this.heroHp = this.maxHeroHp;
+
+      // 동료 1명 교체 (선택 사항)
+      if (swapOutId && swapInId && HERO_SKILLS[swapInId] && es.party.includes(swapOutId) && !es.party.includes(swapInId)) {
+        const idx = es.party.indexOf(swapOutId);
+        if (idx >= 0) {
+          es.party[idx] = swapInId;
+          delete this.skillCharges[swapOutId];
+          this.skillCharges[swapInId] = 0;
+          if (es.chargeFrac) delete es.chargeFrac[swapOutId];
+          // 보드에 남아 있던 교체된 동료의 스킬 블록은 새 동료의 스킬 블록으로 자연스럽게 전환
+          if (Array.isArray(this.grid)) {
+            for (let r = 0; r < GRID_SIZE; r++) {
+              for (let c = 0; c < GRID_SIZE; c++) {
+                const cell = this.grid[r]?.[c];
+                if (cell && cell.booster === 'skill' && cell.skillId === swapOutId) {
+                  cell.skillId = swapInId;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // 다음 층 정보 적용
+      const nextPlan = rest.nextFloor || pickEndlessFloorPlan((es.floor || 1) + 1, es.usedGimmicks, es.usedBosses);
+      es.floor = nextPlan.floor;
+      es.floorThemeId = nextPlan.themeId;
+      es.floorGimmick = nextPlan.gimmick;
+      es.floorThemeLabel = nextPlan.themeLabel;
+      es.floorBossKey = nextPlan.bossKey;
+      es.floorBossName = nextPlan.bossName;
+      es.floorBossArt = nextPlan.bossArt;
+      es.floorBossWeakness = nextPlan.bossWeakness;
+      es.usedGimmicks = nextPlan.usedGimmicks || es.usedGimmicks;
+      es.usedBosses = nextPlan.usedBosses || es.usedBosses;
+      es.pendingRest = null;
+
+      this.clearEndlessFloorGimmicks();
+      this.waveNum = (this.waveNum || 7) + 1;
+      this.subStage = es.floor;
+      this.queuedTap = null;
+      this.status = 'playing';
+      this._animStartMs = 0;
+
+      this.spawnWave(false);
+      this.persistActiveRun();
+      this.cb.onHudUpdate();
+      this.updateHover(this.hoverCell);
+      return true;
+    }
+
     startExpedition(recordPrevious = false) {
+      if (this.isEndless) {
+        this.startEndless(this.endlessState?.party || [], recordPrevious);
+        return;
+      }
       this.startStage(this.currentStageId || this.saveData.lastStageId || 'chili_desert', recordPrevious);
     }
 
     serializeRun() {
-      if (this.status !== 'playing' && this.status !== 'animating') return null;
+      if (this.status !== 'playing' && this.status !== 'animating' && this.status !== 'resting') return null;
       if (!Array.isArray(this.grid) || this.grid.length !== GRID_SIZE) return null;
       const gridData = this.grid.map((row) =>
         row.map((cell) =>
@@ -3774,6 +4360,9 @@
       return {
         statScale: STAT_SCALE,
         hpMode: 'hearts',
+        isEndless: Boolean(this.isEndless),
+        endlessState: this.isEndless && this.endlessState ? JSON.parse(JSON.stringify(this.endlessState)) : null,
+        status: this.status === 'resting' ? 'resting' : 'playing',
         stageId: this.currentStageId,
         subStage: this.subStage || 1,
         waveNum: this.waveNum,
@@ -3798,7 +4387,7 @@
         bambooCols: Array.isArray(this.bambooCols) ? [...this.bambooCols] : [],
         rockfallPopCount: Math.max(0, Math.floor(Number(this.rockfallPopCount) || 0)),
         dynamitePopCount: Math.max(0, Math.floor(Number(this.dynamitePopCount) || 0)),
-        activeColors: [...(this.activeColors || [0, 1, 2, 3])],
+        activeColors: [...(this.activeColors || (this.isEndless ? [0, 1, 2, 3, 4] : [0, 1, 2, 3]))],
         skillCharges: { ...this.skillCharges },
         monsters: this.monsters.map((m) => ({ ...m })),
         grid: gridData,
@@ -3809,16 +4398,47 @@
       if (!run || !Array.isArray(run.grid) || run.grid.length !== GRID_SIZE || !Array.isArray(run.monsters) || run.monsters.length === 0) {
         return false;
       }
-      this.currentStageId = getStageById(run.stageId).id;
-      this.subStage = Math.max(1, Math.min(getLandSubStageCount(this.currentStageId), Math.floor(Number(run.subStage) || 1)));
-      this.saveData.lastStageId = this.currentStageId;
-      this.saveData.lastSubStage = this.subStage;
-      this.waveNum = Math.max(1, Math.min(STAGE_WAVE_COUNT, run.waveNum || 1));
+      const isEndlessRun = Boolean(run.isEndless || run.stageId === ENDLESS_STAGE_ID);
+      if (isEndlessRun) {
+        this.isEndless = true;
+        const es = run.endlessState && typeof run.endlessState === 'object' ? JSON.parse(JSON.stringify(run.endlessState)) : {};
+        const party = [...new Set((Array.isArray(es.party) ? es.party : []).filter((id) => Boolean(HERO_SKILLS[id])))].slice(0, ENDLESS_MAX_COMPANIONS);
+        const floor = Math.max(1, Math.floor(Number(es.floor) || getEndlessFloorFromWave(run.waveNum || 1)));
+        const fallbackPlan = pickEndlessFloorPlan(floor, [], []);
+        this.endlessState = {
+          floor,
+          party: party.length > 0 ? party : getOwnedCompanionsForEndless(this.saveData).slice(0, ENDLESS_MAX_COMPANIONS),
+          blessings: es.blessings && typeof es.blessings === 'object' ? es.blessings : {},
+          floorThemeId: es.floorThemeId || fallbackPlan.themeId,
+          floorGimmick: es.floorGimmick !== undefined ? es.floorGimmick : fallbackPlan.gimmick,
+          floorThemeLabel: es.floorThemeLabel || fallbackPlan.themeLabel,
+          floorBossKey: es.floorBossKey || fallbackPlan.bossKey,
+          floorBossName: es.floorBossName || fallbackPlan.bossName,
+          floorBossArt: es.floorBossArt || fallbackPlan.bossArt,
+          floorBossWeakness: typeof es.floorBossWeakness === 'number' ? es.floorBossWeakness : fallbackPlan.bossWeakness,
+          usedGimmicks: Array.isArray(es.usedGimmicks) ? es.usedGimmicks : [],
+          usedBosses: Array.isArray(es.usedBosses) ? es.usedBosses : [],
+          pendingRest: es.pendingRest || null,
+          chargeFrac: es.chargeFrac && typeof es.chargeFrac === 'object' ? es.chargeFrac : {},
+        };
+        this.currentStageId = ENDLESS_STAGE_ID;
+        this.subStage = floor;
+        this.waveNum = Math.max(1, Math.floor(Number(run.waveNum) || 1));
+        this.numColors = BLOCKS.length;
+      } else {
+        this.isEndless = false;
+        this.endlessState = null;
+        this.currentStageId = getStageById(run.stageId).id;
+        this.subStage = Math.max(1, Math.min(getLandSubStageCount(this.currentStageId), Math.floor(Number(run.subStage) || 1)));
+        this.saveData.lastStageId = this.currentStageId;
+        this.saveData.lastSubStage = this.subStage;
+        this.waveNum = Math.max(1, Math.min(STAGE_WAVE_COUNT, run.waveNum || 1));
+        this.numColors = BOARD_COLOR_COUNT;
+      }
       this.turnCount = Math.max(0, Math.floor(Number(run.turnCount) || (this.waveNum > 1 || (run.kills || 0) > 0 || (run.score || 0) > 0 ? 1 : 0)));
       this.turn0TicketPromptDone = Boolean(run.t0Done) || this.waveNum > 1 || this.turnCount > 0;
       this.queuedTap = null;
       this._orbGen = (this._orbGen || 0) + 1;
-      this.numColors = BOARD_COLOR_COUNT;
       const migrateMult = run.statScale === STAT_SCALE ? 1 : STAT_SCALE;
       this.heroLv = Math.max(1, Math.floor(Number(this.saveData.heroLv) || Number(run.heroLv) || 1));
       this.heroExpMax = calcHeroExpMax(this.heroLv);
@@ -3869,18 +4489,42 @@
       for (const sid of this.getEquippedSkills()) {
         this.skillCharges[sid] = Math.max(0, Number(run.skillCharges?.[sid]) || 0);
       }
+      const restoredFloor = this.isEndless ? (this.endlessState?.floor || getEndlessFloorFromWave(this.waveNum)) : 1;
       this.monsters = run.monsters.map((m) => {
         const maxHp = Math.round((Number(m.maxHp) || 20) * migrateMult);
         const hp = +(Math.min(maxHp, (Number(m.hp) || 0) * migrateMult)).toFixed(1);
         const baseMon = findMonsterBase(m.key);
-        const weakness = baseMon
-          ? ((m.isBoss && typeof baseMon.bossWeakness === 'number') ? baseMon.bossWeakness : baseMon.weakness)
-          : ((typeof m.weakness === 'number' && m.weakness >= 0 && m.weakness < BLOCKS.length) ? m.weakness : 0);
+        const weakness = (typeof m.weakness === 'number' && m.weakness >= 0 && m.weakness < BLOCKS.length)
+          ? m.weakness
+          : (baseMon
+              ? ((m.isBoss && typeof baseMon.bossWeakness === 'number') ? baseMon.bossWeakness : baseMon.weakness)
+              : 0);
         const atkTurns = Math.max(2, Math.floor(Number(m.atkTurns) || (baseMon?.atkTurns || 3)));
-        const bossType = m.isBoss ? (BOSS_TYPE_BY_KEY[m.key] || ((m.bossType === 'B' || m.bossType === 'C') ? m.bossType : 'A')) : null;
+        const endlessTypeB = Boolean(this.isEndless && m.isBoss) || Boolean(m.endlessTypeB);
+        const weaknessOnly = Boolean(m.weaknessOnly) || endlessTypeB;
+        const bossType = m.isBoss
+          ? (endlessTypeB ? 'B' : (BOSS_TYPE_BY_KEY[m.key] || ((m.bossType === 'B' || m.bossType === 'C') ? m.bossType : 'A')))
+          : null;
         const turnFreezeTurns = Math.max(0, Math.floor(Number(m.turnFreezeTurns) || 0));
-        const atkDmg = m.isBoss ? 2 : 1;
-        return { ...m, bossType, weakness, atkTurns, turnFreezeTurns, atkDmg, baseAtkDmg: atkDmg, maxHp, hp, displayHp: hp, healOnKill: 0, tempAtkDebuffs: [] };
+        const atkDmg = this.isEndless
+          ? Math.max(1, Math.floor(Number(m.atkDmg) || getEndlessEnemyAtkDmg(restoredFloor, Boolean(m.isBoss))))
+          : (m.isBoss ? 2 : 1);
+        return {
+          ...m,
+          bossType,
+          endlessTypeB,
+          weaknessOnly,
+          weakness,
+          atkTurns,
+          turnFreezeTurns,
+          atkDmg,
+          baseAtkDmg: atkDmg,
+          maxHp,
+          hp,
+          displayHp: hp,
+          healOnKill: 0,
+          tempAtkDebuffs: [],
+        };
       });
       let maxId = nextMonsterId;
       for (const m of this.monsters) if (m.id >= maxId) maxId = m.id + 1;
@@ -3894,10 +4538,11 @@
       } else {
         this.initEnemyTurnQueue();
       }
-      const savedColors = Array.isArray(run.activeColors) && run.activeColors.length === BOARD_COLOR_COUNT
+      const expectedColorCount = this.isEndless ? BLOCKS.length : BOARD_COLOR_COUNT;
+      const savedColors = Array.isArray(run.activeColors) && run.activeColors.length === expectedColorCount
         ? [...new Set(run.activeColors.filter((x) => typeof x === 'number' && x >= 0 && x < BLOCKS.length))]
         : [];
-      this.activeColors = savedColors.length === BOARD_COLOR_COUNT ? savedColors : this.computeActiveColors(this.monsters);
+      this.activeColors = savedColors.length === expectedColorCount ? savedColors : this.computeActiveColors(this.monsters);
 
       this.grid = Array.from({ length: GRID_SIZE }, (_, r) =>
         Array.from({ length: GRID_SIZE }, (_, c) => {
@@ -3944,12 +4589,15 @@
       this.shockwaves = [];
       this._runGen = (this._runGen || 0) + 1;
       this._animStartMs = 0;
-      this.status = 'playing';
+      this.status = (this.isEndless && this.endlessState?.pendingRest) ? 'resting' : 'playing';
       this.markMonstersSeen(this.monsters);
       this.ensurePlayableBoard(true);
       this.computeClusterHints();
       this.cb.onWaveSpawn(this.monsters, this.waveNum);
       this.cb.onHudUpdate();
+      if (this.status === 'resting' && this.endlessState?.pendingRest && typeof this.cb.onEndlessRest === 'function') {
+        this.cb.onEndlessRest(this.endlessState.pendingRest);
+      }
       return true;
     }
 
@@ -4004,8 +4652,11 @@
 
     spawnWave(initial = false) {
       const prevColorSet = new Set(this.activeColors || []);
-      this.numColors = BOARD_COLOR_COUNT;
-      this.monsters = generateStageWave(this.currentStage, this.waveNum, this.subStage || 1).map((m) => ({
+      this.numColors = this.isEndless ? BLOCKS.length : BOARD_COLOR_COUNT;
+      const rawMonsters = this.isEndless
+        ? generateEndlessWave(this.waveNum, this.endlessState)
+        : generateStageWave(this.currentStage, this.waveNum, this.subStage || 1);
+      this.monsters = rawMonsters.map((m) => ({
         ...m,
         displayHp: m.hp,
       }));
@@ -4014,7 +4665,7 @@
       this.markMonstersSeen(this.monsters);
       this.lockedTargetId = null;
       this.rrCursor = 0;
-      // v0.21.0: 동적 4색 보드(장착 스킬 1종 우선 → 약점 우선 → 기타) · 웨이브 전환 시 보드 유지 + 임시 기믹 정리 + 4색 정렬
+      // v0.21.0: 동적 4색 보드(무한 던전은 5색 보드) · 웨이브 전환 시 보드 유지 + 임시 기믹 정리
       if (initial) {
         this.buildFreshBoard(false);
       } else {
@@ -4022,6 +4673,38 @@
         this.reconcileBoardToActiveColors(prevColorSet);
       }
       this.applyWaveStartGimmicks(this.waveNum);
+      if (this.isEndless) {
+        const shStacks = this.getEndlessBlessingStacks('shield_wave');
+        if (shStacks > 0) {
+          this.addTimedShield(1 + shStacks, 3, { maxStack: 6 });
+        }
+        const dropStacks = this.getEndlessBlessingStacks('booster_drop');
+        if (dropStacks > 0) {
+          const cands = [];
+          for (let r = 0; r < GRID_SIZE; r++) {
+            for (let c = 0; c < GRID_SIZE; c++) {
+              const cell = this.grid[r]?.[c];
+              if (cell && cell.kind === 'block' && !cell.booster && cell.lightPrison === 0) cands.push({ r, c });
+            }
+          }
+          for (let i = cands.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [cands[i], cands[j]] = [cands[j], cands[i]];
+          }
+          const bTypes = ['rocket_h', 'rocket_v', 'bomb', 'rainbow'];
+          for (let k = 0; k < Math.min(dropStacks, cands.length); k++) {
+            const pos = cands[k];
+            const bt = bTypes[Math.floor(Math.random() * bTypes.length)];
+            this.grid[pos.r][pos.c] = makeCell(bt === 'rainbow' ? -1 : this.pickRandomActiveColor(), {
+              kind: 'block',
+              booster: bt,
+              vx: pos.c,
+              vy: pos.r,
+              scale: 1.35,
+            });
+          }
+        }
+      }
       this.ensurePlayableBoard(true);
       this.computeClusterHints();
       this.cb.onWaveSpawn(this.monsters, this.waveNum);
@@ -4029,7 +4712,7 @@
       if (bossMon && typeof this.cb.onBossWaveAppear === 'function') {
         this.cb.onBossWaveAppear(bossMon, this.currentStage);
       }
-      const spBossMon = this.monsters.find((m) => m.isBoss && SPECIAL_GIMMICK_BOSSES[m.key]);
+      const spBossMon = this.monsters.find((m) => m.isBoss && !m.endlessTypeB && SPECIAL_GIMMICK_BOSSES[m.key]);
       if (spBossMon && typeof this.cb.onSpecialBossWave === 'function') {
         this.cb.onSpecialBossWave(SPECIAL_GIMMICK_BOSSES[spBossMon.key], spBossMon);
       } else {
@@ -4041,7 +4724,9 @@
 
       if (!initial && !(bossMon && typeof this.cb.onBossWaveAppear === 'function')) {
         const st = this.currentStage;
-        const isBossWave = (this.subStage === getLandSubStageCount(st) && this.waveNum === STAGE_WAVE_COUNT) || this.monsters.some((m) => m.isBoss);
+        const isBossWave = this.isEndless
+          ? (getEndlessWaveInFloor(this.waveNum) === ENDLESS_BOSS_INTERVAL || this.monsters.some((m) => m.isBoss))
+          : ((this.subStage === getLandSubStageCount(st) && this.waveNum === STAGE_WAVE_COUNT) || this.monsters.some((m) => m.isBoss));
         const gm = getStageGimmickInfo(st);
         const gmTag = gm ? ` · ${gm.icon}${gm.name}` : '';
         this.spawnPopup(
@@ -4049,7 +4734,9 @@
           GRID_SIZE / 2 - 0.4,
           isBossWave
             ? `👑 ${st.name} 보스 등장!${gmTag}`
-            : `${st.icon} ${st.name} ${this.subStage || 1}-${this.waveNum} (${this.monsters.length}마리)${gmTag}`,
+            : this.isEndless
+              ? `🌌 ${this.endlessState?.floor || 1}층 · Wave ${this.waveNum} (${this.monsters.length}마리)${gmTag}`
+              : `${st.icon} ${st.name} ${this.subStage || 1}-${this.waveNum} (${this.monsters.length}마리)${gmTag}`,
           isBossWave ? '#ffe066' : '#ffd29d',
           1.18
         );
@@ -4612,6 +5299,10 @@
 
     applyWaveStartGimmicks(waveNum) {
       const gm = this.currentStage?.gimmick || null;
+      const isBossWaveNow = this.isEndless
+        ? (getEndlessWaveInFloor(waveNum) === ENDLESS_BOSS_INTERVAL)
+        : (this.subStage === getLandSubStageCount(this.currentStage) && waveNum === STAGE_WAVE_COUNT);
+      const isFirstWaveInFloor = this.isEndless ? (getEndlessWaveInFloor(waveNum) === 1) : (waveNum === 1);
       if (gm !== 'bamboo') this.bambooCols = [];
       if (gm === 'grape_bomb') {
         this.spawnGimmickBlocks('grape_bomb', 1, { waveTemp: true });
@@ -4632,7 +5323,7 @@
       } else if (gm === 'soda_fountain') {
         this.initWaveSodaFountains();
       } else if (gm === 'honey_pot') {
-        const potCount = (this.subStage === getLandSubStageCount(this.currentStage) && waveNum === STAGE_WAVE_COUNT) ? 3 : 2;
+        const potCount = isBossWaveNow ? 3 : 2;
         this.spawnGimmickBlocks('honey_pot', potCount, { waveTemp: true });
       } else if (gm === 'hard_ice') {
         this.spawnGimmickBlocks('hard_ice', 3, { hp: 2, waveTemp: true });
@@ -4647,12 +5338,10 @@
             }
           }
         }
-        const isBossWaveNow = (this.subStage === getLandSubStageCount(this.currentStage) && waveNum === STAGE_WAVE_COUNT);
         this.spawnGimmickBlocks('ghost_lamp', isBossWaveNow ? 3 : 2, { waveTemp: true, lampLit: false });
       } else if (gm === 'rockfall') {
-        const isBossWaveNow = (this.subStage === getLandSubStageCount(this.currentStage) && waveNum === STAGE_WAVE_COUNT);
         if (isBossWaveNow) {
-          // 보스 웨이브 진입 시 기존 낙석을 정리하고 맨 위 가로줄(8칸)에 8개로 재생성
+          // 보스 웨이브 진입 시 기존 낙석을 정리하고 맨 위 가로줄에 재생성 (일반 스테이지 8개, 무한 던전 4개)
           for (let r = 0; r < GRID_SIZE; r++) {
             for (let c = 0; c < GRID_SIZE; c++) {
               if (this.grid[r]?.[c]?.kind === 'rockfall') {
@@ -4660,8 +5349,8 @@
               }
             }
           }
-          this.spawnTopRowRockfalls(GRID_SIZE, false);
-        } else if (waveNum === 1) {
+          this.spawnTopRowRockfalls(this.isEndless ? 4 : GRID_SIZE, false);
+        } else if (isFirstWaveInFloor) {
           this.spawnTopRowRockfalls(2, false);
         }
       } else if (gm === 'slime_block') {
@@ -5248,6 +5937,7 @@
 
     computeClusterHints() {
       const seen = new Set();
+      const th = this.getBoosterThresholds();
       for (let r = 0; r < GRID_SIZE; r++)
         for (let c = 0; c < GRID_SIZE; c++)
           if (this.grid[r][c]) this.grid[r][c].hintBadge = null;
@@ -5260,7 +5950,7 @@
           if (!cell || cell.kind !== 'block' || cell.booster || cell.lightPrison > 0) continue;
           const grp = this.findBlockGroup(r, c);
           grp.forEach((p) => seen.add(`${p.r},${p.c}`));
-          const badge = grp.length >= 9 ? 'rainbow' : grp.length >= 7 ? 'bomb' : grp.length >= 5 ? 'rocket' : null;
+          const badge = grp.length >= th.rainbow ? 'rainbow' : grp.length >= th.bomb ? 'bomb' : grp.length >= th.rocket ? 'rocket' : null;
           if (badge) grp.forEach((p) => { this.grid[p.r][p.c].hintBadge = badge; });
         }
       }
@@ -5438,7 +6128,7 @@
             if (locked) target = locked;
           }
           if (!target) {
-            const weakOnes = stillUp.filter((m) => !(m.isBoss && SPECIAL_GIMMICK_BOSSES[m.key]) && m.weakness === h.colorId);
+            const weakOnes = stillUp.filter((m) => !(m.isBoss && !m.endlessTypeB && SPECIAL_GIMMICK_BOSSES[m.key]) && m.weakness === h.colorId);
             if (weakOnes.length > 0) {
               target = weakOnes.reduce((lowest, m) => ((simHp.get(m.id) || 0) < (simHp.get(lowest.id) || 0) ? m : lowest), weakOnes[0]);
             }
@@ -5451,8 +6141,11 @@
         }
 
         let isImmune = false;
-        const isGimmickBossTarget = Boolean(target.isBoss && (isTypeCBoss(target) || SPECIAL_GIMMICK_BOSSES[target.key]));
+        const isGimmickBossTarget = Boolean(target.isBoss && !target.endlessTypeB && (isTypeCBoss(target) || SPECIAL_GIMMICK_BOSSES[target.key]));
         const isBossShield = isShieldBoss(target);
+        const isMobShield = isTypeBMob(target);
+        const pierceStacks = this.getEndlessBlessingStacks('shield_pierce');
+        const shieldPierceMult = pierceStacks > 0 ? Math.min(0.70, 0.30 + (pierceStacks - 1) * 0.20) : 0;
         const nonWeakBossMult = isBossShield ? 0 : (1 / 2);
         const isGimmickHit = isGimmickBossTarget && isGimmickAttackHit(target, h);
         const isWeak = isGimmickBossTarget ? isGimmickHit : (target.weakness === h.colorId);
@@ -5462,10 +6155,16 @@
         const moleMult = h.fromMole ? MOLE_DMG_MULT : 1;
         const baseSum = (heroAtk * (mult - clampedHoney) + heroAtk * HONEY_DMG_MULT * clampedHoney) * moleMult;
         const ghostLampMult = this.hasUnlitGhostLamp() ? (2 / 3) : 1;
-        // 보스 피해 규칙:
+        // 무한 던전 축복 배율
+        const weakBlessMult = (this.isEndless && isWeak) ? (1 + 0.20 * this.getEndlessBlessingStacks('weak_dmg')) : 1;
+        const skillBlessMult = (this.isEndless && h.fromSkill) ? (1 + 0.30 * this.getEndlessBlessingStacks('skill_dmg')) : 1;
+        const bossBlessMult = (this.isEndless && target.isBoss) ? (1 + 0.25 * this.getEndlessBlessingStacks('boss_slayer')) : 1;
+        const endlessBlessMult = weakBlessMult * skillBlessMult * bossBlessMult;
+        // 보스 및 무한 던전 타입 B 잡몹 피해 규칙:
         // - 보스타입 A (속성 약점): 약점 1배, 비약점 1/2
-        // - 보스타입 B (속성 전용 방패): 약점 1배, 비약점 일반 공격 0(면역), 비약점 동료 스킬 1/2
+        // - 보스타입 B (속성 전용 방패): 약점 1배, 비약점 일반 공격 0(면역 · 방패 균열 시 관통), 비약점 동료 스킬 1/2
         // - 보스타입 C (기믹 전용 방패): 기믹 공격만 1배(자이언트 베어 꿀 블록 2배), 그 외 모든 일반·스킬 공격 0(면역 · 관통 불가)
+        // - 무한 던전 타입 B 잡몹: 약점 1.5배, 비약점 동료 스킬 1/2, 비약점 일반 공격 0(면역 · 방패 균열 시 관통)
         // - 일반 몬스터: 약점 2배, 그 외 1배 (꿀 블록은 2배 처리)
         let dmg = 0;
         let isBossResisted = false;
@@ -5476,25 +6175,31 @@
               const plainBlocks = Math.max(0, mult - honeyBlocks);
               const honeyDmg = honeyBlocks * heroAtk * HONEY_DMG_MULT;
               const plainDmg = plainBlocks * heroAtk * nonWeakBossMult;
-              dmg = +((honeyDmg + plainDmg) * ghostLampMult).toFixed(1);
+              dmg = +((honeyDmg + plainDmg) * ghostLampMult * endlessBlessMult).toFixed(1);
               isImmune = isBossShield && honeyBlocks === 0;
               isBossResisted = !isImmune && honeyBlocks === 0;
             } else {
               const attrMult = isGimmickHit ? 1 : nonWeakBossMult;
-              dmg = +(baseSum * attrMult * ghostLampMult).toFixed(1);
+              dmg = +(baseSum * attrMult * ghostLampMult * endlessBlessMult).toFixed(1);
               isImmune = isBossShield && !isGimmickHit;
               isBossResisted = !isImmune && !isGimmickHit;
             }
           } else {
-            const nonWeakAttrMult = isBossShield ? (h.fromSkill ? (1 / 2) : 0) : (1 / 2);
+            const nonWeakAttrMult = isBossShield ? (h.fromSkill ? (1 / 2) : shieldPierceMult) : (1 / 2);
             const attrMult = isWeak ? 1 : nonWeakAttrMult;
-            dmg = +(baseSum * attrMult * ghostLampMult).toFixed(1);
-            isImmune = isBossShield && !isWeak && !h.fromSkill;
+            dmg = +(baseSum * attrMult * ghostLampMult * endlessBlessMult).toFixed(1);
+            isImmune = isBossShield && !isWeak && !h.fromSkill && shieldPierceMult <= 0;
             isBossResisted = !isImmune && !isWeak;
           }
+        } else if (isMobShield) {
+          const nonWeakMobMult = h.fromSkill ? (1 / 2) : shieldPierceMult;
+          const attrMult = isWeak ? 1.5 : nonWeakMobMult;
+          dmg = +(baseSum * attrMult * ghostLampMult * endlessBlessMult).toFixed(1);
+          isImmune = !isWeak && !h.fromSkill && shieldPierceMult <= 0;
+          isBossResisted = !isImmune && !isWeak;
         } else {
           const attrMult = isWeak ? 2 : 1;
-          dmg = +(baseSum * attrMult * ghostLampMult).toFixed(1);
+          dmg = +(baseSum * attrMult * ghostLampMult * endlessBlessMult).toFixed(1);
         }
         simHp.set(target.id, Math.max(0, +((simHp.get(target.id) || 0) - dmg).toFixed(1)));
         plan.push({ r: h.r, c: h.c, colorId: h.colorId, target, dmg, isWeak, isImmune, isBossResisted, freezeSkill: Boolean(h.freezeSkill) });
@@ -5789,10 +6494,11 @@
       const colorId = cell.color;
       const isWeakAny = this.getActiveWeaknessSet().has(colorId);
 
+      const bTh = this.getBoosterThresholds();
       let spawnBooster = null;
-      if (group.length >= 9) spawnBooster = 'rainbow';
-      else if (group.length >= 7) spawnBooster = 'bomb';
-      else if (group.length >= 5) spawnBooster = Math.random() < 0.5 ? 'rocket_h' : 'rocket_v';
+      if (group.length >= bTh.rainbow) spawnBooster = 'rainbow';
+      else if (group.length >= bTh.bomb) spawnBooster = 'bomb';
+      else if (group.length >= bTh.rocket) spawnBooster = Math.random() < 0.5 ? 'rocket_h' : 'rocket_v';
 
       const adjacentCounts = new Map();
       const orbHits = [];
@@ -6478,11 +7184,21 @@
 
     addSkillCharge(colorId, amount = 1) {
       if (amount <= 0) return;
+      const chargeStacks = this.getEndlessBlessingStacks('skill_charge');
+      const chargeMult = chargeStacks > 0 ? (1 + 0.25 * chargeStacks) : 1;
       for (const sid of this.getEquippedSkills()) {
         const sk = HERO_SKILLS[sid];
         if (!sk) continue;
         if (sk.reqColor === -1 || colorId === sk.reqColor) {
-          this.skillCharges[sid] = (this.skillCharges[sid] || 0) + amount;
+          if (chargeMult > 1 && this.endlessState) {
+            if (!this.endlessState.chargeFrac) this.endlessState.chargeFrac = {};
+            const raw = (this.endlessState.chargeFrac[sid] || 0) + amount * chargeMult;
+            const whole = Math.floor(raw);
+            this.endlessState.chargeFrac[sid] = +(raw - whole).toFixed(4);
+            this.skillCharges[sid] = (this.skillCharges[sid] || 0) + whole;
+          } else {
+            this.skillCharges[sid] = (this.skillCharges[sid] || 0) + amount;
+          }
         }
       }
     }
@@ -6958,6 +7674,105 @@
       const alive = this.getAliveMonsters();
 
       if (alive.length === 0) {
+        if (this.isEndless && this.endlessState) {
+          const es = this.endlessState;
+          const clearedWave = this.waveNum;
+          const curFloor = es.floor || getEndlessFloorFromWave(clearedWave);
+          const waveInFloor = getEndlessWaveInFloor(clearedWave);
+          const isBossCleared = waveInFloor === ENDLESS_BOSS_INTERVAL;
+
+          if (clearedWave > (this.saveData.endlessBestWave || 0)) {
+            this.saveData.endlessBestWave = clearedWave;
+          }
+          if (isBossCleared && curFloor > (this.saveData.endlessBestFloor || 0)) {
+            this.saveData.endlessBestFloor = curFloor;
+          }
+          if (this.kills > (this.saveData.bestKills || 0)) this.saveData.bestKills = this.kills;
+          if (this.score > (this.saveData.bestScore || 0)) this.saveData.bestScore = this.score;
+
+          // 최초 돌파 마일스톤 보상 체크 (7W, 14W, 21W...)
+          let milestoneReward = null;
+          if (isBossCleared) {
+            if (!Array.isArray(this.saveData.endlessClaimedMilestones)) this.saveData.endlessClaimedMilestones = [];
+            const ms = ENDLESS_MILESTONES.find((m) => m.wave === clearedWave);
+            if (ms && !this.saveData.endlessClaimedMilestones.includes(ms.wave)) {
+              this.saveData.endlessClaimedMilestones.push(ms.wave);
+              this.saveData.coins = (this.saveData.coins || 0) + ms.coins;
+              const tk = normalizeBoosterTickets(this.saveData.boosterTickets);
+              const grantedTickets = [];
+              const tkPool = ['bomb', 'rocket', 'rainbow'];
+              for (let i = 0; i < ms.tickets; i++) {
+                const tid = tkPool[Math.floor(Math.random() * tkPool.length)];
+                tk[tid] = (tk[tid] || 0) + 1;
+                grantedTickets.push(tid);
+              }
+              this.saveData.boosterTickets = tk;
+              milestoneReward = { wave: ms.wave, floor: ms.floor, coins: ms.coins, tickets: grantedTickets };
+            }
+          }
+
+          this.queuedTap = null;
+          if (Array.isArray(this.atkBuffs)) {
+            for (const b of this.atkBuffs) if (b && b.justAdded) b.justAdded = false;
+          }
+          if (Array.isArray(this.shieldBuffs)) {
+            for (const s of this.shieldBuffs) if (s && s.justAdded) s.justAdded = false;
+          }
+
+          if (isBossCleared) {
+            // 7웨이브 보스 격파 → 체력 완전 회복 + 심연 정비소(축복 3택1 + 동료 3명 제시 후 1명 교체 선택)
+            const prevHp = this.heroHp;
+            this.heroHp = this.maxHeroHp;
+            const healedAmt = Math.max(0, this.heroHp - prevHp);
+            const nextFloor = pickEndlessFloorPlan(curFloor + 1, es.usedGimmicks, es.usedBosses);
+            const restData = {
+              clearedFloor: curFloor,
+              clearedWave,
+              healedAmt,
+              maxHp: this.maxHeroHp,
+              blessings: rollEndlessBlessingChoices(es.blessings, 3),
+              swapOffers: rollEndlessSwapOffers(this.saveData, es.party, ENDLESS_SWAP_OFFER_SIZE),
+              nextFloor,
+              milestoneReward,
+            };
+            es.pendingRest = restData;
+            this.status = 'resting';
+            this._animStartMs = 0;
+            this.sound.playUnlock();
+            this.spawnShockwave(GRID_SIZE / 2, GRID_SIZE / 2, 4.8, '#c084fc');
+            this.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, `👑 ${curFloor}층 보스 격파! ❤️ 완전 회복!`, '#fde047', 1.44);
+            this.persistActiveRun();
+            this.cb.onHudUpdate();
+            await this.delay(340);
+            if ((this._runGen || 0) !== runGen) return;
+            if (typeof this.cb.onEndlessRest === 'function') {
+              this.cb.onEndlessRest(restData);
+            }
+            return;
+          }
+
+          // 일반 웨이브 (1~6W) 클리어 → 재생 축복 적용 후 다음 웨이브
+          const regenStacks = this.getEndlessBlessingStacks('wave_regen');
+          if (regenStacks > 0 && this.heroHp < this.maxHeroHp) {
+            this.healHero(1 + regenStacks, '💚 재생');
+          }
+          this.waveNum += 1;
+          await saveGameData(this.saveData);
+          if ((this._runGen || 0) !== runGen) return;
+          this.cb.onHudUpdate();
+          this.spawnShockwave(GRID_SIZE / 2, GRID_SIZE / 2, 4.4, '#c084fc');
+          this.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, `✨ WAVE ${clearedWave} CLEAR ✨`, '#e9d5ff', 1.46);
+          await this.delay(290);
+          if ((this._runGen || 0) !== runGen) return;
+          this.spawnWave(false);
+          this.status = 'playing';
+          this._animStartMs = 0;
+          this.persistActiveRun();
+          this.cb.onHudUpdate();
+          this.updateHover(this.hoverCell);
+          return;
+        }
+
         const st = this.currentStage;
         const landSubCount = getLandSubStageCount(st);
         const curSub = Math.max(1, Math.min(landSubCount, this.subStage || 1));
@@ -7156,15 +7971,31 @@
         this.queuedTap = null;
         this.saveData.activeRun = null;
         this.sound.playGameOver();
+        let isNewEndlessRecord = false;
+        const endlessClearedWaves = this.isEndless ? Math.max(0, (this.waveNum || 1) - 1) : 0;
+        const endlessFloorReached = this.isEndless ? (this.endlessState?.floor || getEndlessFloorFromWave(this.waveNum || 1)) : 0;
         if (!this.runRecorded) {
           this.runRecorded = true;
-          updateBestRecords(this.saveData, {
-            stageId: this.currentStageId,
-            wave: toGlobalWave(this.subStage || 1, this.waveNum),
-            level: this.heroLv,
-            kills: this.kills,
-            score: this.score,
-          });
+          if (this.isEndless) {
+            if (endlessClearedWaves > (this.saveData.endlessBestWave || 0)) {
+              this.saveData.endlessBestWave = endlessClearedWaves;
+              isNewEndlessRecord = true;
+            }
+            const clearedFloors = Math.floor(endlessClearedWaves / ENDLESS_BOSS_INTERVAL);
+            if (clearedFloors > (this.saveData.endlessBestFloor || 0)) {
+              this.saveData.endlessBestFloor = clearedFloors;
+            }
+            if (this.kills > (this.saveData.bestKills || 0)) this.saveData.bestKills = this.kills;
+            if (this.score > (this.saveData.bestScore || 0)) this.saveData.bestScore = this.score;
+          } else {
+            updateBestRecords(this.saveData, {
+              stageId: this.currentStageId,
+              wave: toGlobalWave(this.subStage || 1, this.waveNum),
+              level: this.heroLv,
+              kills: this.kills,
+              score: this.score,
+            });
+          }
         }
         await saveGameData(this.saveData);
         if ((this._runGen || 0) !== runGen) return;
@@ -7172,6 +8003,11 @@
         const aliveBoss = this.monsters.find((m) => m && m.alive && m.isBoss) || null;
         this.cb.onGameOver({
           reason: this.heroHp <= 0 ? 'hp' : 'stuck',
+          isEndless: Boolean(this.isEndless),
+          endlessFloor: endlessFloorReached,
+          endlessClearedWaves,
+          endlessBestWave: this.saveData.endlessBestWave || 0,
+          isNewEndlessRecord,
           stageId: this.currentStageId,
           stageName: this.currentStage.name,
           subStage: this.subStage || 1,
@@ -7213,23 +8049,26 @@
       this.sound.playPenaltyCast();
       this.screenShake = 0.28;
 
-      // v0.31.0: 일반 몬스터 ❤️ -1 / 보스 ❤️ -2 (임시 체력 1개당 피해 1 흡수) + 공식 방해 기믹
-      const dmgAmt = m?.isBoss ? 2 : 1;
+      // 일반전: 일반 -1 / 보스 -2 · 무한 던전(체력 30): 층별 스케일링 피해(m.atkDmg)
+      const dmgAmt = this.isEndless
+        ? Math.max(1, Math.floor(Number(m?.atkDmg) || getEndlessEnemyAtkDmg(this.endlessState?.floor || 1, Boolean(m?.isBoss))))
+        : (m?.isBoss ? 2 : 1);
       const dmgRes = this.damageHero(dmgAmt);
       const penaltyParts = [];
-      if (this.currentStage?.gimmick === 'slime_block') {
+      const curGm = this.currentStage?.gimmick || null;
+      if (curGm === 'slime_block') {
         const cnt = this.spawnGimmickBlocks('slime_block', 2, { spreadTurns: 2, waveTemp: false });
         if (cnt > 0) penaltyParts.push(`🟢슬라임${cnt}`);
-      } else if (SOUL_MONSTERS.has(m.key)) {
+      } else if (curGm === 'soul' || (!this.isEndless && SOUL_MONSTERS.has(m.key))) {
         const cnt = this.spawnGimmickBlocks('soul', 1, { ownerMonsterId: null, waveTemp: false });
         if (cnt > 0) penaltyParts.push(`👻영혼${cnt}`);
-      } else if (this.currentStage?.gimmick === 'shell_block') {
+      } else if (curGm === 'shell_block') {
         const cnt = this.spawnGimmickBlocks('shell_block', 1, { waveTemp: false });
         if (cnt > 0) penaltyParts.push(`🐚조개${cnt}`);
-      } else if (LIGHT_PRISON_MONSTERS.has(m.key)) {
+      } else if (curGm === 'light_prison' || (!this.isEndless && LIGHT_PRISON_MONSTERS.has(m.key))) {
         const cnt = this.spawnLightPrisonGimmick(2, false);
         if (cnt > 0) penaltyParts.push(`✨감옥${cnt}`);
-      } else if (HARD_ICE_MONSTERS.has(m.key)) {
+      } else if (curGm === 'hard_ice' || (!this.isEndless && HARD_ICE_MONSTERS.has(m.key))) {
         const cnt = this.spawnGimmickBlocks('hard_ice', 2, { hp: 2, waveTemp: false });
         if (cnt > 0) penaltyParts.push(`🧊얼음${cnt}`);
       }
@@ -12313,6 +13152,136 @@
         border: 2px solid #fde047 !important;
         color: #fffef5 !important; font-weight: 900;
       }
+
+      /* v0.33.0: Endless Dungeon (🌌 무한 던전) Styles */
+      .mp-heart-num.two-digit { font-size: 15px; letter-spacing: -0.5px; }
+      .mp-start-btn.endless {
+        background: linear-gradient(135deg, #7c3aed 0%, #4c1d95 55%, #1e1b4b 100%);
+        color: #fef08a; border-color: #c084fc;
+        box-shadow: 0 4px 0 #2e1065, 0 0 18px rgba(168, 85, 247, 0.45);
+        font-size: 14.5px; padding: 11px 10px;
+      }
+      .mp-stage-card.endless-card {
+        background: linear-gradient(135deg, rgba(76, 29, 149, 0.92), rgba(30, 27, 75, 0.94));
+        border: 2px solid #c084fc;
+        box-shadow: 0 0 18px rgba(168, 85, 247, 0.35);
+      }
+      .mp-stage-card.endless-card.locked {
+        background: rgba(15, 23, 42, 0.65);
+        border: 1.5px dashed rgba(192, 132, 252, 0.45);
+        box-shadow: none; opacity: 0.85; cursor: default;
+      }
+      .mp-endless-badge {
+        display: inline-block; padding: 2px 8px; border-radius: 999px;
+        font-size: 10px; font-weight: 900; letter-spacing: 0.3px;
+        background: rgba(168, 85, 247, 0.28); border: 1.5px solid #c084fc; color: #f3e8ff;
+        margin-bottom: 5px;
+      }
+      .mp-endless-card {
+        border-color: #c084fc !important;
+        background: linear-gradient(180deg, #2e1065 0%, #160c2e 100%) !important;
+        box-shadow: 0 0 40px rgba(168, 85, 247, 0.48), 0 18px 42px rgba(0, 0, 0, 0.78) !important;
+        max-width: 390px !important;
+      }
+      .mp-endless-rules {
+        display: flex; flex-wrap: wrap; justify-content: center; gap: 4px;
+        margin: 4px 0 8px;
+      }
+      .mp-endless-rule-chip {
+        font-size: 9.8px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+        background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(192, 132, 252, 0.45);
+        color: #e9d5ff;
+      }
+      .mp-draft-grid {
+        display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px;
+        margin: 6px 0 8px; max-height: 310px; overflow-y: auto; padding: 2px;
+      }
+      .mp-draft-item {
+        position: relative; display: flex; align-items: center; gap: 7px;
+        padding: 7px 7px; border-radius: 12px; text-align: left; cursor: pointer;
+        background: rgba(15, 23, 42, 0.62); border: 1.8px solid rgba(192, 132, 252, 0.35);
+        color: #f8fafc; transition: transform 0.1s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      }
+      .mp-draft-item:active { transform: scale(0.98); }
+      .mp-draft-item.selected {
+        border-color: #fde047;
+        background: linear-gradient(135deg, rgba(124, 58, 237, 0.52), rgba(30, 27, 75, 0.9));
+        box-shadow: 0 0 14px rgba(253, 224, 71, 0.42);
+      }
+      .mp-draft-item.swap-out {
+        border-color: #fb7185;
+        background: linear-gradient(135deg, rgba(190, 24, 93, 0.45), rgba(30, 12, 34, 0.9));
+        box-shadow: 0 0 12px rgba(251, 113, 133, 0.45);
+      }
+      .mp-draft-sd {
+        width: 42px; height: 42px; border-radius: 10px; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center; position: relative;
+        border: 1.5px solid rgba(255, 255, 255, 0.25); overflow: hidden;
+      }
+      .mp-draft-sd img { width: 38px; height: 38px; object-fit: contain; }
+      .mp-draft-info { flex: 1; min-width: 0; }
+      .mp-draft-name {
+        font-size: 11px; font-weight: 900; color: #fffef5;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .mp-draft-meta { font-size: 9.4px; font-weight: 800; color: #c4b5fd; margin-top: 1px; }
+      .mp-draft-desc {
+        font-size: 8.8px; color: #cbd5e1; line-height: 1.25; margin-top: 2px;
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+      }
+      .mp-draft-check {
+        position: absolute; top: 4px; right: 5px;
+        font-size: 9.5px; font-weight: 900; padding: 1px 5px; border-radius: 999px;
+        background: #fde047; color: #2e1065;
+      }
+      .mp-rest-sec-title {
+        font-size: 11px; font-weight: 900; color: #fde047; text-align: left;
+        margin: 8px 0 5px; display: flex; align-items: center; justify-content: space-between;
+      }
+      .mp-rest-preview {
+        margin: 5px 0 6px; padding: 7px 9px; border-radius: 10px; text-align: left;
+        background: rgba(15, 23, 42, 0.56); border: 1.5px solid rgba(192, 132, 252, 0.42);
+        font-size: 10.2px; font-weight: 800; color: #e9d5ff; line-height: 1.45;
+      }
+      .mp-rest-milestone {
+        margin: 4px 0 6px; padding: 6px 9px; border-radius: 10px;
+        background: rgba(250, 204, 21, 0.16); border: 1.5px solid rgba(253, 224, 71, 0.65);
+        font-size: 10.5px; font-weight: 900; color: #fef08a;
+      }
+      .mp-bless-list { display: flex; flex-direction: column; gap: 6px; }
+      .mp-bless-btn {
+        display: flex; align-items: center; gap: 9px; width: 100%;
+        padding: 8px 10px; border-radius: 12px; text-align: left; cursor: pointer;
+        background: rgba(15, 23, 42, 0.64); border: 1.8px solid rgba(192, 132, 252, 0.38);
+        color: #fffef5;
+      }
+      .mp-bless-btn.selected {
+        border-color: #fde047;
+        background: linear-gradient(135deg, rgba(124, 58, 237, 0.55), rgba(30, 27, 75, 0.92));
+        box-shadow: 0 0 14px rgba(253, 224, 71, 0.38);
+      }
+      .mp-bless-ico { font-size: 20px; flex-shrink: 0; line-height: 1; }
+      .mp-bless-name { font-size: 11.5px; font-weight: 900; color: #fef08a; }
+      .mp-bless-desc { font-size: 9.8px; color: #e2e8f0; margin-top: 1px; line-height: 1.3; }
+      .mp-swap-mini-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+      .mp-swap-offer-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 5px; }
+      .mp-swap-offer-card {
+        display: flex; flex-direction: column; align-items: center; gap: 3px;
+        padding: 6px 4px; border-radius: 11px; text-align: center; cursor: pointer;
+        background: rgba(15, 23, 42, 0.62); border: 1.8px solid rgba(192, 132, 252, 0.38);
+        color: #fffef5;
+      }
+      .mp-swap-offer-card.selected {
+        border-color: #34d399;
+        background: linear-gradient(135deg, rgba(16, 185, 129, 0.35), rgba(15, 23, 42, 0.9));
+        box-shadow: 0 0 12px rgba(52, 211, 153, 0.45);
+      }
+      .mp-swap-offer-card img { width: 34px; height: 34px; object-fit: contain; }
+      .mp-swap-status {
+        margin-top: 5px; font-size: 10px; font-weight: 800; color: #a7f3d0;
+        display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      }
+      #mp-endless-draft-modal, #mp-endless-rest-modal { z-index: 62; }
     `;
     document.head.appendChild(style);
   }
@@ -12364,6 +13333,7 @@
               <span id="mp-score-label">0 pts</span>
               <span class="mp-shield-pill" id="mp-shield-pill" style="display:none;">🛡️×0</span>
               <span class="mp-shield-pill" id="mp-buff-pill" style="display:none;background:rgba(250,204,21,0.24);border-color:#fde047;color:#fef08a;">🌟 강화</span>
+              <span class="mp-shield-pill" id="mp-endless-buff-pill" style="display:none;background:rgba(168,85,247,0.28);border-color:#c084fc;color:#f3e8ff;cursor:pointer;" title="획득한 심연 축복">🌌 축복 0</span>
             </div>
             <div class="mp-kill-box" style="display:flex;align-items:center;gap:6px;">
               <span id="mp-kill-val">🏆 0마리</span>
@@ -12797,6 +13767,11 @@
                   <button class="mp-btn mp-dbg-btn" id="mp-dbg-clear-land">🏆 현재 랜드 완주</button>
                   <button class="mp-btn mp-dbg-btn" id="mp-dbg-unlock-stages">🔓 전체 스테이지 해금</button>
                 </div>
+                <div class="mp-dbg-row">
+                  <button class="mp-btn mp-dbg-btn mp-btn-gold" id="mp-dbg-endless-start">🌌 무한 던전 시작</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-endless-boss">👑 무한 7W 보스</button>
+                  <button class="mp-btn mp-dbg-btn" id="mp-dbg-endless-rest">🏕️ 정비소 테스트</button>
+                </div>
               </div>
 
               <div class="mp-dbg-sec">
@@ -12839,15 +13814,68 @@
             </div>
           </div>
 
+          <!-- Endless Dungeon: Start Draft Modal (보유 동료 중 무작위 6종 → 4명 선택) -->
+          <div class="mp-modal" id="mp-endless-draft-modal">
+            <div class="mp-card mp-endless-card">
+              <div class="mp-endless-badge">🌌 ENDGAME · 5색 보드 · 4인 출격</div>
+              <h2 style="margin-bottom:2px;">🌌 무한 던전 출격 편성</h2>
+              <p id="mp-endless-draft-sub" style="margin-bottom:4px;">보유한 동료 중 무작위 6명이 제시됩니다. 함께할 4명을 선택하세요!</p>
+              <div class="mp-endless-rules">
+                <span class="mp-endless-rule-chip">🎨 5색 보드</span>
+                <span class="mp-endless-rule-chip">❤️ 체력 30</span>
+                <span class="mp-endless-rule-chip">👑 7W마다 보스·회복</span>
+                <span class="mp-endless-rule-chip">🛡️ 타입 B 중심</span>
+              </div>
+              <div class="mp-draft-grid" id="mp-endless-draft-grid"></div>
+              <div class="mp-modal-actions" style="margin-top:8px;display:grid;grid-template-columns:0.8fr 1.6fr;gap:7px;">
+                <button class="mp-btn" id="mp-endless-draft-cancel" type="button">취소</button>
+                <button class="mp-btn mp-btn-gold" id="mp-endless-draft-go" type="button" disabled>4명을 선택하세요 (0/4)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Endless Dungeon: 7W Boss Clear Rest Shop Modal (회복 + 축복 3택1 + 동료 3명 교체 선택) -->
+          <div class="mp-modal" id="mp-endless-rest-modal">
+            <div class="mp-card mp-endless-card">
+              <div class="mp-endless-badge" id="mp-endless-rest-badge">👑 1층 보스 격파 · 심연 정비소</div>
+              <h2 id="mp-endless-rest-title" style="margin-bottom:2px;">❤️ 체력 30/30 완전 회복!</h2>
+              <div class="mp-rest-milestone" id="mp-endless-rest-ms" style="display:none;"></div>
+              <div class="mp-rest-preview" id="mp-endless-rest-preview"></div>
+
+              <div class="mp-rest-sec-title">
+                <span>✨ 1. 심연의 축복 선택 (필수 · 3택 1)</span>
+                <span id="mp-endless-rest-bcount" style="font-size:9.8px;color:#c4b5fd;"></span>
+              </div>
+              <div class="mp-bless-list" id="mp-endless-rest-blessings"></div>
+
+              <div class="mp-rest-sec-title" style="margin-top:10px;">
+                <span>🔄 2. 동료 교체 (선택 · 1명 교체 가능)</span>
+                <button class="mp-btn" id="mp-endless-swap-clear" type="button" style="padding:2px 7px;font-size:9.5px;">교체 안 함</button>
+              </div>
+              <div id="mp-endless-swap-wrap">
+                <div style="font-size:9.5px;color:#cbd5e1;text-align:left;margin-bottom:3px;">내 동행 동료 (교체할 1명 선택):</div>
+                <div class="mp-swap-mini-grid" id="mp-endless-rest-party"></div>
+                <div style="font-size:9.5px;color:#cbd5e1;text-align:left;margin:6px 0 2px;">제시된 대기 동료 3명 (영입할 1명 선택):</div>
+                <div class="mp-swap-offer-grid" id="mp-endless-rest-offers"></div>
+                <div class="mp-swap-status" id="mp-endless-swap-status"></div>
+              </div>
+
+              <div class="mp-modal-actions" style="margin-top:10px;">
+                <button class="mp-btn mp-btn-gold" id="mp-endless-rest-go" type="button" style="width:100%;padding:10px 12px;" disabled>축복을 1개 선택하세요</button>
+              </div>
+            </div>
+          </div>
+
           <!-- Start Screen -->
           <div class="mp-start" id="mp-start-screen">
             <div class="mp-start-inner">
               <div class="mp-start-mons" id="mp-start-mons"></div>
               <div class="mp-start-logo">퍼즐온리<br><span>블라스트</span></div>
-              <div class="mp-start-sub">리수 답장 대기 중 톡톡 즐기는 4색 퍼즐 RPG!</div>
+              <div class="mp-start-sub">리수 답장 대기 중 톡톡 즐기는 퍼즐 RPG!</div>
               <div class="mp-start-best" id="mp-start-best"></div>
               <div class="mp-start-btns">
                 <button class="mp-start-btn main" id="mp-start-play">▶ 시작</button>
+                <button class="mp-start-btn endless" id="mp-start-endless" style="display:none;">🌌 무한 던전</button>
                 <button class="mp-start-btn" id="mp-start-new" style="display:none;">↻ 새로 시작</button>
                 <button class="mp-start-btn mp-dbg-fab" id="mp-start-debug" style="display:none;">🛠️ 디버그 패널</button>
                 <div class="mp-start-row" style="grid-template-columns:1fr 1fr;">
@@ -12890,6 +13918,7 @@
         onArenaKick: triggerArenaKick,
         onSkillCutin: triggerSkillCutin,
         onBossWaveAppear: queueBossCutin,
+        onEndlessRest: openEndlessRestModal,
         getMonsterCenter: getMonsterCenterInShell,
         onGameOver: showGameOverModal,
         onSkillsUnlocked: showSkillUnlockModal,
@@ -12911,7 +13940,9 @@
           return Boolean(document.querySelector('.mp-modal.show'));
         },
         onDeadBoardTap: () => {
-          if (game && game.status === 'gameover') {
+          if (game && game.status === 'resting' && game.isEndless && game.endlessState?.pendingRest) {
+            openEndlessRestModal(game.endlessState.pendingRest);
+          } else if (game && game.status === 'gameover') {
             openStageSelectModalSafe();
           }
         },
@@ -13259,6 +14290,52 @@
       renderHud();
       if (game) game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, '🔓 전체 스테이지 해금!', '#6ee7b7', 1.25);
     });
+    document.getElementById('mp-dbg-endless-start')?.addEventListener('click', () => {
+      closeDebugModal();
+      openEndlessDraftModal(null);
+    });
+    document.getElementById('mp-dbg-endless-boss')?.addEventListener('click', () => {
+      closeDebugModal();
+      hideStartScreen();
+      if (!game) return;
+      if (!game.isEndless) {
+        const party = getOwnedCompanionsForEndless(saveData).slice(0, ENDLESS_MAX_COMPANIONS);
+        game.startEndless(party, false);
+      }
+      const fl = game.endlessState?.floor || 1;
+      game.waveNum = fl * ENDLESS_BOSS_INTERVAL;
+      game.spawnWave(false);
+      game.persistActiveRun();
+      renderHud();
+      if (scheduleFitFn) scheduleFitFn();
+    });
+    document.getElementById('mp-dbg-endless-rest')?.addEventListener('click', () => {
+      closeDebugModal();
+      hideStartScreen();
+      if (!game) return;
+      if (!game.isEndless) {
+        const party = getOwnedCompanionsForEndless(saveData).slice(0, ENDLESS_MAX_COMPANIONS);
+        game.startEndless(party, false);
+      }
+      const es = game.endlessState;
+      const curFloor = es.floor || 1;
+      game.waveNum = curFloor * ENDLESS_BOSS_INTERVAL;
+      game.heroHp = game.maxHeroHp;
+      const restData = {
+        clearedFloor: curFloor,
+        clearedWave: game.waveNum,
+        healedAmt: 8,
+        maxHp: game.maxHeroHp,
+        blessings: rollEndlessBlessingChoices(es.blessings, 3),
+        swapOffers: rollEndlessSwapOffers(saveData, es.party, ENDLESS_SWAP_OFFER_SIZE),
+        nextFloor: pickEndlessFloorPlan(curFloor + 1, es.usedGimmicks, es.usedBosses),
+        milestoneReward: null,
+      };
+      es.pendingRest = restData;
+      game.status = 'resting';
+      game.persistActiveRun();
+      openEndlessRestModal(restData);
+    });
 
     // Board & Combat Spawners
     const debugDropBooster = (ticketId) => {
@@ -13565,7 +14642,13 @@
     document.getElementById('mp-shop-scroll')?.addEventListener('scroll', () => {
       if (shopCoachStep > 0) positionShopCoachPins();
     }, { passive: true });
-    document.getElementById('mp-restart-btn').addEventListener('click', () => game.startExpedition(true));
+    document.getElementById('mp-restart-btn').addEventListener('click', () => {
+      if (game && game.isEndless) {
+        openEndlessDraftModal(null);
+      } else {
+        game.startExpedition(true);
+      }
+    });
     document.getElementById('mp-shop-close').addEventListener('click', () => {
       dismissShopCoach(false);
       document.getElementById('mp-shop-modal').classList.remove('show');
@@ -13660,8 +14743,12 @@
     document.getElementById('mp-over-retry').addEventListener('click', () => {
       document.getElementById('mp-over-modal').classList.remove('show');
       hideStartScreen();
-      game.startExpedition();
-      if (scheduleFitFn) scheduleFitFn();
+      if (game && game.isEndless) {
+        openEndlessDraftModal('mp-over-modal');
+      } else {
+        game.startExpedition();
+        if (scheduleFitFn) scheduleFitFn();
+      }
     });
     const openStageSelect = (returnModalId = null) => {
       openStageSelectModalSafe(returnModalId);
@@ -13748,19 +14835,80 @@
     });
     document.getElementById('mp-home-btn').addEventListener('click', () => showStartScreen());
 
+    // ---- Endless Dungeon Draft & Rest Shop buttons ----
+    document.getElementById('mp-endless-draft-cancel')?.addEventListener('click', () => {
+      document.getElementById('mp-endless-draft-modal')?.classList.remove('show');
+      const retId = endlessDraftState?.returnModalId || null;
+      endlessDraftState = null;
+      if (retId) {
+        document.getElementById(retId)?.classList.add('show');
+      }
+    });
+    document.getElementById('mp-endless-draft-go')?.addEventListener('click', () => {
+      if (!endlessDraftState || !game) return;
+      const reqCount = endlessDraftState.requiredCount || ENDLESS_MAX_COMPANIONS;
+      if (endlessDraftState.picked.length < reqCount) return;
+      const party = [...endlessDraftState.picked];
+      endlessDraftState = null;
+      document.getElementById('mp-endless-draft-modal')?.classList.remove('show');
+      document.getElementById('mp-stage-modal')?.classList.remove('show');
+      document.getElementById('mp-over-modal')?.classList.remove('show');
+      hideStartScreen();
+      game.startEndless(party, true);
+      if (scheduleFitFn) scheduleFitFn();
+    });
+    document.getElementById('mp-endless-swap-clear')?.addEventListener('click', () => {
+      if (!endlessRestUiState) return;
+      endlessRestUiState.swapOutId = null;
+      endlessRestUiState.swapInId = null;
+      renderEndlessRestModal();
+    });
+    document.getElementById('mp-endless-rest-go')?.addEventListener('click', () => {
+      if (!endlessRestUiState || !endlessRestUiState.pickedBlessing || !game) return;
+      const choice = {
+        blessingId: endlessRestUiState.pickedBlessing,
+        swapOutId: endlessRestUiState.swapOutId && endlessRestUiState.swapInId ? endlessRestUiState.swapOutId : null,
+        swapInId: endlessRestUiState.swapOutId && endlessRestUiState.swapInId ? endlessRestUiState.swapInId : null,
+      };
+      endlessRestUiState = null;
+      document.getElementById('mp-endless-rest-modal')?.classList.remove('show');
+      game.completeEndlessRest(choice);
+      if (scheduleFitFn) scheduleFitFn();
+    });
+    document.getElementById('mp-endless-buff-pill')?.addEventListener('click', () => {
+      if (!game || !game.isEndless || !game.endlessState) return;
+      const entries = Object.entries(game.endlessState.blessings || {}).filter(([, v]) => v > 0);
+      if (entries.length === 0) return;
+      const summary = entries
+        .map(([id, cnt]) => {
+          const b = ENDLESS_BLESSING_MAP[id];
+          return b ? `${b.icon}${b.name}${cnt > 1 ? `×${cnt}` : ''}` : '';
+        })
+        .filter(Boolean)
+        .join(' · ');
+      game.spawnPopup(GRID_SIZE / 2, 1.5, summary, '#e9d5ff', 1.05);
+    });
+
     // ---- Start screen buttons ----
     const openCodex = () => {
       renderCodexModal();
       document.getElementById('mp-codex-modal').classList.add('show');
     };
     document.getElementById('mp-start-play').addEventListener('click', () => {
-      const resumable = game.status === 'playing' || game.status === 'animating';
+      const resumable = game.status === 'playing' || game.status === 'animating' || game.status === 'resting';
       if (resumable) {
         hideStartScreen();
+        if (game.status === 'resting' && game.isEndless && game.endlessState?.pendingRest) {
+          openEndlessRestModal(game.endlessState.pendingRest);
+        }
         if (scheduleFitFn) scheduleFitFn();
       } else {
         openStageSelect();
       }
+    });
+    document.getElementById('mp-start-endless')?.addEventListener('click', () => {
+      if (!isEndlessUnlocked(saveData)) return;
+      openEndlessDraftModal(null);
     });
     document.getElementById('mp-start-new').addEventListener('click', () => {
       openStageSelect();
@@ -13788,7 +14936,7 @@
     window.addEventListener('keydown', onKeyDownFn);
 
     const saveOnLeave = () => {
-      if (game && (game.status === 'playing' || game.status === 'animating')) {
+      if (game && (game.status === 'playing' || game.status === 'animating' || game.status === 'resting')) {
         game.persistActiveRun();
       }
     };
@@ -14698,7 +15846,7 @@
     clearSkillCutin();
     const el = document.getElementById('mp-start-screen');
     if (!el) return;
-    if (game && (game.status === 'playing' || game.status === 'animating')) {
+    if (game && (game.status === 'playing' || game.status === 'animating' || game.status === 'resting')) {
       game.persistActiveRun();
     }
     if (bossCoachState) {
@@ -14706,15 +15854,34 @@
       renderCoachBar();
     }
     dismissShopCoach(false);
-    for (const id of ['mp-stage-modal', 'mp-clear-modal', 'mp-boss-warn-modal', 'mp-codex-modal', 'mp-shop-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal', 'mp-recruit-modal', 'mp-swap-modal', 'mp-slot-unlock-modal', 'mp-gimmick-modal', 'mp-basic-tut-modal']) {
+    for (const id of ['mp-stage-modal', 'mp-clear-modal', 'mp-boss-warn-modal', 'mp-codex-modal', 'mp-shop-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal', 'mp-recruit-modal', 'mp-swap-modal', 'mp-slot-unlock-modal', 'mp-gimmick-modal', 'mp-basic-tut-modal', 'mp-endless-draft-modal', 'mp-endless-rest-modal']) {
       const m = document.getElementById(id);
       if (m) m.classList.remove('show');
     }
-    const resumable = game && (game.status === 'playing' || game.status === 'animating');
+    const resumable = game && (game.status === 'playing' || game.status === 'animating' || game.status === 'resting');
     const playBtn = document.getElementById('mp-start-play');
     const newBtn = document.getElementById('mp-start-new');
+    const endlessBtn = document.getElementById('mp-start-endless');
     const curStage = game ? game.currentStage : getStageById(saveData.lastStageId);
-    if (playBtn) playBtn.textContent = resumable ? `▶ 이어하기 (${curStage.name} ${game.subStage || 1} · Wave ${game.waveNum}/${STAGE_WAVE_COUNT})` : '🗺️ 스테이지 선택';
+    if (playBtn) {
+      if (resumable && game.isEndless) {
+        const fl = game.endlessState?.floor || getEndlessFloorFromWave(game.waveNum || 1);
+        playBtn.textContent = game.status === 'resting'
+          ? `▶ 이어하기 (🌌 무한 던전 · ${fl}층 정비소)`
+          : `▶ 이어하기 (🌌 무한 던전 · ${fl}층 W.${game.waveNum})`;
+      } else {
+        playBtn.textContent = resumable ? `▶ 이어하기 (${curStage.name} ${game.subStage || 1} · Wave ${game.waveNum}/${STAGE_WAVE_COUNT})` : '🗺️ 스테이지 선택';
+      }
+    }
+    if (endlessBtn) {
+      const unlockedEndless = isEndlessUnlocked(saveData);
+      endlessBtn.style.display = unlockedEndless ? '' : 'none';
+      const eb = saveData?.endlessBestWave || 0;
+      const ef = saveData?.endlessBestFloor || 0;
+      endlessBtn.textContent = eb > 0
+        ? `🌌 무한 던전 (최고 ${eb}W · ${ef}층)`
+        : '🌌 무한 던전 도전!';
+    }
     if (newBtn) {
       newBtn.style.display = resumable ? '' : 'none';
       newBtn.textContent = '🗺️ 다른 스테이지 선택';
@@ -14723,7 +15890,8 @@
     const totalTk = getTotalTicketCount(saveData);
     const best = document.getElementById('mp-start-best');
     if (best) {
-      best.textContent = `🗺️ ${clearedCnt}/${STAGES.length} 랜드 클리어 · 🪙 ${(saveData.coins || 0).toLocaleString()} · 🎟️ 이용권 ${totalTk}장`;
+      const endlessTag = (saveData?.endlessBestWave || 0) > 0 ? ` · 🌌 ${saveData.endlessBestWave}W` : '';
+      best.textContent = `🗺️ ${clearedCnt}/${STAGES.length} 랜드 클리어${endlessTag} · 🪙 ${(saveData.coins || 0).toLocaleString()} · 🎟️ 이용권 ${totalTk}장`;
     }
     const mons = document.getElementById('mp-start-mons');
     if (mons && !mons.dataset.ready) {
@@ -14743,6 +15911,253 @@
     if (el) el.classList.remove('show');
   }
 
+  let endlessDraftState = null;
+  let endlessRestUiState = null;
+
+  function openEndlessDraftModal(returnModalId = null) {
+    const pool = rollEndlessDraftPool(saveData, ENDLESS_DRAFT_POOL_SIZE);
+    const requiredCount = Math.min(ENDLESS_MAX_COMPANIONS, pool.length);
+    endlessDraftState = {
+      pool,
+      picked: pool.length <= requiredCount ? [...pool] : [],
+      requiredCount,
+      returnModalId,
+    };
+    renderEndlessDraftModal();
+    const modal = document.getElementById('mp-endless-draft-modal');
+    if (modal) modal.classList.add('show');
+  }
+
+  function renderEndlessDraftModal() {
+    const grid = document.getElementById('mp-endless-draft-grid');
+    const subEl = document.getElementById('mp-endless-draft-sub');
+    const goBtn = document.getElementById('mp-endless-draft-go');
+    if (!grid || !endlessDraftState) return;
+    const { pool, picked, requiredCount } = endlessDraftState;
+    if (subEl) {
+      subEl.textContent = pool.length >= ENDLESS_DRAFT_POOL_SIZE
+        ? `보유한 동료 중 무작위 ${pool.length}명이 제시되었습니다. 함께할 ${requiredCount}명을 고르세요!`
+        : `현재 보유 동료 ${pool.length}명 중 ${requiredCount}명을 선택해 출격합니다!`;
+    }
+    grid.innerHTML = pool.map((sid) => {
+      const sk = HERO_SKILLS[sid];
+      if (!sk) return '';
+      const selIdx = picked.indexOf(sid);
+      const isSel = selIdx >= 0;
+      const portrait = getCompanionPortrait(sk);
+      const lv = getSkillLevel(sid, saveData);
+      const reqBlk = BLOCKS[sk.reqColor];
+      const elTag = reqBlk ? `${reqBlk.emoji}${reqBlk.name}` : sk.icon;
+      const bg = `radial-gradient(circle at 50% 42%, rgba(255,251,235,0.3) 0%, ${sk.color || '#7c3aed'}88 65%, rgba(15,23,54,0.92) 100%)`;
+      return `
+        <button class="mp-draft-item ${isSel ? 'selected' : ''}" type="button" data-draft-sid="${sid}">
+          ${isSel ? `<span class="mp-draft-check">✓ ${selIdx + 1}</span>` : ''}
+          <div class="mp-draft-sd" style="background:${bg};">
+            ${portrait ? `<img src="${portrait}" alt="${sk.name}" draggable="false" />` : `<span style="font-size:22px;">${sk.icon}</span>`}
+          </div>
+          <div class="mp-draft-info">
+            <div class="mp-draft-name">${sk.name}${lv > 0 ? ` <span style="color:#fde047;">+${lv}</span>` : ''}</div>
+            <div class="mp-draft-meta">${elTag} · ${sk.skillName || sk.name}</div>
+            <div class="mp-draft-desc">${getEffectiveSkillBaseDesc(sk, saveData)}</div>
+          </div>
+        </button>`;
+    }).join('');
+
+    grid.querySelectorAll('button[data-draft-sid]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!endlessDraftState) return;
+        const sid = btn.dataset.draftSid;
+        const idx = endlessDraftState.picked.indexOf(sid);
+        if (idx >= 0) {
+          endlessDraftState.picked.splice(idx, 1);
+        } else if (endlessDraftState.picked.length < endlessDraftState.requiredCount) {
+          endlessDraftState.picked.push(sid);
+        } else {
+          return;
+        }
+        sound?.playPop?.(1, 3, false);
+        renderEndlessDraftModal();
+      });
+    });
+
+    if (goBtn) {
+      const ready = picked.length >= requiredCount;
+      goBtn.disabled = !ready;
+      goBtn.textContent = ready
+        ? `🌌 ${picked.length}인 출격! 무한 던전 시작`
+        : `${requiredCount}명을 선택하세요 (${picked.length}/${requiredCount})`;
+    }
+  }
+
+  function openEndlessRestModal(restData) {
+    if (!restData) return;
+    endlessRestUiState = {
+      restData,
+      pickedBlessing: null,
+      swapOutId: null,
+      swapInId: null,
+    };
+    renderEndlessRestModal();
+    const modal = document.getElementById('mp-endless-rest-modal');
+    if (modal) modal.classList.add('show');
+  }
+
+  function renderEndlessRestModal() {
+    if (!endlessRestUiState || !game || !game.endlessState) return;
+    const { restData, pickedBlessing, swapOutId, swapInId } = endlessRestUiState;
+    const es = game.endlessState;
+    const badgeEl = document.getElementById('mp-endless-rest-badge');
+    const titleEl = document.getElementById('mp-endless-rest-title');
+    const msEl = document.getElementById('mp-endless-rest-ms');
+    const previewEl = document.getElementById('mp-endless-rest-preview');
+    const bCountEl = document.getElementById('mp-endless-rest-bcount');
+    const blessEl = document.getElementById('mp-endless-rest-blessings');
+    const swapWrap = document.getElementById('mp-endless-swap-wrap');
+    const partyEl = document.getElementById('mp-endless-rest-party');
+    const offersEl = document.getElementById('mp-endless-rest-offers');
+    const statusEl = document.getElementById('mp-endless-swap-status');
+    const goBtn = document.getElementById('mp-endless-rest-go');
+
+    if (badgeEl) badgeEl.textContent = `👑 ${restData.clearedFloor}층 보스 격파 (Wave ${restData.clearedWave}) · 심연 정비소`;
+    if (titleEl) {
+      const nextMaxHp = game.maxHeroHp + (pickedBlessing === 'max_hp' ? 6 : 0);
+      titleEl.textContent = `❤️ 체력 ${nextMaxHp}/${nextMaxHp} 완전 회복!`;
+    }
+    if (msEl) {
+      const ms = restData.milestoneReward;
+      if (ms) {
+        const tkIcons = (ms.tickets || []).map((t) => BOOSTER_TICKET_MAP[t]?.icon || '🎟️').join('');
+        msEl.textContent = `🏆 최초 ${ms.floor}층(${ms.wave}W) 돌파 보상: 🪙 +${ms.coins.toLocaleString()} · 이용권 ${tkIcons} (${(ms.tickets || []).length}장)!`;
+        msEl.style.display = '';
+      } else {
+        msEl.style.display = 'none';
+      }
+    }
+    if (previewEl && restData.nextFloor) {
+      const nf = restData.nextFloor;
+      const wk = BLOCKS[nf.bossWeakness] || BLOCKS[0];
+      const nextStartW = (restData.clearedWave || 7) + 1;
+      const nextBossW = nextStartW + ENDLESS_BOSS_INTERVAL - 1;
+      previewEl.innerHTML =
+        `🔮 <b>다음 구역 (${nf.floor}층 · W.${nextStartW}~${nextBossW})</b>: ${nf.themeLabel}<br/>` +
+        `👑 <b>${nf.floor}층 보스 예고</b>: ${nf.bossName} (<b style="color:#fde047;">🛡️${wk.emoji}${wk.name} 전용 방패</b>)`;
+    }
+    if (bCountEl) {
+      const totalStacks = Object.values(es.blessings || {}).reduce((s, v) => s + (v || 0), 0);
+      bCountEl.textContent = `보유 축복 ${totalStacks}개`;
+    }
+    if (blessEl) {
+      blessEl.innerHTML = (restData.blessings || []).map((bid) => {
+        const b = ENDLESS_BLESSING_MAP[bid];
+        if (!b) return '';
+        const curStacks = es.blessings?.[bid] || 0;
+        const isSel = pickedBlessing === bid;
+        return `
+          <button class="mp-bless-btn ${isSel ? 'selected' : ''}" type="button" data-bless-id="${bid}">
+            <span class="mp-bless-ico">${b.icon}</span>
+            <div style="flex:1;min-width:0;">
+              <div class="mp-bless-name">${b.name}${curStacks > 0 ? ` <span style="color:#c4b5fd;font-size:10px;">(현재 ×${curStacks} → ×${curStacks + 1})</span>` : ''}</div>
+              <div class="mp-bless-desc">${b.desc}</div>
+            </div>
+            ${isSel ? '<span style="font-size:12px;font-weight:900;color:#fde047;">✓</span>' : ''}
+          </button>`;
+      }).join('');
+      blessEl.querySelectorAll('button[data-bless-id]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!endlessRestUiState) return;
+          endlessRestUiState.pickedBlessing = btn.dataset.blessId;
+          sound?.playPop?.(1, 4, false);
+          renderEndlessRestModal();
+        });
+      });
+    }
+
+    const offers = Array.isArray(restData.swapOffers) ? restData.swapOffers : [];
+    const curParty = Array.isArray(es.party) ? es.party : [];
+    if (swapWrap) {
+      if (offers.length === 0) {
+        if (partyEl) partyEl.innerHTML = '';
+        if (offersEl) offersEl.innerHTML = '';
+        if (statusEl) statusEl.textContent = '교체 가능한 추가 보유 동료가 없어 현재 편성을 유지합니다.';
+      } else {
+        if (partyEl) {
+          partyEl.innerHTML = curParty.map((sid) => {
+            const sk = HERO_SKILLS[sid];
+            if (!sk) return '';
+            const isOut = swapOutId === sid;
+            const portrait = getCompanionPortrait(sk);
+            const lv = getSkillLevel(sid, saveData);
+            const reqBlk = BLOCKS[sk.reqColor];
+            const bg = `radial-gradient(circle, rgba(255,255,255,0.22), ${sk.color || '#7c3aed'}88)`;
+            return `
+              <button class="mp-draft-item ${isOut ? 'swap-out' : ''}" type="button" data-swap-out="${sid}" style="padding:5px 6px;">
+                <div class="mp-draft-sd" style="width:32px;height:32px;background:${bg};">
+                  ${portrait ? `<img src="${portrait}" alt="${sk.name}" style="width:28px;height:28px;" draggable="false" />` : `<span style="font-size:16px;">${sk.icon}</span>`}
+                </div>
+                <div class="mp-draft-info">
+                  <div class="mp-draft-name" style="font-size:10.2px;">${reqBlk ? reqBlk.emoji : ''}${sk.name}${lv > 0 ? `+${lv}` : ''}</div>
+                  <div class="mp-draft-meta" style="font-size:8.8px;">${isOut ? '🔻 교체 대상' : (sk.skillName || sk.name)}</div>
+                </div>
+              </button>`;
+          }).join('');
+          partyEl.querySelectorAll('button[data-swap-out]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              if (!endlessRestUiState) return;
+              const sid = btn.dataset.swapOut;
+              endlessRestUiState.swapOutId = endlessRestUiState.swapOutId === sid ? null : sid;
+              sound?.playPop?.(1, 2, false);
+              renderEndlessRestModal();
+            });
+          });
+        }
+        if (offersEl) {
+          offersEl.innerHTML = offers.map((sid) => {
+            const sk = HERO_SKILLS[sid];
+            if (!sk) return '';
+            const isIn = swapInId === sid;
+            const portrait = getCompanionPortrait(sk);
+            const lv = getSkillLevel(sid, saveData);
+            const reqBlk = BLOCKS[sk.reqColor];
+            return `
+              <button class="mp-swap-offer-card ${isIn ? 'selected' : ''}" type="button" data-swap-in="${sid}" title="${getEffectiveSkillDesc(sk, saveData)}">
+                ${portrait ? `<img src="${portrait}" alt="${sk.name}" draggable="false" />` : `<span style="font-size:22px;">${sk.icon}</span>`}
+                <div style="font-size:10px;font-weight:900;color:#fffef5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">${reqBlk ? reqBlk.emoji : ''}${sk.name}${lv > 0 ? `+${lv}` : ''}</div>
+                <div style="font-size:8.6px;color:${isIn ? '#6ee7b7' : '#c4b5fd'};font-weight:800;">${isIn ? '✓ 영입 선택' : (sk.skillName || sk.name)}</div>
+              </button>`;
+          }).join('');
+          offersEl.querySelectorAll('button[data-swap-in]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              if (!endlessRestUiState) return;
+              const sid = btn.dataset.swapIn;
+              endlessRestUiState.swapInId = endlessRestUiState.swapInId === sid ? null : sid;
+              sound?.playPop?.(1, 3, false);
+              renderEndlessRestModal();
+            });
+          });
+        }
+        if (statusEl) {
+          if (swapOutId && swapInId && HERO_SKILLS[swapOutId] && HERO_SKILLS[swapInId]) {
+            statusEl.innerHTML = `<span>🔄 <b>${HERO_SKILLS[swapOutId].name}</b> → <b style="color:#6ee7b7;">${HERO_SKILLS[swapInId].name}</b> 교체 예정</span>`;
+          } else if (swapOutId || swapInId) {
+            statusEl.innerHTML = `<span style="color:#fde68a;">교체할 내 동료와 영입할 후보를 둘 다 골라주세요 (미완성 시 유지)</span>`;
+          } else {
+            statusEl.innerHTML = `<span style="color:#cbd5e1;">현재 4인 편성 유지 (교체 원할 때만 선택)</span>`;
+          }
+        }
+      }
+    }
+
+    if (goBtn) {
+      const ready = Boolean(pickedBlessing);
+      goBtn.disabled = !ready;
+      const nextFloorNum = restData.nextFloor?.floor || ((restData.clearedFloor || 1) + 1);
+      const nextWaveNum = (restData.clearedWave || 7) + 1;
+      goBtn.textContent = ready
+        ? `▶ ${nextFloorNum}층 (Wave ${nextWaveNum}) 출발!`
+        : '✨ 심연의 축복을 1개 선택하세요';
+    }
+  }
+
   let expandedLandId = undefined;
 
   function renderStageSelectModal() {
@@ -14757,10 +16172,35 @@
     if (subEl) {
       subEl.textContent = `🗺️ 해금 ${unlockedStages.length}/${STAGES.length} · 진행 ${totalSubCleared}/${getTotalAllSubStages()} · 🪙 ${(saveData.coins || 0).toLocaleString()}`;
     }
-    const activeStageId = game && (game.status === 'playing' || game.status === 'animating') ? game.currentStageId : null;
+    const activeStageId = game && (game.status === 'playing' || game.status === 'animating' || game.status === 'resting') ? game.currentStageId : null;
     if (expandedLandId === undefined) {
-      expandedLandId = activeStageId || saveData.lastStageId || (unlockedStages[0]?.id ?? null);
+      expandedLandId = (activeStageId && activeStageId !== ENDLESS_STAGE_ID) ? activeStageId : (saveData.lastStageId || (unlockedStages[0]?.id ?? null));
     }
+
+    const endlessUnlocked = isEndlessUnlocked(saveData);
+    const endlessRunning = activeStageId === ENDLESS_STAGE_ID;
+    const ebWave = saveData?.endlessBestWave || 0;
+    const ebFloor = saveData?.endlessBestFloor || 0;
+    const endlessCardHtml = endlessUnlocked
+      ? `
+        <button class="mp-stage-card endless-card ${endlessRunning ? 'active-run' : ''}" id="mp-stage-endless-btn" type="button">
+          <div class="mp-stage-thumb" style="display:flex;align-items:center;justify-content:center;font-size:26px;background:radial-gradient(circle, rgba(192,132,252,0.38), rgba(15,23,42,0.8));border-radius:10px;">🌌</div>
+          <div class="mp-stage-info">
+            <div class="mp-stage-name" style="color:#fef08a;">🌌 무한 던전 ${endlessRunning ? `<span class="mp-stage-pill playing">▶ ${game.endlessState?.floor || 1}층 W.${game.waveNum}</span>` : ebWave > 0 ? `<span class="mp-stage-pill clear">🏆 최고 ${ebWave}W (${ebFloor}층)</span>` : '<span class="mp-stage-pill clear">ENDGAME</span>'}</div>
+            <div class="mp-stage-sub" style="color:#e9d5ff;">5색 보드 · 4인 드래프트 · ❤️30 · 7W 보스&정비소 · 타입 B 중심</div>
+          </div>
+          <div class="mp-stage-go" style="color:#fde047;">${endlessRunning ? '새 도전 →' : '출격 →'}</div>
+        </button>`
+      : `
+        <div class="mp-stage-card endless-card locked">
+          <div class="mp-stage-thumb" style="display:flex;align-items:center;justify-content:center;font-size:22px;background:rgba(15,23,42,0.65);border-radius:10px;">🔒</div>
+          <div class="mp-stage-info">
+            <div class="mp-stage-name" style="color:#c4b5fd;">🌌 무한 던전 <span class="mp-stage-pill">엔드 컨텐츠</span></div>
+            <div class="mp-stage-sub">17개 랜드 모두 완주 시 해금 (${clearedSet.size}/${STAGES.length}) · 5색 보드 · 4인 출격 · ❤️30</div>
+          </div>
+          <div class="mp-stage-go" style="color:#94a3b8;">잠김</div>
+        </div>`;
+
     const cardsHtml = unlockedStages.map((st) => {
       const subCount = getLandSubStageCount(st);
       const isCleared = clearedSet.has(st.id);
@@ -14807,10 +16247,15 @@
     if (remaining > 0) {
       hintHtml = `<div class="mp-stage-hint">🔒 최신 해금 랜드를 완주하면 미공개 랜드가 차례로 열립니다! (${unlockedStages.length}/${STAGES.length})</div>`;
     } else {
-      hintHtml = '<div class="mp-stage-hint" style="color:#86efac;border-color:rgba(134,239,172,0.4);">✨ 모든 랜드가 해금되었습니다!</div>';
+      hintHtml = '<div class="mp-stage-hint" style="color:#86efac;border-color:rgba(134,239,172,0.4);">✨ 모든 랜드가 해금되었습니다! 17개 랜드 완주 시 🌌 무한 던전이 열립니다!</div>';
     }
-    listEl.innerHTML = cardsHtml + hintHtml;
+    listEl.innerHTML = (endlessUnlocked ? endlessCardHtml + cardsHtml : cardsHtml + endlessCardHtml) + hintHtml;
     listEl.scrollTop = prevScrollTop;
+
+    document.getElementById('mp-stage-endless-btn')?.addEventListener('click', () => {
+      document.getElementById('mp-stage-modal').classList.remove('show');
+      openEndlessDraftModal('mp-stage-modal');
+    });
 
     listEl.querySelectorAll('button[data-stage]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -15039,16 +16484,21 @@
   }
 
   function renderWaveArena(monsters, waveNum) {
-    const landSubCount = getLandSubStageCount(game?.currentStageId);
-    const isBossWave = (game?.subStage === landSubCount && waveNum >= STAGE_WAVE_COUNT) || monsters.some((m) => m.isBoss);
+    const isEndless = Boolean(game?.isEndless);
+    const landSubCount = isEndless ? 1 : getLandSubStageCount(game?.currentStageId);
+    const isBossWave = isEndless
+      ? (getEndlessWaveInFloor(waveNum) === ENDLESS_BOSS_INTERVAL || monsters.some((m) => m.isBoss))
+      : ((game?.subStage === landSubCount && waveNum >= STAGE_WAVE_COUNT) || monsters.some((m) => m.isBoss));
     if (bossCoachState && !monsters.some((m) => m.id === bossCoachState.monster?.id)) {
       bossCoachState = null;
       renderCoachBar();
     }
     const meadow = document.getElementById('mp-meadow');
     if (meadow) {
-      const stageId = game ? game.currentStageId : 'chili_desert';
-      meadow.className = `mp-meadow stage-${stageId}${isBossWave ? ' boss-bg' : ''}`;
+      const bgThemeId = isEndless
+        ? (game?.currentStage?.themeId || 'ghost_forest')
+        : (game ? game.currentStageId : 'chili_desert');
+      meadow.className = `mp-meadow stage-${bgThemeId}${isBossWave ? ' boss-bg' : ''}`;
     }
 
     const row = document.getElementById('mp-mon-row');
@@ -15058,18 +16508,21 @@
       .map((m, idx) => {
         const src = MONSTER_SPRITES[m.art] || '';
         const wk = BLOCKS[m.weakness];
-        const isSlimeStage = game?.currentStage?.gimmick === 'slime_block';
-        const baseGmIcon = isSlimeStage ? '🟢' : SOUL_MONSTERS.has(m.key) ? '👻' : MUMMY_MONSTERS.has(m.key) ? '🧻' : LIGHT_PRISON_MONSTERS.has(m.key) ? '✨' : HARD_ICE_MONSTERS.has(m.key) ? '🧊' : '';
-        const baseGmName = isSlimeStage ? ' + 슬라임 블록' : SOUL_MONSTERS.has(m.key) ? ' + 영혼 블록' : MUMMY_MONSTERS.has(m.key) ? ' + 미라 블록' : LIGHT_PRISON_MONSTERS.has(m.key) ? ' + 빛의 감옥' : HARD_ICE_MONSTERS.has(m.key) ? ' + 단단한 얼음' : '';
+        const curGm = game?.currentStage?.gimmick || null;
+        const baseGmIcon = curGm === 'slime_block' ? '🟢' : (curGm === 'soul' || (!isEndless && SOUL_MONSTERS.has(m.key))) ? '👻' : (curGm === 'mummy' || (!isEndless && MUMMY_MONSTERS.has(m.key))) ? '🧻' : (curGm === 'light_prison' || (!isEndless && LIGHT_PRISON_MONSTERS.has(m.key))) ? '✨' : (curGm === 'hard_ice' || (!isEndless && HARD_ICE_MONSTERS.has(m.key))) ? '🧊' : '';
+        const baseGmName = curGm === 'slime_block' ? ' + 슬라임 블록' : (curGm === 'soul' || (!isEndless && SOUL_MONSTERS.has(m.key))) ? ' + 영혼 블록' : (curGm === 'mummy' || (!isEndless && MUMMY_MONSTERS.has(m.key))) ? ' + 미라 블록' : (curGm === 'light_prison' || (!isEndless && LIGHT_PRISON_MONSTERS.has(m.key))) ? ' + 빛의 감옥' : (curGm === 'hard_ice' || (!isEndless && HARD_ICE_MONSTERS.has(m.key))) ? ' + 단단한 얼음' : '';
         const bossMark = getBossTurnHintMark(m);
         const gmIcon = baseGmIcon;
         const gmName = baseGmName + (bossMark ? ` · ${bossMark.badge}` : '');
         const leftChipHtml = m.isBoss
           ? `<span class="mp-wk-chip boss-only" title="${bossMark ? bossMark.tooltip : ''}">👑보스</span>`
-          : `<span class="mp-wk-chip">${wk.emoji}×2</span>`;
-        const bossMarkHtml = bossMark
+          : m.weaknessOnly
+            ? `<span class="mp-wk-chip" style="background:rgba(190,24,93,0.72);border-color:#fda4af;color:#fff1f2;" title="${bossMark ? bossMark.tooltip : ''}">🛡️${wk.emoji}</span>`
+            : `<span class="mp-wk-chip">${wk.emoji}×2</span>`;
+        const bossMarkHtml = bossMark && m.isBoss
           ? `<span class="mp-boss-gimmick-chip ${bossMark.kind === 'weakness' ? 'weak' : ''} ${bossMark.isTypeB ? 'type-b' : ''}" id="mp-boss-mark-${m.id}" title="${bossMark.tooltip}">${bossMark.badge}</span>`
           : '';
+        const dmgVal = isEndless ? (m.atkDmg || (m.isBoss ? 4 : 2)) : (m.isBoss ? 2 : 1);
         return `
           <div class="mp-mon-slot ${m.isBoss ? 'is-boss' : ''}" id="mp-slot-${m.id}" data-mid="${m.id}" data-slot="${idx}">
             <div class="mp-focus-pin">🎯 집중</div>
@@ -15085,7 +16538,7 @@
                 <div class="mp-hp-col">
                   <div class="mp-badge-row">
                     ${leftChipHtml}
-                    <span class="mp-order-chip" id="mp-turn-${m.id}" data-gmicon="${gmIcon}" data-gmname="${gmName}" title="공격 주기: ${m.atkTurns}턴 (피격 시 ❤️ -${m.isBoss ? 2 : 1}${gmName})">#${idx + 1} · ${m.atkTurns}T${gmIcon}</span>${bossMarkHtml}
+                    <span class="mp-order-chip" id="mp-turn-${m.id}" data-gmicon="${gmIcon}" data-gmname="${gmName}" title="공격 주기: ${m.atkTurns}턴 (피격 시 ❤️ -${dmgVal}${gmName})">#${idx + 1} · ${m.atkTurns}T${gmIcon}</span>${bossMarkHtml}
                   </div>
                   <div class="mp-hp-track">
                     <div class="mp-hp-fill" id="mp-hpfill-${m.id}" style="width:100%"></div>
@@ -15112,18 +16565,38 @@
     const subStageNum = game?.subStage || 1;
     const gimmick = getStageGimmickInfo(st);
     if (badge) {
-      const baseTxt = `${st.icon} ${st.name} ${subStageNum}`;
-      badge.textContent = gimmick ? `${baseTxt} · ${gimmick.icon}${gimmick.name}` : baseTxt;
-      badge.title = gimmick ? `${gimmick.name}: ${gimmick.summary}` : `${st.name} ${subStageNum}`;
+      if (isEndless) {
+        const fl = game?.endlessState?.floor || getEndlessFloorFromWave(waveNum);
+        const baseTxt = `🌌 무한 던전 ${fl}층`;
+        badge.textContent = gimmick ? `${baseTxt} · ${gimmick.icon}${gimmick.name}` : `${baseTxt} · 순수 5색`;
+        badge.title = gimmick ? `${gimmick.name}: ${gimmick.summary}` : '무한 던전 (5색 보드 · 4인 편성 · 체력 30)';
+      } else {
+        const baseTxt = `${st.icon} ${st.name} ${subStageNum}`;
+        badge.textContent = gimmick ? `${baseTxt} · ${gimmick.icon}${gimmick.name}` : baseTxt;
+        badge.title = gimmick ? `${gimmick.name}: ${gimmick.summary}` : `${st.name} ${subStageNum}`;
+      }
     }
     if (subBadge) {
-      subBadge.textContent = isBossWave
-        ? `👑 BOSS · Wave ${waveNum}/${STAGE_WAVE_COUNT}`
-        : `Wave ${waveNum}/${STAGE_WAVE_COUNT}`;
-      subBadge.classList.toggle('is-boss', Boolean(isBossWave));
-      subBadge.title = isBossWave
-        ? `보스 웨이브 (${waveNum}/${STAGE_WAVE_COUNT})`
-        : `웨이브 ${waveNum}/${STAGE_WAVE_COUNT}`;
+      if (isEndless) {
+        const fl = game?.endlessState?.floor || getEndlessFloorFromWave(waveNum);
+        const wInFl = getEndlessWaveInFloor(waveNum);
+        const toBoss = ENDLESS_BOSS_INTERVAL - wInFl;
+        subBadge.textContent = isBossWave
+          ? `👑 ${fl}층 BOSS · Wave ${waveNum}`
+          : `Wave ${waveNum} (보스까지 ${toBoss}W)`;
+        subBadge.classList.toggle('is-boss', Boolean(isBossWave));
+        subBadge.title = isBossWave
+          ? `무한 던전 ${fl}층 보스전 (클리어 시 체력 회복 & 심연 정비소)`
+          : `무한 던전 ${fl}층 ${wInFl}/${ENDLESS_BOSS_INTERVAL}웨이브`;
+      } else {
+        subBadge.textContent = isBossWave
+          ? `👑 BOSS · Wave ${waveNum}/${STAGE_WAVE_COUNT}`
+          : `Wave ${waveNum}/${STAGE_WAVE_COUNT}`;
+        subBadge.classList.toggle('is-boss', Boolean(isBossWave));
+        subBadge.title = isBossWave
+          ? `보스 웨이브 (${waveNum}/${STAGE_WAVE_COUNT})`
+          : `웨이브 ${waveNum}/${STAGE_WAVE_COUNT}`;
+      }
     }
     if (fxEngine) fxEngine.resize();
   }
@@ -15384,10 +16857,11 @@
 
   function renderHud() {
     if (!game) return;
+    const isEndless = Boolean(game.isEndless);
     const maxHp = Math.max(1, Math.round(game.maxHeroHp));
     const curHp = Math.max(0, Math.round(game.heroHp));
-    const isWarn = curHp === 3;
-    const isCritical = curHp > 0 && curHp <= 2;
+    const isCritical = isEndless ? (curHp > 0 && curHp <= Math.max(6, Math.round(maxHp * 0.22))) : (curHp > 0 && curHp <= 2);
+    const isWarn = !isCritical && (isEndless ? (curHp > 0 && curHp <= Math.max(10, Math.round(maxHp * 0.36))) : (curHp === 3));
     const sh = typeof game.getShieldTotal === 'function' ? game.getShieldTotal() : (game.heroShields || 0);
     const shT = typeof game.getMaxShieldTurns === 'function' ? game.getMaxShieldTurns() : 0;
 
@@ -15395,13 +16869,20 @@
     const maxEl = document.getElementById('mp-hp-max');
     const heartBox = document.getElementById('mp-hero-heart');
     const heartShield = document.getElementById('mp-heart-shield');
-    if (curEl) curEl.textContent = String(curHp);
+    if (curEl) {
+      curEl.textContent = String(curHp);
+      curEl.classList.toggle('two-digit', curHp >= 10);
+    }
     if (maxEl) maxEl.textContent = `HP ${curHp}/${maxHp}`;
     if (heartBox) {
       heartBox.classList.toggle('warn', isWarn);
       heartBox.classList.toggle('critical', isCritical);
       heartBox.classList.toggle('has-shield', sh > 0);
-      heartBox.title = `남은 체력 ${curHp}/${maxHp} (일반 -1 · 보스 -2${sh > 0 ? ` · 🛡️ 임시 체력 +${sh}` : ''})`;
+      const fl = isEndless ? (game.endlessState?.floor || 1) : 1;
+      const dmgTip = isEndless
+        ? `일반 -${getEndlessEnemyAtkDmg(fl, false)} · 보스 -${getEndlessEnemyAtkDmg(fl, true)} · 7W 보스 격파 시 완전 회복`
+        : '일반 -1 · 보스 -2';
+      heartBox.title = `남은 체력 ${curHp}/${maxHp} (${dmgTip}${sh > 0 ? ` · 🛡️ 임시 체력 +${sh}` : ''})`;
     }
     if (heartShield) heartShield.textContent = `🛡️+${sh}`;
     const dangerEl = document.getElementById('mp-board-danger');
@@ -15465,15 +16946,17 @@
           tbQueue.textContent = rest.length > 0
             ? `다음: ${rest.map((m) => `${m.name}(${m.atkTurns}턴)`).join(' → ')}`
             : (bossMark
-                ? (bossMark.isTypeB
-                    ? (bossMark.kind === 'gimmick'
-                        ? (nextMon.key === 'giantbear'
-                            ? '🛡️ 보스 · 🍯꿀 블록 2배 · 그 외 면역(0)'
-                            : `🛡️ 보스 · ${bossMark.icon}${bossMark.spBoss?.gimmickWeakLabel || '기믹'}만 1배 · 그 외 면역(0)`)
-                        : `🛡️ 보스 · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name} 1배 · 스킬 1/2 · 일반 면역(0)`)
-                    : (bossMark.kind === 'gimmick'
-                        ? `👑 보스 · ${bossMark.icon}${bossMark.spBoss?.gimmickWeakLabel || '기믹'} 약점 1배 · 그 외 1/2`
-                        : `👑 보스 · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name} 약점 1배 · 그 외 1/2`))
+                ? (bossMark.isMobShield
+                    ? `🛡️ 타입 B · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name} 1.5배 · 스킬 1/2 · 일반 면역(0)`
+                    : bossMark.isTypeB
+                      ? (bossMark.kind === 'gimmick'
+                          ? (nextMon.key === 'giantbear'
+                              ? '🛡️ 보스 · 🍯꿀 블록 2배 · 그 외 면역(0)'
+                              : `🛡️ 보스 · ${bossMark.icon}${bossMark.spBoss?.gimmickWeakLabel || '기믹'}만 1배 · 그 외 면역(0)`)
+                          : `🛡️ 보스 · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name} 1배 · 스킬 1/2 · 일반 면역(0)`)
+                      : (bossMark.kind === 'gimmick'
+                          ? `👑 보스 · ${bossMark.icon}${bossMark.spBoss?.gimmickWeakLabel || '기믹'} 약점 1배 · 그 외 1/2`
+                          : `👑 보스 · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name} 약점 1배 · 그 외 1/2`))
                 : (nextMon.isBoss
                     ? `👑 보스 단독전 · 빠른 ${nextMon.atkTurns}턴 주기`
                     : `단독 교전 · ${nextMon.atkTurns}턴 주기 (클릭 시 집중)`));
@@ -15518,12 +17001,38 @@
         }).join(' · ');
       }
     }
+
+    const endlessBuffPill = document.getElementById('mp-endless-buff-pill');
+    if (endlessBuffPill) {
+      const bEntries = isEndless && game.endlessState?.blessings
+        ? Object.entries(game.endlessState.blessings).filter(([, v]) => v > 0)
+        : [];
+      const totalStacks = bEntries.reduce((s, [, v]) => s + v, 0);
+      endlessBuffPill.style.display = (isEndless && totalStacks > 0) ? 'inline-flex' : 'none';
+      if (totalStacks > 0) {
+        endlessBuffPill.textContent = `🌌 축복 ${totalStacks}`;
+        endlessBuffPill.title = bEntries
+          .map(([id, cnt]) => {
+            const b = ENDLESS_BLESSING_MAP[id];
+            return b ? `${b.icon} ${b.name}${cnt > 1 ? ` ×${cnt}` : ''}: ${b.desc}` : '';
+          })
+          .filter(Boolean)
+          .join('\n');
+      }
+    }
+
     document.getElementById('mp-coin-label').textContent = `🪙 ${(saveData.coins || 0).toLocaleString()}`;
     document.getElementById('mp-score-label').textContent = `${game.score.toLocaleString()} pts`;
     document.getElementById('mp-kill-val').textContent = `🏆 ${game.kills}마리`;
-    const curSubDone = getSubStageClearedCount(saveData, game.currentStageId);
-    const curLandSubCount = getLandSubStageCount(game.currentStageId);
-    document.getElementById('mp-best-val').textContent = `S.${curSubDone}/${curLandSubCount} · 🗺️${(saveData.clearedStages || []).length}/${STAGES.length}`;
+    if (isEndless) {
+      const bestW = Math.max(saveData.endlessBestWave || 0, Math.max(0, (game.waveNum || 1) - 1));
+      const bestF = Math.max(saveData.endlessBestFloor || 0, Math.floor(bestW / ENDLESS_BOSS_INTERVAL));
+      document.getElementById('mp-best-val').textContent = `🌌 최고 ${bestW}W (${bestF}층)`;
+    } else {
+      const curSubDone = getSubStageClearedCount(saveData, game.currentStageId);
+      const curLandSubCount = getLandSubStageCount(game.currentStageId);
+      document.getElementById('mp-best-val').textContent = `S.${curSubDone}/${curLandSubCount} · 🗺️${(saveData.clearedStages || []).length}/${STAGES.length}`;
+    }
 
     const tip = document.getElementById('mp-target-tip');
     if (tip) {
@@ -15574,7 +17083,7 @@
       const eq = game.getEquippedSkills();
       const maxSlots = game.getMaxCompanionSlots();
       const ownedCnt = Array.isArray(saveData.unlockedSkills) ? saveData.unlockedSkills.length : 0;
-      const showAddTile = eq.length > 0 && eq.length < maxSlots && ownedCnt > eq.length;
+      const showAddTile = !isEndless && eq.length > 0 && eq.length < maxSlots && ownedCnt > eq.length;
       const tileCount = eq.length === 0 ? 1 : (eq.length + (showAddTile ? 1 : 0));
       const prevRows = Number(gridEl.dataset.rows || 1);
       const nextRows = tileCount >= 3 ? 2 : 1;
@@ -15608,7 +17117,7 @@
             : (isMulti ? `${sk.icon} ${dispName}` : `${sk.icon} ${fullTitle}`);
           const rightTxt = onBoard > 0 ? `⚡${onBoard}` : `${cur}/${chargeMax}`;
           return `
-            <button class="mp-skill-mini ${onBoard > 0 ? 'has-block' : ''}" type="button" title="${fullTitle} (${reqLabel})">
+            <button class="mp-skill-mini ${onBoard > 0 ? 'has-block' : ''}" type="button" title="${fullTitle} (${reqLabel})${isEndless ? ' · 무한 던전 4인 편성(7W 정비소에서 교체)' : ''}">
               <div class="mp-skill-mini-fill" style="width:${pct}%;background:${sk.color || '#f59e0b'};"></div>
               <div class="mp-skill-mini-txt">
                 <span class="mp-skill-mini-name">${label}</span>
@@ -15631,9 +17140,11 @@
 
     const colorStrip = document.getElementById('mp-color-strip');
     if (colorStrip) {
-      const cols = Array.isArray(game.activeColors) && game.activeColors.length > 0 ? game.activeColors : [0, 1, 2, 3];
+      const cols = Array.isArray(game.activeColors) && game.activeColors.length > 0 ? game.activeColors : (isEndless ? [0, 1, 2, 3, 4] : [0, 1, 2, 3]);
       colorStrip.textContent = cols.map((cid) => BLOCKS[cid]?.emoji || '').join('');
-      colorStrip.title = `현재 4색 보드: ${cols.map((cid) => BLOCKS[cid]?.name || '').join(' · ')} (동행 동료 우선 → 약점 우선 → 기타)`;
+      colorStrip.title = isEndless
+        ? `현재 5색 보드 (무한 던전): ${cols.map((cid) => BLOCKS[cid]?.name || '').join(' · ')}`
+        : `현재 4색 보드: ${cols.map((cid) => BLOCKS[cid]?.name || '').join(' · ')} (동행 동료 우선 → 약점 우선 → 기타)`;
     }
 
     renderTurn0TicketBar();
@@ -16401,6 +17912,9 @@
     if (Array.isArray(info.newlyOpenedStages) && info.newlyOpenedStages.length > 0) {
       unlockLines.push(`🗺️ 신규 스테이지 개방: ${info.newlyOpenedStages.map((x) => `${x.icon} ${x.name}`).join(', ')}`);
     }
+    if (info.allStagesCleared) {
+      unlockLines.push('🌌 엔드 컨텐츠 개방: <b>무한 던전</b>에 도전할 수 있습니다!');
+    }
     if (Array.isArray(info.newlyUnlockedSkills) && info.newlyUnlockedSkills.length > 0) {
       unlockLines.push(formatUnlockSummary(info.newlyUnlockedSkills));
     }
@@ -16497,11 +18011,16 @@
       tips.push({ kind, html });
     };
 
-    const equipped = (Array.isArray(saveData?.equippedSkills) ? saveData.equippedSkills : [])
-      .filter((id) => Boolean(HERO_SKILLS[id]));
+    const isEndless = Boolean(info?.isEndless || game?.isEndless);
+    const rawEquipped = isEndless
+      ? (game && typeof game.getEquippedSkills === 'function' ? game.getEquippedSkills() : (game?.endlessState?.party || []))
+      : (Array.isArray(saveData?.equippedSkills) ? saveData.equippedSkills : []);
+    const equipped = rawEquipped.filter((id) => Boolean(HERO_SKILLS[id]));
     const unlocked = (Array.isArray(saveData?.unlockedSkills) ? saveData.unlockedSkills : [])
       .filter((id) => Boolean(HERO_SKILLS[id]));
-    const stageObj = (info?.stageId ? getStageById(info.stageId) : null) || game?.currentStage || null;
+    const stageObj = isEndless
+      ? (game?.currentStage || null)
+      : ((info?.stageId ? getStageById(info.stageId) : null) || game?.currentStage || null);
     const gimmickId = info?.gimmickId || stageObj?.gimmick || null;
     const aliveBoss = info?.aliveBoss || game?.monsters?.find((m) => m && m.alive && m.isBoss) || null;
     const hasUnlitLamp = Boolean(info?.hasUnlitLamp ?? (game && typeof game.hasUnlitGhostLamp === 'function' ? game.hasUnlitGhostLamp() : false));
@@ -16510,7 +18029,7 @@
     if (aliveBoss) {
       const bKey = aliveBoss.key;
       const bName = String(aliveBoss.name || '').replace(/^👑\s*/, '') || '보스';
-      const spBoss = SPECIAL_GIMMICK_BOSSES[bKey] || null;
+      const spBoss = (!aliveBoss.endlessTypeB && SPECIAL_GIMMICK_BOSSES[bKey]) ? SPECIAL_GIMMICK_BOSSES[bKey] : null;
       if (spBoss) {
         if (bKey === 'stoneeater') {
           pushTip('맞춤 팁', '스톤 이터는 <b>🐹 두더쥐</b> 공격만 통해요. 블록 15개마다 새 두더쥐가 나오니 계속 터트려 봐요');
@@ -16528,9 +18047,9 @@
         if (isShieldBoss) {
           const hasWeakPeer = equipped.some((sid) => HERO_SKILLS[sid]?.element === aliveBoss.weakness);
           if (!hasWeakPeer) {
-            pushTip('맞춤 팁', `방패 마크가 붙은 <b>${bName}</b>${eun(bName)} <b>${wkTxt}</b> 공격만 통해요. <b>${wkTxt} 속성 동료</b>를 데려가 볼까요`);
+            pushTip('맞춤 팁', `방패 마크가 붙은 <b>${bName}</b>${eun(bName)} <b>${wkTxt}</b> 공격만 통해요. ${isEndless ? '정비소 동료 교체나 드래프트에서 속성 균형을 맞춰 봐요' : `<b>${wkTxt} 속성 동료</b>를 데려가 볼까요`}`);
           } else {
-            pushTip('맞춤 팁', `<b>${bName}</b>${eun(bName)} <b>${wkTxt}</b> 공격만 피해를 입어요. <b>${wkTxt} 속성 동료</b>가 도움이 될 거예요`);
+            pushTip('맞춤 팁', `<b>${bName}</b>${eun(bName)} <b>${wkTxt}</b> 공격만 피해를 입어요. <b>${wkTxt} 속성 동료</b>와 부스터를 아껴 쏟아부어 봐요`);
           }
         } else {
           pushTip('맞춤 팁', `<b>${bName}</b>${eun(bName)} <b>${wkTxt}</b> 공격엔 1배, 그 외에는 1/2만 피해를 입어요`);
@@ -16538,15 +18057,23 @@
       }
     }
 
+    // 1.5 무한 던전 전용 맞춤 팁
+    if (isEndless) {
+      pushTip('무한 던전 팁', '<b>🛡️ 속성 방패</b> 몬스터는 약점 색 블록이나 동료 스킬만 통해요. 드래프트에서 <b>4명 속성을 골고루</b> 편성하면 안정적이에요');
+      pushTip('무한 던전 팁', '<b>7웨이브 보스</b>를 넘기면 체력이 완전히 회복되고 축복·동료 교체가 열려요. 보스 전까지 피격을 최소화해 봐요');
+    }
+
     // 2. 꺼진 유령 램프 잔존 시
     if (hasUnlitLamp) {
       pushTip('맞춤 팁', '꺼진 <b>🏮 유령 램프</b>가 남아 있으면 모든 피해가 2/3로 줄어요. 웨이브가 시작되면 램프부터 켜봐요');
     }
 
-    // 3. 빈 동행 슬롯 + 대기 동료 있음
-    const maxSlots = saveData ? getUnlockedCompanionSlots(saveData) : 1;
-    if (equipped.length < maxSlots && unlocked.length > equipped.length) {
-      pushTip('맞춤 팁', '아직 함께할 수 있는 <b>빈 자리</b>가 남아 있어요. <b>동료 영입 &amp; 강화</b>에서 동료를 더 데려가 볼까요');
+    // 3. 빈 동행 슬롯 + 대기 동료 있음 (일반 모드 전용)
+    if (!isEndless) {
+      const maxSlots = saveData ? getUnlockedCompanionSlots(saveData) : 1;
+      if (equipped.length < maxSlots && unlocked.length > equipped.length) {
+        pushTip('맞춤 팁', '아직 함께할 수 있는 <b>빈 자리</b>가 남아 있어요. <b>동료 영입 &amp; 강화</b>에서 동료를 더 데려가 볼까요');
+      }
     }
 
     // 4. 스테이지 기믹 맞춤 팁
@@ -16559,7 +18086,7 @@
           pushTip('맞춤 팁', '<b>⚙️ 톱니바퀴</b>는 부술 수 없고 매 턴 주변 블록을 회전시켜요. 회전 방향을 보고 부스터나 큰 묶음을 노려봐요');
         } else if (!gm.isHelpful) {
           pushTip('맞춤 팁', `방해 블록이 쌓이면 보드가 좁아져요. <b>${gm.icon} ${gm.name}</b> 주변을 틈틈이 정리하면서 싸워봐요`);
-        } else if (!aliveBoss || !SPECIAL_GIMMICK_BOSSES[aliveBoss.key]) {
+        } else if (!aliveBoss || aliveBoss.endlessTypeB || !SPECIAL_GIMMICK_BOSSES[aliveBoss.key]) {
           pushTip('맞춤 팁', `스테이지의 <b>${gm.icon} ${gm.name}</b>${eul(gm.name)} 적극적으로 터트리면 턴을 크게 아낄 수 있어요`);
         }
       }
@@ -16655,14 +18182,25 @@
     const card = modal ? modal.querySelector('.mp-card') : null;
     if (card) card.classList.remove('victory');
     const stName = info.stageName || (game ? game.currentStage.name : '스테이지');
-    document.getElementById('mp-over-title').textContent = info.reason === 'hp'
-      ? '💔 하트가 모두 소진되었어요!'
-      : '🧩 더 이상 움직일 수 없어요!';
-    document.getElementById('mp-over-desc').textContent =
-      `${stName} ${info.subStage ?? game?.subStage ?? 1}-${info.wave}/${STAGE_WAVE_COUNT}에서 종료! ${info.kills}마리 처치 (획득 코인은 유지됩니다!)`;
+    if (info?.isEndless) {
+      document.getElementById('mp-over-title').textContent = info.isNewEndlessRecord
+        ? '🏆 무한 던전 신기록 달성!'
+        : (info.reason === 'hp' ? '🌌 심연에서 쓰러졌습니다!' : '🧩 더 이상 움직일 수 없어요!');
+      const fl = info.endlessFloor || getEndlessFloorFromWave(info.wave || 1);
+      const clearedW = info.endlessClearedWaves || 0;
+      const bestW = info.endlessBestWave || saveData?.endlessBestWave || clearedW;
+      document.getElementById('mp-over-desc').textContent =
+        `🌌 무한 던전 ${fl}층 · Wave ${info.wave}에서 종료! (${clearedW}W 돌파 · 최고 기록 ${bestW}W · 🐾 ${info.kills}마리 · 획득 코인 유지)`;
+    } else {
+      document.getElementById('mp-over-title').textContent = info.reason === 'hp'
+        ? '💔 하트가 모두 소진되었어요!'
+        : '🧩 더 이상 움직일 수 없어요!';
+      document.getElementById('mp-over-desc').textContent =
+        `${stName} ${info.subStage ?? game?.subStage ?? 1}-${info.wave}/${STAGE_WAVE_COUNT}에서 종료! ${info.kills}마리 처치 (획득 코인은 유지됩니다!)`;
+    }
     renderDefeatTipBox(info);
     const retryBtn = document.getElementById('mp-over-retry');
-    if (retryBtn) retryBtn.textContent = '다시 도전';
+    if (retryBtn) retryBtn.textContent = info?.isEndless ? '🌌 새 편성으로 재도전' : '다시 도전';
     renderTicketPicker('mp-over-tickets');
     if (modal) modal.classList.add('show');
   }
@@ -16911,13 +18449,15 @@
     buildUI();
     isOpen = true;
     hideStartScreen();
-    if (game && game.status !== 'playing' && game.status !== 'animating') {
+    if (game && game.status !== 'playing' && game.status !== 'animating' && game.status !== 'resting') {
       if (saveData.activeRun && game.restoreRun(saveData.activeRun)) {
         hideStartScreen();
       } else {
         const target = pickQuickResumeStage(saveData);
         game.startStage(target.stageId, false, target.subStage);
       }
+    } else if (game && game.status === 'resting' && game.isEndless && game.endlessState?.pendingRest) {
+      openEndlessRestModal(game.endlessState.pendingRest);
     }
 
     const snap = await getCurrentChatSnapshot();
@@ -16976,7 +18516,7 @@
       replyLastTicket = null;
     }
     if (game) {
-      if (game.status === 'playing' || game.status === 'animating') game.persistActiveRun();
+      if (game.status === 'playing' || game.status === 'animating' || game.status === 'resting') game.persistActiveRun();
       game.stopLoop();
     }
     if (RisuAPI && typeof RisuAPI.hideContainer === 'function') {
@@ -17085,7 +18625,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.32.5 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.0 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
