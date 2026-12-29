@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.33.1
+//@version 0.33.2
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.33.1
+//@display-name 퍼즐온리 블라스트 0.33.2
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.1)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.2)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -2269,15 +2269,18 @@
     if (isBoss) {
       if (fl <= 2) return 4;
       if (fl <= 5) return 5;
-      if (fl <= 7) return 6;
-      if (fl <= 10) return 7;
-      return Math.min(10, 7 + Math.floor((fl - 9) / 2));
+      if (fl <= 8) return 6;
+      if (fl <= 11) return 7;
+      if (fl <= 13) return 8;
+      if (fl <= 15) return 9;
+      return 10;
     }
     if (fl <= 3) return 2;
     if (fl <= 6) return 3;
     if (fl <= 8) return 4;
-    if (fl <= 10) return 5;
-    return Math.min(7, 5 + Math.floor((fl - 9) / 2));
+    if (fl <= 11) return 5;
+    if (fl <= 13) return 6;
+    return 7;
   }
 
   function pickEndlessFloorPlan(floor, usedGimmicks = [], usedBosses = []) {
@@ -2365,10 +2368,10 @@
     const isBoss = waveInFloor === ENDLESS_BOSS_INTERVAL;
 
     // 1~7층(49W) 인간계: 완만한 성장(+14%/층)으로 풀강+전략이면 돌파 가능
-    // 8층(50W)~ 극한 영역: 급가속(+22%/층, 11층+는 +34%/층 · 10층부터 절대 방패 전면 도입)
+    // 8층(50W)~ 고층: 계단식으로 서서히 상승(+18%/층, 11층+는 +24%/층)
     const floorScale = floor <= 7
       ? (1 + (floor - 1) * 0.14)
-      : (1.84 + (floor - 7) * 0.22 + Math.max(0, floor - 10) * 0.12);
+      : (1.84 + (floor - 7) * 0.18 + Math.max(0, floor - 10) * 0.06);
     const waveSubScale = 1 + (waveInFloor - 1) * 0.04;
 
     if (isBoss) {
@@ -2377,12 +2380,14 @@
       const resolvedWeakness = typeof endlessState?.floorBossWeakness === 'number'
         ? endlessState.floorBossWeakness
         : (typeof base.bossWeakness === 'number' ? base.bossWeakness : base.weakness);
-      const bossHp = Math.max(280, Math.round((350 * floorScale) / STAT_SCALE) * STAT_SCALE);
+      // 10층 이상 보스는 반드시 절대 방패(약점 속성 외 완전 면역) 확정!
+      // 절대 방패 보스는 비약점/기믹/관통이 모두 막히는 대신 체력을 0.65배로 보정해 10층 떡벽을 방지하고 계단식 난이도 유지
+      const isStrictImmune = floor >= ENDLESS_STRICT_MIN_FLOOR;
+      const strictBossHpMult = isStrictImmune ? 0.65 : 1.0;
+      const bossHp = Math.max(280, Math.round((350 * floorScale * strictBossHpMult) / STAT_SCALE) * STAT_SCALE);
       // 1~7층 보스 4턴 · 8층(50W)~ 보스 3턴 가속!
       const atkTurns = floor <= 7 ? 4 : 3;
       const atkDmg = getEndlessEnemyAtkDmg(floor, true);
-      // 10층 이상 보스는 반드시 절대 방패(약점 속성 외 완전 면역) 확정!
-      const isStrictImmune = floor >= ENDLESS_STRICT_MIN_FLOOR;
       return [
         {
           id: nextMonsterId++,
@@ -2423,6 +2428,7 @@
     }
     const baseMobHp = (count >= 3 ? 95 : 120) * floorScale * waveSubScale;
     const mobHp = Math.max(80, Math.round(baseMobHp / STAT_SCALE) * STAT_SCALE);
+    const strictMobHp = Math.max(80, Math.round((baseMobHp * 0.70) / STAT_SCALE) * STAT_SCALE);
     const atkDmg = getEndlessEnemyAtkDmg(floor, false);
 
     let spawnStrictThisWave = false;
@@ -2444,14 +2450,16 @@
 
     const picks = [];
     let typeBCount = 0;
+    const fastFrontChance = floor >= 9 ? 0.35 : (floor >= 8 ? 0.20 : 0);
     for (let i = 0; i < count; i++) {
       const base = pool[i % pool.length];
       const isStrictImmune = i === strictSlotIdx;
       let isTypeB = isStrictImmune || Math.random() < 0.85;
       if (i === count - 1 && typeBCount === 0) isTypeB = true;
       if (isTypeB) typeBCount++;
-      // 8층+ 선두 몹 35% 확률 2턴 가속
-      const atkTurns = (floor >= 8 && i === 0 && Math.random() < 0.35) ? 2 : 3;
+      // 8층 선두 20% / 9층+ 선두 35% 확률 2턴 가속
+      const atkTurns = (fastFrontChance > 0 && i === 0 && Math.random() < fastFrontChance) ? 2 : 3;
+      const finalHp = isStrictImmune ? strictMobHp : mobHp;
       picks.push({
         id: nextMonsterId++,
         slotIndex: i,
@@ -2469,9 +2477,9 @@
         turnsLeft: atkTurns,
         baseAtkDmg: atkDmg,
         atkDmg,
-        maxHp: mobHp,
-        hp: mobHp,
-        displayHp: mobHp,
+        maxHp: finalHp,
+        hp: finalHp,
+        displayHp: finalHp,
         alive: true,
         healOnKill: 0,
         rewardCoins: 0,
@@ -18128,7 +18136,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.1 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.2 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
