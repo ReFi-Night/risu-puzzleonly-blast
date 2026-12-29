@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.32.3
+//@version 0.32.4
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.32.3
+//@display-name 퍼즐온리 블라스트 0.32.4
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.32.3)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.32.4)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -4039,7 +4039,7 @@
         }
       }
 
-      if (!initial) {
+      if (!initial && !(bossMon && typeof this.cb.onBossWaveAppear === 'function')) {
         const st = this.currentStage;
         const isBossWave = (this.subStage === getLandSubStageCount(st) && this.waveNum === STAGE_WAVE_COUNT) || this.monsters.some((m) => m.isBoss);
         const gm = getStageGimmickInfo(st);
@@ -13827,16 +13827,30 @@
     );
   }
 
+  // 채팅 알림(#mp-reply-banner, #mp-ticket-toast)은 제외하고 보스 등장 컷인보다 우선해야 하는 모든 팝업/오버레이
+  const BOSS_CUTIN_BLOCKING_SELECTORS = [
+    '.mp-modal',
+    '#mp-coach-bar',
+    '#mp-coach-dim',
+    '#mp-shop-coach-bar',
+    '#mp-shop-coach-dim',
+    '#mp-turn0-bar',
+    '#mp-start-screen',
+  ];
+  const BOSS_CUTIN_BLOCKING_SELECTOR = BOSS_CUTIN_BLOCKING_SELECTORS.join(', ');
+  const BOSS_CUTIN_BLOCKING_OPEN_SELECTOR = BOSS_CUTIN_BLOCKING_SELECTORS.map((s) => `${s}.show`).join(', ');
+
   function installModalInputGuards() {
     if (modalGuardObserver) {
       try { modalGuardObserver.disconnect(); } catch (_) {}
       modalGuardObserver = null;
     }
     const prevShown = new Map();
-    const observedEls = [];
+    const observedSet = new Set();
     for (const id of GUARDED_MODAL_IDS) {
       const el = document.getElementById(id);
       if (!el) continue;
+      observedSet.add(el);
       if (!el.dataset.mpGuardBound) {
         el.dataset.mpGuardBound = '1';
         const blockIfGuarded = (e) => {
@@ -13852,15 +13866,17 @@
         el.addEventListener('touchstart', blockIfGuarded, { capture: true, passive: false });
       }
     }
-    const allModals = Array.from(document.querySelectorAll('#mp-root .mp-modal'));
-    for (const el of allModals) {
-      if (!el || !el.id) continue;
+    for (const el of document.querySelectorAll(BOSS_CUTIN_BLOCKING_SELECTOR)) {
+      if (el && el.id) observedSet.add(el);
+    }
+    const observedEls = Array.from(observedSet);
+    for (const el of observedEls) {
       prevShown.set(el.id, el.classList.contains('show'));
-      observedEls.push(el);
     }
     if (typeof MutationObserver !== 'undefined' && observedEls.length > 0) {
       modalGuardObserver = new MutationObserver((mutations) => {
-        let anyModalClosed = false;
+        let anyPopupClosed = false;
+        let anyPopupOpened = false;
         for (const mut of mutations) {
           const el = mut.target;
           if (!el || !el.id) continue;
@@ -13870,6 +13886,7 @@
           prevShown.set(el.id, isNowShown);
           const isGuarded = GUARDED_MODAL_IDS.has(el.id);
           if (isNowShown) {
+            anyPopupOpened = true;
             if (isGuarded) armModalInputGuard(el, MODAL_INPUT_GUARD_MS);
           } else {
             if (isGuarded) {
@@ -13878,10 +13895,14 @@
               }
               modalGuardUntil.delete(el.id);
             }
-            anyModalClosed = true;
+            anyPopupClosed = true;
           }
         }
-        if (anyModalClosed) {
+        if (anyPopupOpened && bossCutinFlushTimer) {
+          clearTimeout(bossCutinFlushTimer);
+          bossCutinFlushTimer = null;
+        }
+        if (anyPopupClosed) {
           scheduleFlushPendingBossCutin(140);
         }
       });
@@ -15256,6 +15277,14 @@
     if (layer) layer.innerHTML = '';
   }
 
+  function hasBlockingPopupOpen() {
+    if (bossCoachState || coachStep > 0 || shopCoachStep > 0) return true;
+    if (pendingGimmickTutorials.length > 0) return true;
+    // 채팅 알림(#mp-reply-banner, #mp-ticket-toast)은 제외하고 모든 모달·코치·오버레이 팝업 확인
+    if (document.querySelector(BOSS_CUTIN_BLOCKING_OPEN_SELECTOR)) return true;
+    return false;
+  }
+
   function canPlayPendingBossCutin() {
     if (!pendingBossCutin || !isOpen || !game) return false;
     if ((game._runGen || 0) !== pendingBossCutin.runGen) {
@@ -15271,11 +15300,8 @@
       pendingBossCutin = null;
       return false;
     }
-    // 약점 안내 스포트라이트, 보스 경고 팝업, 기믹 튜토리얼 등 모든 팝업/가이드가 우선함!
-    if (bossCoachState || coachStep > 0) return false;
-    if (pendingGimmickTutorials.length > 0) return false;
-    if (document.querySelector('#mp-root .mp-modal.show')) return false;
-    if (document.getElementById('mp-start-screen')?.classList.contains('show')) return false;
+    // 채팅 알림을 제외한 모든 팝업·모달·가이드가 닫힌 뒤 보스 등장 컷인 재생
+    if (hasBlockingPopupOpen()) return false;
     return true;
   }
 
@@ -17059,7 +17085,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.32.3 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.32.4 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }

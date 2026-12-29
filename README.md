@@ -7,6 +7,11 @@ RisuAI 채팅 도중에 켜서 즐길 수 있는 탭-투-블라스트 퍼즐 RPG
 2. 이후 새 버전이 올라오면 RisuAI 플러그인 목록에서 **업데이트** 버튼만으로 최신 버전으로 자동 갱신됩니다 (`//@update-url` 지원).
 
 ## 현재 버전
+- **v0.32.4**:
+  - **보스 등장 컷인 팝업 대기 판정 전면 수정 (`BOSS_CUTIN_BLOCKING_SELECTORS` · `hasBlockingPopupOpen` · `installModalInputGuards`)**:
+    - 존재하지 않는 `#mp-root` 셀렉터 때문에 모달 열림/닫힘 감지 및 입력 가드가 동작하지 않던 버그 수정
+    - **채팅 알림(`#mp-reply-banner` 답장 생성/도착 배너 · `#mp-ticket-toast` 이용권 보상 토스트)을 제외한 모든 팝업·모달·가이드**(14종 `.mp-modal`, 약점/튜토리얼 코치 `#mp-coach-bar`/`#mp-coach-dim`, 상점 코치 `#mp-shop-coach-bar`/`#mp-shop-coach-dim`, 시작 이용권 선택 `#mp-turn0-bar`, 시작 화면 `#mp-start-screen`, 대기 중인 기믹 팝업)가 전부 닫힌 직후 보스 등장 컷인이 재생되도록 일원화
+    - 보스 웨이브 진입 시 컷인과 겹치던 중복 캔버스 텍스트(`👑 ... 보스 등장!`) 제거
 - **v0.32.3**:
   - **보스 등장 컷인 연출 추가 (`#mp-boss-cutin-layer` · `queueBossCutin` · `renderBossCutinNow` · `playBossEntrance`)**:
     - 보스 웨이브 진입 시 보드 중앙에 **경고 해저드 레일(`⚠️ WARNING · BOSS APPROACHING`) + 속성/방패 테마 사선 배너 + 대형 보스 스프라이트 + 보스명 · 약점/방패 · HP · 턴 배지 + 전용 저음 임팩트 효과음(`playBossEntrance`)**이 1.56초간 논블로킹(`pointer-events: none`)으로 컷인 등장
