@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.31.0
+//@version 0.31.1
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.31.0
+//@display-name 퍼즐온리 블라스트 0.31.1
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.31.0)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.31.1)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -1508,7 +1508,7 @@
     return Math.min(GRID_SIZE * GRID_SIZE - 1, base + lv);
   }
 
-  function getEffectiveSkillDesc(skillOrId, data) {
+  function getEffectiveSkillBaseDesc(skillOrId, data) {
     const sk = resolveSkillObj(skillOrId);
     if (!sk) return '';
     const lv = data ? getSkillLevel(sk, data) : 0;
@@ -1517,10 +1517,18 @@
       const effDestroy = getEffectiveSkillDestroyCount(sk, data);
       baseDesc = baseDesc.replace(`${sk.baseDestroy}칸`, `${effDestroy}칸`);
     }
+    return baseDesc;
+  }
+
+  function getEffectiveSkillDesc(skillOrId, data) {
+    const sk = resolveSkillObj(skillOrId);
+    if (!sk) return '';
+    const lv = data ? getSkillLevel(sk, data) : 0;
+    const baseDesc = getEffectiveSkillBaseDesc(sk, data);
     if (sk.subDesc) {
       return lv >= 5
-        ? `${baseDesc} → ✨ [+5강] ${sk.subDesc}.`
-        : `${baseDesc} [🔒 +5강 추가: ${sk.subDesc}]`;
+        ? `${baseDesc}\n✨ +5강 추가: ${sk.subDesc}.`
+        : `${baseDesc}\n🔒 +5강 추가: ${sk.subDesc}.`;
     }
     return baseDesc;
   }
@@ -5665,17 +5673,20 @@
       if (typeof this.cb?.onSkillCutin === 'function') {
         this.cb.onSkillCutin(sid);
       }
-      // 원소 동료 스킬: 스킬로 파괴된 블록은 '동료 스킬 속성' 구체로 공격
+      // 원소 동료 스킬: 스킬로 파괴된 블록은 '동료 스킬 속성' 구체로 공격 (스킬 충전 제외)
       const prevOverride = this.skillElementOverride;
       const prevFreeze = this._skillFreezeActive;
+      const prevInSkill = this._inSkillExecution;
       const el = HERO_SKILLS[sid].element;
       this.skillElementOverride = typeof el === 'number' ? el : null;
       this._skillFreezeActive = TURN_FREEZE_SKILLS.has(sid);
+      this._inSkillExecution = true;
       try {
         this.runSkillPattern(r, c, sid, chainQueue);
       } finally {
         this.skillElementOverride = prevOverride ?? null;
         this._skillFreezeActive = Boolean(prevFreeze);
+        this._inSkillExecution = Boolean(prevInSkill);
       }
     }
 
@@ -6544,7 +6555,8 @@
         }
       }
       this.grid[r][c] = null;
-      this.addSkillCharge(colorId, 1);
+      // v0.31.1: 스킬로 파괴한 블록은 스킬 충전에 들어가지 않음
+      if (!fromSkill && !this._inSkillExecution) this.addSkillCharge(colorId, 1);
       this.addGrapeBombPopProgress(1);
       this.addRockfallPopProgress(1);
       // 두더쥐가 직접 부순 블록은 두더쥐 15블록 충전 카운트에서 제외
@@ -10536,7 +10548,7 @@
         background: rgba(34, 197, 94, 0.24); border-color: rgba(134, 239, 172, 0.8); color: #bbf7d0;
       }
       .mp-unlock-sk { font-size: 11px; font-weight: 800; color: #fde68a; }
-      .mp-unlock-desc-txt { font-size: 10.5px; color: #dbeafe; line-height: 1.35; }
+      .mp-unlock-desc-txt { font-size: 10.5px; color: #dbeafe; line-height: 1.35; white-space: pre-line; }
       #mp-basic-tut-modal { z-index: 38; }
       .mp-card.victory {
         border-color: #fde047;
@@ -10942,7 +10954,9 @@
         background: rgba(6, 11, 28, 0.52); border: 1px solid rgba(255, 255, 255, 0.1);
         display: flex; flex-direction: column; gap: 3px; align-items: center;
       }
-      .mp-shop-desc { font-size: 11px; color: #e2eeff; line-height: 1.36; font-weight: 700; }
+      .mp-shop-desc { font-size: 11px; color: #e2eeff; line-height: 1.36; font-weight: 700; white-space: pre-line; }
+      .mp-shop-subdesc { font-size: 10.5px; color: #cbd5e1; line-height: 1.34; font-weight: 800; }
+      .mp-shop-subdesc.unlocked { color: #fde68a; }
       .mp-shop-upg-info { font-size: 10px; font-weight: 800; color: #7dd3fc; }
       .mp-shop-upg-info.max { color: #fde047; }
       .mp-shop-unlock { font-size: 9.8px; font-weight: 800; color: #fca5a5; }
@@ -11185,7 +11199,7 @@
         background: rgba(250, 204, 21, 0.16); border: 1px solid rgba(253, 224, 71, 0.55);
       }
       .mp-recruit-desc {
-        width: 100%; text-align: center; font-size: 11.5px; line-height: 1.45; color: #e2eeff;
+        width: 100%; text-align: center; font-size: 11.5px; line-height: 1.45; color: #e2eeff; white-space: pre-line;
         padding: 8px 10px; border-radius: 11px;
         background: rgba(11, 18, 46, 0.68); border: 1px solid rgba(255, 255, 255, 0.14);
       }
@@ -15374,7 +15388,10 @@
     const lvBadge = lv > 0 ? `<span class="mp-shop-lv">+${lv}</span>` : '';
     const skNameHtml = sk.skillName && sk.skillName !== sk.name ? `<span class="mp-shop-skname">${sk.icon || '⚡'} ${sk.skillName}</span>` : '';
     const effDestroy = isOwned ? getEffectiveSkillDestroyCount(sk, saveData) : (sk.baseDestroy || 15);
-    const effDesc = getEffectiveSkillDesc(sk, isOwned ? saveData : null);
+    const effBaseDesc = getEffectiveSkillBaseDesc(sk, isOwned ? saveData : null);
+    const subDescHtml = sk.subDesc
+      ? `<div class="mp-shop-subdesc${lv >= 5 ? ' unlocked' : ''}">${lv >= 5 ? '✨ +5강 추가' : '🔒 +5강 추가'}: ${sk.subDesc}.</div>`
+      : '';
     const nextSubHint = nextUpg && nextUpg.level === 5 && sk.subDesc ? ' · ✨ 부가 능력 해금!' : '';
     const maxSubHint = sk.subDesc ? ' · ✨ 부가 능력 활성' : '';
     const upgInfoHtml = isOwned && maxLv > 0
@@ -15421,7 +15438,8 @@
         <div class="mp-shop-divider"></div>
 
         <div class="mp-shop-desc-box">
-          <div class="mp-shop-desc">${effDesc}</div>
+          <div class="mp-shop-desc">${effBaseDesc}</div>
+          ${subDescHtml}
           ${upgInfoHtml}
           ${reqTag}
         </div>
@@ -16351,7 +16369,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.31.0 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.31.1 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }

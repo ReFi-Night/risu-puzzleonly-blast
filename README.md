@@ -7,6 +7,9 @@ RisuAI 채팅 도중에 켜서 즐길 수 있는 탭-투-블라스트 퍼즐 RPG
 2. 이후 새 버전이 올라오면 RisuAI 플러그인 목록에서 **업데이트** 버튼만으로 최신 버전으로 자동 갱신됩니다 (`//@update-url` 지원).
 
 ## 현재 버전
+- **v0.31.1**:
+  - **스킬 파괴 블록 스킬 충전 제외 (`executeSkillAt` · `blastCell`)**: 동료 스킬로 직접 파괴한 블록은 스킬 게이지 충전에 포함되지 않도록 변경
+  - **동료 영입 & 강화 `+5강 추가 능력` 줄바꿈 서술 (`getEffectiveSkillBaseDesc` · `getEffectiveSkillDesc` · `renderShopModal`)**: 기본 스킬 설명 아래 별도 줄(`.mp-shop-subdesc`)로 `+5강 추가` 능력을 구분 표시하고 영입/해금 모달에도 줄바꿈 적용
 - **v0.31.0**:
   - **전투 규칙 & 체력·턴 시스템 전면 개편 (`BASE_MAX_HERO_HP` · `damageHero` · `handleMonsterAttack` · `syncEnemyTurnQueue`)**:
     - **❤️ 유저 최대 체력 `3 → 5` 확장** 및 **체력 `2 이하` 위험 경고(`isCritical`) · 체력 `3` 주의(`isWarn`)** 적용
