@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.32.1
+//@version 0.32.2
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.32.1
+//@display-name 퍼즐온리 블라스트 0.32.2
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.32.1)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.32.2)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -51,6 +51,7 @@
   const BASE_HERO_ATK = 1 * STAT_SCALE;
   const ATK_PER_LEVEL = 0;
   const HONEY_DMG_MULT = 2; // 꿀 블록 데미지 2배 처리
+  const MOLE_DMG_MULT = 2; // 두더쥐 가로줄 파괴 공격 데미지 2배 처리
   function formatAtkDisplay(val) { return (Math.round((Number(val) || 0) * 10) / 10).toFixed(1); }
 
   // =========================================================================
@@ -1928,11 +1929,11 @@
       catad_catacombs:     { norm: 350, boss: 690,  bossType: 'A', normTurns: 3, bossTurns: 6 },
       blackpepper_pyramid: { norm: 510, boss: 540,  bossType: 'B', normTurns: 3, bossTurns: 6 },
       shineberry_garden:   { norm: 370, boss: 590,  bossType: 'A', normTurns: 3, bossTurns: 6 },
-      cinnamon_mine:       { norm: 610, boss: 340,  bossType: 'C', normTurns: 3, bossTurns: 5 },
+      cinnamon_mine:       { norm: 610, boss: 680,  bossType: 'C', normTurns: 3, bossTurns: 5 },
       soda_strait:         { norm: 370, boss: 630,  bossType: 'A', normTurns: 3, bossTurns: 6 },
       honeydduk_forest:    { norm: 430, boss: 450,  bossType: 'C', normTurns: 3, bossTurns: 5 },
       yogurt_mountain:     { norm: 370, boss: 710,  bossType: 'A', normTurns: 3, bossTurns: 5 },
-      steam_forest:        { norm: 480, boss: 400,  bossType: 'C', normTurns: 3, bossTurns: 4 },
+      steam_forest:        { norm: 480, boss: 800,  bossType: 'C', normTurns: 3, bossTurns: 5 },
       ghost_forest:        { norm: 320, boss: 380,  bossType: 'B', normTurns: 3, bossTurns: 5 },
       bourbon_canyon:      { norm: 440, boss: 1000, bossType: 'C', normTurns: 3, bossTurns: 5 },
       abandoned_lab:       { norm: 320, boss: 460,  bossType: 'B', normTurns: 3, bossTurns: 5 },
@@ -2324,9 +2325,9 @@
       name: '두더쥐',
       isHelpful: true,
       accent: '#f97316',
-      summary: '인접 블록이 터지면 자신이 있던 가로줄 전체를 파괴해 적을 공격하는 도우미 기믹!',
+      summary: '인접 블록이 터지면 자신이 있던 가로줄 전체를 파괴해 2배의 데미지로 적을 공격하는 도우미 기믹!',
       spawnRule: '매 웨이브 시작 시 2개 임시 생성(⏳) · 블록 15개를 터트릴 때마다 1개 임시 생성(⏳ · 두더쥐가 부순 블록 제외)',
-      effectRule: '인접 블록 매칭 또는 부스터·스킬 타격 시 즉시 발동해 해당 가로줄을 모두 파괴합니다. 보스 스톤 이터는 두더쥐 공격에만 1배(100%) 피해를 입고, 그 외 공격은 피해를 받지 않습니다.',
+      effectRule: '인접 블록 매칭 또는 부스터·스킬 타격 시 즉시 발동해 해당 가로줄을 모두 파괴하고 2배의 데미지로 적을 공격합니다. 보스 스톤 이터는 두더쥐 공격에만 2배 피해를 입고, 그 외 공격은 피해를 받지 않습니다.',
       tip: '블록 15개(두더쥐가 부순 블록 제외)마다 추가 생성되는 두더쥐를 빠르게 기폭해 스톤 이터에게 집중 폭딜을 넣으세요!',
     },
     {
@@ -2384,9 +2385,9 @@
       name: '대나무',
       isHelpful: true,
       accent: '#10b981',
-      summary: '맨 아래에서 위로 자라 맨 위칸을 돌파하면 적 하나에게 200 피해를 입히는 도우미 기믹!',
+      summary: '맨 아래에서 위로 자라 맨 위칸을 돌파하면 적 하나에게 400 피해를 입히는 도우미 기믹!',
       spawnRule: '증기의 숲 매 스테이지 시작 시 맨 아래 끝(8번째 칸) 2곳 생성 (웨이브 간 유지)',
-      effectRule: '인접 블록이 터지거나 부스터·스킬에 맞으면 대나무가 위로 2칸 자랍니다. 맨 위칸을 뚫으면 부서지며 적 하나에게 200 데미지를 입히고 다시 1칸부터 자랍니다. 보스 울루프는 대나무 돌파 공격에만 1배(100%) 피해를 입고, 그 외 공격은 피해를 받지 않습니다!',
+      effectRule: '인접 블록이 터지거나 부스터·스킬에 맞으면 대나무가 위로 2칸 자랍니다. 맨 위칸을 뚫으면 부서지며 적 하나에게 400 데미지를 입히고 다시 1칸부터 자랍니다. 보스 울루프는 대나무 돌파 공격에만 1배(400 피해) 피해를 입고, 그 외 공격은 피해를 받지 않습니다!',
       tip: '대나무 옆 블록을 매칭하거나 광역 스킬로 대나무를 빠르게 키워 맨 위칸까지 돌파시키세요!',
     },
     {
@@ -2461,9 +2462,9 @@
       shortBadge: '🛡️🐹전용',
       badgeLabel: '🛡️ 두더쥐 전용 보스',
       title: '🐹 스톤 이터 등장!',
-      summary: '약점은 🐹 두더쥐! 두더쥐 공격에만 1배(100%) 피해를 입고, 그 외 모든 공격은 피해를 받지 않습니다(면역).',
+      summary: '약점은 🐹 두더쥐! 두더쥐 공격에만 2배 피해를 입고, 그 외 모든 공격은 피해를 받지 않습니다(면역).',
       spawnRule: '시나몬 광산 매 웨이브 시작 시 두더쥐 2마리가 임시 생성(⏳)되며, 블록 15개를 부술 때마다(두더쥐가 부순 블록 제외) 1마리씩 추가 임시 생성(⏳)됩니다.',
-      damageRule: '스톤 이터는 약점 외에는 피해를 받지 않는 보스로, 🐹 두더쥐 기믹 자체가 유일한 약점입니다! 두더쥐 가로줄 파괴 공격만 1배(100%) 피해로 들어가고, 그 외 모든 일반·스킬 공격은 피해를 받지 않습니다.',
+      damageRule: '스톤 이터는 약점 외에는 피해를 받지 않는 보스로, 🐹 두더쥐 기믹 자체가 유일한 약점입니다! 두더쥐 가로줄 파괴 공격만 2배 피해로 들어가고, 그 외 모든 일반·스킬 공격은 피해를 받지 않습니다.',
       tip: '블록 15개(두더쥐 파괴분 제외)마다 생성되는 두더쥐를 인접 매칭이나 스킬로 빠르게 기폭해 스톤 이터를 처치하세요!',
     },
     giantbear: {
@@ -2489,9 +2490,9 @@
       shortBadge: '🛡️🎋전용',
       badgeLabel: '🛡️ 대나무 전용 보스',
       title: '🎋 울루프(보스) 등장!',
-      summary: '약점은 🎋 대나무 공격! 대나무 돌파 공격에만 1배(200 피해) 피해를 입고, 그 외 모든 공격은 피해를 받지 않습니다(면역).',
+      summary: '약점은 🎋 대나무 공격! 대나무 돌파 공격에만 1배(400 피해) 피해를 입고, 그 외 모든 공격은 피해를 받지 않습니다(면역).',
       spawnRule: '증기의 숲 매 스테이지 시작 시 보드 맨 아래 끝(8번째 칸) 2곳의 🎋 대나무가 웨이브 간 유지됩니다.',
-      damageRule: '보스 울루프는 약점 외에는 피해를 받지 않는 보스로, 🎋 대나무 공격이 유일한 약점입니다! 대나무를 맨 위칸까지 성장시켜 돌파시키면 200의 1배 피해를 입히고, 그 외 모든 일반·스킬 공격은 피해를 받지 않습니다.',
+      damageRule: '보스 울루프는 약점 외에는 피해를 받지 않는 보스로, 🎋 대나무 공격이 유일한 약점입니다! 대나무를 맨 위칸까지 성장시켜 돌파시키면 400의 1배 피해를 입히고, 그 외 모든 일반·스킬 공격은 피해를 받지 않습니다.',
       tip: '두 줄의 대나무 옆을 번갈아 매칭하거나 광역 스킬로 빠르게 성장시켜 맨 위칸까지 2회 돌파시키면 처치할 수 있습니다!',
     },
     roaringflame: {
@@ -4906,7 +4907,7 @@
       }
 
       // 이미 맨 위칸(row 0)까지 자란 상태에서 한 번 더 성장 -> 맨 위칸 돌파!
-      // 대나무가 부서지며 적 하나에게 200 데미지(×20)를 입히고, 다시 1칸(row 7)부터 성장!
+      // 대나무가 부서지며 적 하나에게 400 데미지(×40)를 입히고, 다시 1칸(row 7)부터 성장!
       for (let r = 0; r < GRID_SIZE - 1; r++) {
         if (this.grid[r]?.[c]?.kind === 'bamboo') {
           this.grid[r][c] = null;
@@ -4925,13 +4926,13 @@
       this.screenShake = Math.max(this.screenShake, 0.25);
       this.spawnLineBeam(0, c, false);
       this.spawnShockwave(c + 0.5, 0.5, 2.8, '#4ade80');
-      this.spawnPopup(c + 0.5, 1.0, '🎋 대나무 돌파! (×20 피해)', '#86efac', 1.28);
+      this.spawnPopup(c + 0.5, 1.0, '🎋 대나무 돌파! (400 피해)', '#86efac', 1.28);
       if (Array.isArray(this.turnOrbHits)) {
         this.turnOrbHits.push({
           r: 0,
           c,
-          colorId: 2, // 🍃 풀 속성 구체 (200 데미지 / ×20)
-          mult: 20,
+          colorId: 2, // 🍃 풀 속성 구체 (400 데미지 / ×40)
+          mult: 40,
           hasHoney: false,
           fromBamboo: true,
         });
@@ -5413,7 +5414,8 @@
         const isGimmickProjectile = Boolean(h.fromDynamite || h.fromMole || h.fromBamboo || h.fromRockfall);
         const heroAtk = this.getHeroAtkForColor(h.colorId, { fromSkill: Boolean(h.fromSkill), isGimmick: isGimmickProjectile });
         const clampedHoney = Math.min(mult, honeyCount);
-        const baseSum = heroAtk * (mult - clampedHoney) + heroAtk * HONEY_DMG_MULT * clampedHoney;
+        const moleMult = h.fromMole ? MOLE_DMG_MULT : 1;
+        const baseSum = (heroAtk * (mult - clampedHoney) + heroAtk * HONEY_DMG_MULT * clampedHoney) * moleMult;
         const ghostLampMult = this.hasUnlitGhostLamp() ? (2 / 3) : 1;
         // 보스 피해 규칙:
         // - 보스타입 A (속성 약점): 약점 1배, 비약점 1/2
@@ -6553,13 +6555,13 @@
           for (let dc = -1; dc <= 1; dc++) this.blastCell(r + dr, c + dc, chainQueue);
         this.addScore(280);
       } else if (type === 'mole') {
-        // 🐹 두더쥐: 자신이 있던 가로줄 전체를 파괴하여 적을 공격 (스톤 이터 특효 타격!)
+        // 🐹 두더쥐: 자신이 있던 가로줄 전체를 파괴하여 2배의 데미지로 적을 공격 (스톤 이터 특효 타격!)
         this.sound.playSlash();
         this.sound.playFireball();
         this.screenShake = Math.max(this.screenShake, 0.24);
         this.spawnLineBeam(r, c, true, '#f97316');
         this.spawnShockwave(c + 0.5, r + 0.5, 2.5, '#fb923c');
-        this.spawnPopup(c + 0.5, Math.max(0.7, r - 0.35), '🐹 두더쥐 돌진!!', '#fdba74', 1.24);
+        this.spawnPopup(c + 0.5, Math.max(0.7, r - 0.35), '🐹 두더쥐 돌진!! (×2 피해)', '#fdba74', 1.24);
         const prevFromMole = this._fromMole;
         this._fromMole = true;
         try {
@@ -16160,7 +16162,7 @@
         } else if (bKey === 'giantbear') {
           pushTip('맞춤 팁', '자이언트 베어는 <b>🍯 꿀 묻은 블록</b>만 2배 피해를 입어요. 꿀통 주변을 먼저 터트려 꿀을 퍼트려 봐요');
         } else if (bKey === 'ulroof') {
-          pushTip('맞춤 팁', '울루프는 <b>🎋 대나무 돌파</b> 공격만 통해요. 두 줄의 대나무 옆을 번갈아 키워서 3번 돌파시켜 봐요');
+          pushTip('맞춤 팁', '울루프는 <b>🎋 대나무 돌파</b> 공격만 통해요. 두 줄의 대나무 옆을 번갈아 키워서 2번 돌파시켜 봐요');
         } else if (bKey === 'roaringflame') {
           pushTip('맞춤 팁', '포효하는 불꽃은 <b>🪨 낙석</b> 공격만 통해요. 낙석 아래쪽 블록이나 세로 폭죽으로 바닥까지 떨어트려 봐요');
         }
@@ -16725,7 +16727,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.32.1 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.32.2 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
