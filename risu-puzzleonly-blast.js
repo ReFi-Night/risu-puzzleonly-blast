@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.33.8
+//@version 0.33.9
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.33.8
+//@display-name 퍼즐온리 블라스트 0.33.9
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.8)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.9)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -10352,6 +10352,7 @@
   let isOpen = false;
   let fitBoardFn = null;
   let scheduleFitFn = null;
+  let openStageSelectFn = null;
   let resizeObs = null;
   let onKeyDownFn = null;
   const registeredUiIds = [];
@@ -14192,6 +14193,7 @@
       document.getElementById('mp-stage-modal').classList.add('show');
       maybeShowEndlessSurpriseReveal();
     };
+    openStageSelectFn = openStageSelectModalSafe;
     document.getElementById('mp-shop-btn').addEventListener('click', () => openShop(null));
     document.getElementById('mp-skill-grid').addEventListener('click', (e) => {
       if (game && game.isEndless) {
@@ -14340,9 +14342,10 @@
       document.getElementById('mp-stage-modal').classList.remove('show');
       const retId = returnModalAfterStage;
       returnModalAfterStage = null;
-      if (retId && game && game.status === 'gameover') {
+      const isActiveRun = Boolean(game && (game.status === 'playing' || game.status === 'animating' || game.status === 'resting'));
+      if (retId && !isActiveRun) {
         document.getElementById(retId)?.classList.add('show');
-      } else if (game && game.status === 'gameover') {
+      } else if (!isActiveRun) {
         showStartScreen();
       }
     });
@@ -18107,9 +18110,13 @@
     buildUI();
     isOpen = true;
     hideStartScreen();
+    let openStageSelectOnStart = false;
     if (game && game.status !== 'playing' && game.status !== 'animating' && game.status !== 'resting') {
       if (saveData.activeRun && game.restoreRun(saveData.activeRun)) {
         hideStartScreen();
+      } else if (isEndlessUnlocked(saveData)) {
+        // 무한 던전 해금 후 진행 중인 판이 없으면 스테이지 선택 창에서 시작
+        openStageSelectOnStart = true;
       } else {
         const target = pickQuickResumeStage(saveData);
         game.startStage(target.stageId, false, target.subStage);
@@ -18129,6 +18136,9 @@
     renderReplyBanner();
     renderHud();
     renderAllTicketPickers();
+    if (openStageSelectOnStart && typeof openStageSelectFn === 'function') {
+      openStageSelectFn(null);
+    }
     if (!saveData.basicTutorialSeen && coachStep === 0) {
       startInteractiveTutorial();
     } else {
@@ -18285,7 +18295,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.8 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.9 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
