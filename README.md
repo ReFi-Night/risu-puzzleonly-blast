@@ -7,6 +7,10 @@ RisuAI 채팅 도중에 켜서 즐길 수 있는 탭-투-블라스트 퍼즐 RPG
 2. 이후 새 버전이 올라오면 RisuAI 플러그인 목록에서 **업데이트** 버튼만으로 최신 버전으로 자동 갱신됩니다 (`//@update-url` 지원).
 
 ## 현재 버전
+- **v0.33.11**:
+  - **🐛 홈 `포기하기` 후 재진입 크래시(`Cannot read properties of undefined (reading '0')`) 수정 & 홈 화면 진입 정리 (`update` · `render` · `openGame` · `#mp-start-abandon`)**:
+    - 포기하기·초기화 직후 빈 `game.grid` 상태에서 렌더 루프(`update`/`render`)가 `this.grid[r][c]`를 읽다 오류가 나던 버그 수정 (`GRID_SIZE × GRID_SIZE` 안전 배열 유지 + 옵셔널 체이닝 방어)
+    - 무한 던전 해금 후 진행 중인 판이 없는 상태로 플러그인을 열 때(포기 후 재진입 포함) **홈(시작 화면)**으로 깔끔하게 진입하도록 개선 (진행 중인 판이 있으면 기존처럼 바로 이어하기)
 - **v0.33.10**:
   - **📦 단일 파일 유지 경량화 (`1.94 MB → 1.32 MB`, `-630.8 KB / -31.8%`)**:
     - **몬스터 스프라이트 SVG 63종 무손실 압축 패킹 (`MONSTER_SPRITES_Z` · `hydrateMonsterSprites`)**: 브라우저 내장 `DecompressionStream('deflate-raw')`으로 구동 시 즉시 복원해 벡터 화질 손실 0%로 `418.8 KB → 91.1 KB` (`-327.7 KB`) 절감

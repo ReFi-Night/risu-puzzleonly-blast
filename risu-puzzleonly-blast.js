@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.33.10
+//@version 0.33.11
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.33.10
+//@display-name 퍼즐온리 블라스트 0.33.11
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.10)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.11)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -3105,7 +3105,7 @@
 
       this.numColors = BOARD_COLOR_COUNT;
       this.activeColors = [0, 1, 2, 3];
-      this.grid = [];
+      this.grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
 
       this.currentStageId = this.saveData.lastStageId || 'chili_desert';
       this.heroLv = Math.max(1, Math.floor(Number(this.saveData.heroLv) || 1));
@@ -4906,7 +4906,7 @@
       let count = 0;
       for (let r = 0; r < GRID_SIZE; r++)
         for (let c = 0; c < GRID_SIZE; c++) {
-          const cell = this.grid[r][c];
+          const cell = this.grid[r]?.[c];
           if (cell && (cell.kind === 'soul' || cell.kind === 'mummy' || cell.kind === 'hard_ice' || cell.kind === 'slime_block' || cell.lightPrison > 0)) count++;
         }
       return count;
@@ -8072,7 +8072,7 @@
       const lerp = Math.min(1, dt * 22);
       for (let r = 0; r < GRID_SIZE; r++)
         for (let c = 0; c < GRID_SIZE; c++) {
-          const cell = this.grid[r][c];
+          const cell = this.grid[r]?.[c];
           if (!cell) continue;
           cell.vx += (c - cell.vx) * lerp;
           cell.vy += (r - cell.vy) * lerp;
@@ -8146,7 +8146,7 @@
 
       for (let r = 0; r < GRID_SIZE; r++)
         for (let c = 0; c < GRID_SIZE; c++) {
-          const cell = this.grid[r][c];
+          const cell = this.grid[r]?.[c];
           if (!cell) continue;
           const hovered = this.hoverGroup.has(`${r},${c}`);
           const isWeak = cell.kind === 'block' && !cell.booster && weakSet.has(cell.color);
@@ -14586,7 +14586,7 @@
       game.status = 'idle';
       game.queuedTap = null;
       game.monsters = [];
-      game.grid = [];
+      game.grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
       saveData.activeRun = null;
       await saveGameData(saveData);
       if (sound && typeof sound.playPop === 'function') sound.playPop(1, 1, false);
@@ -18199,13 +18199,13 @@
     buildUI();
     isOpen = true;
     hideStartScreen();
-    let openStageSelectOnStart = false;
+    let openHomeOnStart = false;
     if (game && game.status !== 'playing' && game.status !== 'animating' && game.status !== 'resting') {
       if (saveData.activeRun && game.restoreRun(saveData.activeRun)) {
         hideStartScreen();
       } else if (isEndlessUnlocked(saveData)) {
-        // 무한 던전 해금 후 진행 중인 판이 없으면 스테이지 선택 창에서 시작
-        openStageSelectOnStart = true;
+        // 무한 던전 해금 후 진행 중인 판이 없으면 홈(시작 화면)에서 시작
+        openHomeOnStart = true;
       } else {
         const target = pickQuickResumeStage(saveData);
         game.startStage(target.stageId, false, target.subStage);
@@ -18225,8 +18225,8 @@
     renderReplyBanner();
     renderHud();
     renderAllTicketPickers();
-    if (openStageSelectOnStart && typeof openStageSelectFn === 'function') {
-      openStageSelectFn(null);
+    if (openHomeOnStart) {
+      showStartScreen();
     }
     if (!saveData.basicTutorialSeen && coachStep === 0) {
       startInteractiveTutorial();
@@ -18385,7 +18385,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.10 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.11 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
