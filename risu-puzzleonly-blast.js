@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.33.13
+//@version 0.33.14
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.33.13
+//@display-name 퍼즐온리 블라스트 0.33.14
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.13)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.14)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -12828,6 +12828,16 @@
       .mp-endless-guide-row:first-of-type { border-top: none; padding-top: 0; }
       .mp-endless-guide-row strong { color: #fef08a; font-weight: 900; }
       #mp-endless-entry-card { position: relative; }
+      #mp-endless-entry-card.tour-open {
+        display: flex; flex-direction: column; overflow: hidden;
+        max-height: 92%; padding: 11px 13px;
+      }
+      #mp-endless-entry-card.tour-open .mp-endless-badge { margin-bottom: 2px; }
+      #mp-endless-entry-card.tour-open h2 { font-size: 16px; margin: 0 0 2px !important; }
+      #mp-endless-entry-card.tour-open > p { display: none; }
+      #mp-endless-entry-card.tour-open .mp-endless-entry-stats { margin: 3px 0 4px; padding: 5px 8px; font-size: 10.2px; }
+      #mp-endless-entry-card.tour-open .mp-endless-rules { margin: 2px 0 5px; gap: 3px; }
+      #mp-endless-entry-card.tour-open .mp-modal-actions { display: none !important; }
       .mp-endless-coach-dim {
         position: absolute; inset: 0; z-index: 20; border-radius: inherit;
         background: radial-gradient(circle at 50% 45%, rgba(6, 8, 26, 0.78) 0%, rgba(2, 4, 16, 0.90) 100%);
@@ -12836,39 +12846,51 @@
       .mp-endless-coach-dim.show { opacity: 1; pointer-events: auto; }
       .mp-endless-guide-box.tour-active {
         position: relative; z-index: 24;
-        max-height: none; overflow: visible;
+        flex: 0 1 auto; min-height: 0; max-height: none; overflow-y: auto;
+        margin: 4px 0 6px; padding: 7px 9px;
         background: rgba(9, 12, 32, 0.94);
         border: 1.5px solid rgba(192, 132, 252, 0.48);
         box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
       }
+      .mp-endless-guide-box.tour-active .mp-endless-guide-title {
+        font-size: 10.5px; margin-bottom: 4px;
+      }
       .mp-endless-guide-box.tour-active .mp-endless-guide-row {
-        opacity: 0.22;
-        filter: brightness(0.6) saturate(0.6);
+        font-size: 9.4px; line-height: 1.32; padding: 3.5px 2px;
+        opacity: 0.24;
+        filter: brightness(0.62) saturate(0.6);
         pointer-events: none;
-        transition: opacity 0.22s ease, transform 0.22s ease, filter 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
+        transition: opacity 0.22s ease, filter 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
       }
       .mp-endless-guide-box.tour-active .mp-endless-guide-row.mp-eg-spotlight {
         position: relative; z-index: 25;
+        font-size: 10.6px; line-height: 1.44;
         opacity: 1; filter: none; pointer-events: auto;
         background: linear-gradient(135deg, rgba(58, 24, 120, 0.98), rgba(24, 34, 92, 0.98));
         border: 2px solid #fde047 !important;
         border-radius: 10px;
-        padding: 8px 10px;
-        margin: 4px -3px;
-        box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.26), 0 8px 22px rgba(0, 0, 0, 0.62), 0 0 18px rgba(192, 132, 252, 0.55);
-        transform: scale(1.015);
+        padding: 7px 9px;
+        margin: 3px 0;
+        box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.28), 0 6px 18px rgba(0, 0, 0, 0.58), 0 0 16px rgba(192, 132, 252, 0.52);
         animation: mpCoachSpotPulse 1.3s ease-in-out infinite;
       }
       .mp-endless-coach-bar {
-        display: none; position: relative; z-index: 26;
-        margin-top: 8px; padding: 9px 10px; border-radius: 12px;
+        display: none; position: relative; z-index: 26; flex-shrink: 0;
+        margin-top: 2px; padding: 7px 9px; border-radius: 12px;
         background: linear-gradient(135deg, rgba(36, 20, 86, 0.99), rgba(22, 42, 108, 0.99));
         border: 2px solid #fde047;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.72), 0 0 18px rgba(250, 204, 21, 0.34);
-        flex-direction: column; gap: 7px; text-align: left;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.7), 0 0 14px rgba(250, 204, 21, 0.32);
+        flex-direction: row; align-items: center; justify-content: space-between; gap: 6px;
+        text-align: left;
         animation: mpCoachIn 0.2s ease-out;
       }
       .mp-endless-coach-bar.show { display: flex; }
+      .mp-endless-coach-bar .mp-coach-top { flex: 1; min-width: 0; align-items: center; gap: 6px; }
+      .mp-endless-coach-bar .mp-coach-msg {
+        font-size: 10.5px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .mp-endless-coach-bar .mp-coach-actions { flex-shrink: 0; gap: 5px; }
+      .mp-endless-coach-bar .mp-coach-actions .mp-btn { padding: 6px 9px; font-size: 11px; }
       .mp-endless-coach-bar.mp-coach-guarding .mp-coach-actions .mp-btn {
         pointer-events: none !important; opacity: 0.52; filter: grayscale(0.25);
         transition: opacity 0.22s ease, filter 0.22s ease;
@@ -15864,11 +15886,11 @@
   let endlessGuideGuardTimer = null;
 
   const ENDLESS_GUIDE_TOUR_MSGS = [
-    '<b>① 5색 보드 &amp; 4인 드래프트</b> — 시작 시 보유 동료 중 무작위 6명에서 4명을 뽑아 임시 편성합니다!',
-    '<b>② 동료 영입·강화 그대로 연동</b> — 상점에서 영입한 동료와 +1~+5강 강화가 그대로 적용됩니다!',
-    '<b>③ 체력 30 &amp; 7W 정비소</b> — 7웨이브 보스를 넘기면 체력 완전 회복 + 심연의 축복 + 동료 교체가 열립니다!',
-    '<b>④ 속성 방패 &amp; 층별 기믹</b> — 약점 공략이 핵심이며, 10층 이상에서는 절대 방패 적도 등장합니다!',
-    '<b>⑤ 코인 &amp; 크리스탈 보상</b> — 처치 코인과 층별 크리스탈(💎 7 + 최초 돌파 보너스)을 획득합니다!',
+    '<b>5색 보드 · 4인 드래프트</b>',
+    '<b>동료 영입·강화 연동</b>',
+    '<b>체력 30 · 7W 정비소</b>',
+    '<b>속성 방패 · 층별 기믹</b>',
+    '<b>코인 · 크리스탈 보상</b>',
   ];
 
   function armEndlessCoachGuard(ms = 240) {
@@ -15885,6 +15907,7 @@
   }
 
   function renderEndlessGuideTour() {
+    const card = document.getElementById('mp-endless-entry-card');
     const dim = document.getElementById('mp-endless-coach-dim');
     const box = document.getElementById('mp-endless-guide-box');
     const bar = document.getElementById('mp-endless-coach-bar');
@@ -15893,6 +15916,7 @@
     const nextBtn = document.getElementById('mp-endless-coach-next');
     const guideBtn = document.getElementById('mp-endless-entry-guide');
     const active = endlessGuideStep >= 1 && endlessGuideStep <= 5;
+    if (card) card.classList.toggle('tour-open', active);
     if (dim) dim.classList.toggle('show', active);
     if (bar) bar.classList.toggle('show', active);
     if (box) {
@@ -15905,7 +15929,7 @@
         const isCur = active && i === endlessGuideStep;
         row.classList.toggle('mp-eg-spotlight', isCur);
         if (isCur && typeof row.scrollIntoView === 'function') {
-          try { row.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) {}
+          try { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {}
         }
       }
     }
@@ -18784,7 +18808,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.13 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.14 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
