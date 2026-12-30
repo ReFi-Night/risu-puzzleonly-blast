@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.33.14
+//@version 0.33.15
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.33.14
+//@display-name 퍼즐온리 블라스트 0.33.15
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.14)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.15)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -1609,9 +1609,16 @@
     return getSkillUpgradeSteps(skillOrId).length;
   }
 
+  function isCompanionRecruited(skillOrId, data) {
+    const sk = resolveSkillObj(skillOrId);
+    if (!sk) return false;
+    return Array.isArray(data?.unlockedSkills) && data.unlockedSkills.includes(sk.id);
+  }
+
   function getSkillLevel(skillOrId, data) {
     const sk = resolveSkillObj(skillOrId);
     if (!sk) return 0;
+    if (Array.isArray(data?.unlockedSkills) && !data.unlockedSkills.includes(sk.id)) return 0;
     const raw = data?.skillLevels?.[sk.id];
     const n = Math.floor(Number(raw) || 0);
     if (n <= 0) return 0;
@@ -2368,17 +2375,14 @@
     return shuffled.slice(0, count).map((b) => b.id);
   }
 
-  function getOwnedCompanionsForEndless(sd) {
-    const owned = Array.isArray(sd?.unlockedSkills)
-      ? [...new Set(sd.unlockedSkills.filter((id) => Boolean(HERO_SKILLS[id])))]
-      : [];
-    if (owned.length > 0) return owned;
-    return ['burning_crash', 'plasma_dash', 'grass_arrow', 'aqua_ball'].filter((id) => Boolean(HERO_SKILLS[id]));
+  function getOwnedCompanionsForEndless(_sd) {
+    // 무한 던전에서는 상점 미영입 동료도 +0강으로 풀에 포함 (영입·강화된 동료는 기존 +1~+5강 그대로 연동)
+    return Object.keys(HERO_SKILLS);
   }
 
   function rollEndlessDraftPool(sd, count = ENDLESS_DRAFT_POOL_SIZE) {
-    const owned = getOwnedCompanionsForEndless(sd);
-    const shuffled = [...owned].sort(() => Math.random() - 0.5);
+    const pool = getOwnedCompanionsForEndless(sd);
+    const shuffled = [...pool].sort(() => Math.random() - 0.5);
     return shuffled.slice(0, Math.min(count, shuffled.length));
   }
 
@@ -10812,18 +10816,25 @@
       .mp-hp-col { flex: 1; min-width: 0; }
       .mp-badge-row {
         display: flex; align-items: center; justify-content: space-between;
-        margin-bottom: 1px; padding: 0 1px; gap: 2px;
+        flex-wrap: wrap; row-gap: 2px;
+        margin-bottom: 1.5px; padding: 0 1px; gap: 2px;
       }
       .mp-wk-chip {
         font-size: 8.5px; font-weight: 900; line-height: 1;
         padding: 1.5px 4px; border-radius: 6px;
         background: rgba(34, 14, 10, 0.86); border: 1px solid #ffe066; color: #fff6b3;
         display: inline-flex; align-items: center; gap: 1px;
+        white-space: nowrap; flex-shrink: 0;
       }
       .mp-atk-chip {
-        font-size: 8.5px; font-weight: 900; line-height: 1;
+        font-size: 8.4px; font-weight: 900; line-height: 1;
         padding: 1.5px 4px; border-radius: 6px;
-        background: rgba(130, 22, 22, 0.88); border: 1px solid #ff9aa2; color: #ffe4e6;
+        background: rgba(153, 27, 27, 0.92); border: 1px solid #fda4af; color: #ffe4e6;
+        white-space: nowrap; flex-shrink: 0; font-variant-numeric: tabular-nums;
+      }
+      .mp-atk-chip.is-boss {
+        background: linear-gradient(180deg, rgba(185, 28, 28, 0.95), rgba(127, 29, 29, 0.95));
+        border-color: #fde047; color: #fffbeb;
       }
       .mp-atk-chip.debuffed {
         background: rgba(20, 83, 45, 0.9); border-color: #86efac; color: #dcfce7;
@@ -10987,6 +10998,12 @@
       }
       .mp-tb-name {
         overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fde047;
+      }
+      .mp-tb-atk {
+        flex-shrink: 0; font-size: 9px; font-weight: 900; line-height: 1;
+        padding: 1.5px 4.5px; border-radius: 6px;
+        background: rgba(153, 27, 27, 0.92); border: 1px solid #fda4af; color: #ffe4e6;
+        white-space: nowrap; font-variant-numeric: tabular-nums;
       }
       .mp-tb-verb { flex-shrink: 0; color: #e2e8f0; font-weight: 800; font-size: 10.2px; }
       .mp-tb-gm { flex-shrink: 0; font-size: 10.5px; }
@@ -12998,6 +13015,7 @@
                 <div class="mp-tb-info">
                   <div class="mp-tb-headline">
                     <span class="mp-tb-name" id="mp-tb-name">몬스터</span>
+                    <span class="mp-tb-atk" id="mp-tb-atk" style="display:none;">⚔️1</span>
                     <span class="mp-tb-verb">공격까지</span>
                     <span class="mp-tb-gm" id="mp-tb-gm"></span>
                   </div>
@@ -13470,8 +13488,8 @@
               </div>
               <div class="mp-endless-guide-box" id="mp-endless-guide-box">
                 <div class="mp-endless-guide-title">📖 무한 던전 진행 안내</div>
-                <div class="mp-endless-guide-row" id="mp-eg-row-1" data-eg-step="1"><strong>🎨 5색 보드 &amp; 👥 4인 드래프트:</strong> 시작할 때 보유한 동료 중 무작위 6명이 제시되며 그중 <b>4명</b>을 골라 출격합니다. 일반 스테이지 3인 편성과는 완전히 분리되어 기존 편성이 유지됩니다.</div>
-                <div class="mp-endless-guide-row" id="mp-eg-row-2" data-eg-step="2"><strong>⬆️ 캐릭터 영입·강화 그대로 연동:</strong> 상점에서 영입한 동료와 <b>강화 단계(+1~+5강 및 +5강 추가 능력)</b>가 무한 던전 내 캐릭터에도 <b>그대로 적용</b>됩니다. 동료를 많이 영입하고 강화할수록 고층 돌파에 유리합니다.</div>
+                <div class="mp-endless-guide-row" id="mp-eg-row-1" data-eg-step="1"><strong>🎨 5색 보드 &amp; 👥 4인 드래프트:</strong> 시작할 때 전체 동료 중 무작위 6명이 제시되며 그중 <b>4명</b>을 골라 출격합니다. 미영입 동료도 <b>+0강</b>으로 등장하며, 일반 3인 편성과 완전히 분리됩니다.</div>
+                <div class="mp-endless-guide-row" id="mp-eg-row-2" data-eg-step="2"><strong>⬆️ 캐릭터 영입·강화 그대로 연동:</strong> 상점에서 영입한 동료의 <b>강화 단계(+1~+5강 및 +5강 추가 능력)</b>가 무한 던전에도 <b>그대로 적용</b>됩니다. 미영입 동료는 <b>+0강</b>으로 등장하므로 강화할수록 고층 돌파에 유리합니다.</div>
                 <div class="mp-endless-guide-row" id="mp-eg-row-3" data-eg-step="3"><strong>❤️ 체력 30 &amp; 👑 7W 정비소:</strong> 7웨이브 동안 제한된 체력 30으로 생존하며, 7웨이브 보스를 격파하면 <b>체력 완전 회복</b> 후 <b>심연의 축복(3택 1)</b>과 <b>동료 교체(3명 중 1명 선택)</b>를 진행합니다.</div>
                 <div class="mp-endless-guide-row" id="mp-eg-row-4" data-eg-step="4"><strong>🛡️ 속성 방패 &amp; 층별 기믹:</strong> 2층부터 매 층 랜드 기믹이 순환하며, 대부분의 적과 보스가 <b>🛡️ 속성 방패</b>(약점 공격 중심 · 비약점 스킬 및 기믹 공격 1/2 피해)를 두릅니다. 10층 이상에서는 약점 외 완전 면역인 <b>🔒 절대 방패</b> 적도 등장합니다.</div>
                 <div class="mp-endless-guide-row" id="mp-eg-row-5" data-eg-step="5"><strong>🪙 코인 &amp; 💎 크리스탈 보상:</strong> 몬스터 처치 시 <b>🪙 코인(일반 50 · 보스 100)</b>을 획득하며, 매 층 클리어 시 <b>💎 7 크리스탈</b>과 각 층 최초 돌파 시 <b>💎 층수×3 크리스탈</b> 마일스톤 보너스가 추가로 지급됩니다.</div>
@@ -13504,7 +13522,7 @@
             <div class="mp-card mp-endless-card">
               <div class="mp-endless-badge">🌌 ENDGAME · 5색 보드 · 4인 출격</div>
               <h2 style="margin-bottom:2px;">🌌 무한 던전 출격 편성</h2>
-              <p id="mp-endless-draft-sub" style="margin-bottom:4px;">보유한 동료 중 무작위 6명이 제시됩니다. 함께할 4명을 선택하세요!</p>
+              <p id="mp-endless-draft-sub" style="margin-bottom:4px;">전체 동료 중 무작위 6명이 제시됩니다. 함께할 4명을 선택하세요! (미영입 동료는 +0강)</p>
               <div class="mp-endless-rules">
                 <span class="mp-endless-rule-chip">🎨 5색 보드</span>
                 <span class="mp-endless-rule-chip">❤️ 체력 30</span>
@@ -15992,8 +16010,11 @@
       const ebW = saveData?.endlessBestWave || 0;
       const ebF = saveData?.endlessBestFloor || 0;
       const crys = saveData?.crystals || 0;
-      const ownedCnt = getOwnedCompanionsForEndless(saveData).length;
-      statsEl.textContent = `🏆 최고 ${ebW}W (${ebF}층) · 💎 ${crys.toLocaleString()} · 👥 보유 동료 ${ownedCnt}명`;
+      const totalCnt = Object.keys(HERO_SKILLS).length;
+      const recruitedCnt = Array.isArray(saveData?.unlockedSkills)
+        ? [...new Set(saveData.unlockedSkills.filter((id) => Boolean(HERO_SKILLS[id])))].length
+        : 0;
+      statsEl.textContent = `🏆 최고 ${ebW}W (${ebF}층) · 💎 ${crys.toLocaleString()} · 👥 영입 ${recruitedCnt}/${totalCnt}`;
     }
     if (resumeWrap && resumeBtn) {
       if (endlessInfo) {
@@ -16039,9 +16060,7 @@
     if (!grid || !endlessDraftState) return;
     const { pool, picked, requiredCount } = endlessDraftState;
     if (subEl) {
-      subEl.textContent = pool.length >= ENDLESS_DRAFT_POOL_SIZE
-        ? `보유한 동료 중 무작위 ${pool.length}명이 제시되었습니다. 함께할 ${requiredCount}명을 고르세요!`
-        : `현재 보유 동료 ${pool.length}명 중 ${requiredCount}명을 선택해 출격합니다!`;
+      subEl.textContent = `전체 동료 중 무작위 ${pool.length}명이 제시되었습니다. 함께할 ${requiredCount}명을 고르세요! (미영입 동료는 +0강)`;
     }
     grid.innerHTML = pool.map((sid) => {
       const sk = HERO_SKILLS[sid];
@@ -16049,7 +16068,11 @@
       const selIdx = picked.indexOf(sid);
       const isSel = selIdx >= 0;
       const portrait = getCompanionPortrait(sk);
+      const recruited = isCompanionRecruited(sid, saveData);
       const lv = getSkillLevel(sid, saveData);
+      const lvBadge = recruited
+        ? (lv > 0 ? ` <span style="color:#fde047;">+${lv}</span>` : ` <span style="color:#cbd5e1;font-size:9px;">+0</span>`)
+        : ` <span style="color:#94a3b8;font-size:8.6px;font-weight:800;">+0·미영입</span>`;
       const reqBlk = BLOCKS[sk.reqColor];
       const elTag = reqBlk ? `${reqBlk.emoji}${reqBlk.name}` : sk.icon;
       const bg = `radial-gradient(circle at 50% 42%, rgba(255,251,235,0.3) 0%, ${sk.color || '#7c3aed'}88 65%, rgba(15,23,54,0.92) 100%)`;
@@ -16060,7 +16083,7 @@
             ${portrait ? `<img src="${portrait}" alt="${sk.name}" draggable="false" />` : `<span style="font-size:22px;">${sk.icon}</span>`}
           </div>
           <div class="mp-draft-info">
-            <div class="mp-draft-name">${sk.name}${lv > 0 ? ` <span style="color:#fde047;">+${lv}</span>` : ''}</div>
+            <div class="mp-draft-name">${sk.name}${lvBadge}</div>
             <div class="mp-draft-meta">${elTag} · ${sk.skillName || sk.name}</div>
             <div class="mp-draft-desc">${getEffectiveSkillBaseDesc(sk, saveData)}</div>
           </div>
@@ -16145,11 +16168,13 @@
       const nextStartW = (restData.clearedWave || 7) + 1;
       const nextBossW = nextStartW + ENDLESS_BOSS_INTERVAL - 1;
       const isStrictFloor = (nf.floor || 1) >= ENDLESS_STRICT_MIN_FLOOR;
+      const nextMobAtk = getEndlessEnemyAtkDmg(nf.floor, false);
+      const nextBossAtk = getEndlessEnemyAtkDmg(nf.floor, true);
       const bossShieldTag = isStrictFloor
         ? `<b style="color:#fca5a5;">🔒${wk.emoji}${wk.name} 절대 방패 (완전 면역)</b>`
         : `<b style="color:#fde047;">🛡️${wk.emoji}${wk.name} 전용 방패</b>`;
       previewEl.innerHTML =
-        `🔮 <b>다음 구역 (${nf.floor}층 · W.${nextStartW}~${nextBossW})</b>: ${nf.themeLabel}${isStrictFloor ? ' · <b style="color:#fca5a5;">🔒 절대 방패 출현</b>' : ''}<br/>` +
+        `🔮 <b>다음 구역 (${nf.floor}층 · W.${nextStartW}~${nextBossW})</b>: ${nf.themeLabel} · <b style="color:#fda4af;">⚔️ 일반 ${nextMobAtk} / 보스 ${nextBossAtk}</b>${isStrictFloor ? ' · <b style="color:#fca5a5;">🔒 절대 방패 출현</b>' : ''}<br/>` +
         `👑 <b>${nf.floor}층 보스 예고</b>: ${nf.bossName} (${bossShieldTag})`;
     }
     if (bCountEl) {
@@ -16188,7 +16213,7 @@
       if (offers.length === 0) {
         if (partyEl) partyEl.innerHTML = '';
         if (offersEl) offersEl.innerHTML = '';
-        if (statusEl) statusEl.textContent = '교체 가능한 추가 보유 동료가 없어 현재 편성을 유지합니다.';
+        if (statusEl) statusEl.textContent = '교체 가능한 추가 동료가 없어 현재 편성을 유지합니다.';
       } else {
         if (partyEl) {
           partyEl.innerHTML = curParty.map((sid) => {
@@ -16196,7 +16221,9 @@
             if (!sk) return '';
             const isOut = swapOutId === sid;
             const portrait = getCompanionPortrait(sk);
+            const recruited = isCompanionRecruited(sid, saveData);
             const lv = getSkillLevel(sid, saveData);
+            const lvTag = recruited ? (lv > 0 ? `+${lv}` : '+0') : '+0·미영입';
             const reqBlk = BLOCKS[sk.reqColor];
             const bg = `radial-gradient(circle, rgba(255,255,255,0.22), ${sk.color || '#7c3aed'}88)`;
             return `
@@ -16205,7 +16232,7 @@
                   ${portrait ? `<img src="${portrait}" alt="${sk.name}" style="width:28px;height:28px;" draggable="false" />` : `<span style="font-size:16px;">${sk.icon}</span>`}
                 </div>
                 <div class="mp-draft-info">
-                  <div class="mp-draft-name" style="font-size:10.2px;">${reqBlk ? reqBlk.emoji : ''}${sk.name}${lv > 0 ? `+${lv}` : ''}</div>
+                  <div class="mp-draft-name" style="font-size:10.2px;">${reqBlk ? reqBlk.emoji : ''}${sk.name} <span style="color:${lv > 0 ? '#fde047' : '#94a3b8'};font-size:8.6px;">${lvTag}</span></div>
                   <div class="mp-draft-meta" style="font-size:8.8px;">${isOut ? '🔻 교체 대상' : (sk.skillName || sk.name)}</div>
                 </div>
               </button>`;
@@ -16226,12 +16253,15 @@
             if (!sk) return '';
             const isIn = swapInId === sid;
             const portrait = getCompanionPortrait(sk);
+            const recruited = isCompanionRecruited(sid, saveData);
             const lv = getSkillLevel(sid, saveData);
+            const lvTag = recruited ? (lv > 0 ? `+${lv}` : '+0') : '+0·미영입';
             const reqBlk = BLOCKS[sk.reqColor];
             return `
               <button class="mp-swap-offer-card ${isIn ? 'selected' : ''}" type="button" data-swap-in="${sid}" title="${getEffectiveSkillDesc(sk, saveData)}">
                 ${portrait ? `<img src="${portrait}" alt="${sk.name}" draggable="false" />` : `<span style="font-size:22px;">${sk.icon}</span>`}
-                <div style="font-size:10px;font-weight:900;color:#fffef5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">${reqBlk ? reqBlk.emoji : ''}${sk.name}${lv > 0 ? `+${lv}` : ''}</div>
+                <div style="font-size:10px;font-weight:900;color:#fffef5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">${reqBlk ? reqBlk.emoji : ''}${sk.name}</div>
+                <div style="font-size:8.4px;color:${lv > 0 ? '#fde047' : '#94a3b8'};font-weight:800;">${lvTag}</div>
                 <div style="font-size:8.6px;color:${isIn ? '#6ee7b7' : '#c4b5fd'};font-weight:800;">${isIn ? '✓ 영입 선택' : (sk.skillName || sk.name)}</div>
               </button>`;
           }).join('');
@@ -16631,7 +16661,9 @@
         const bossMarkHtml = bossMark && m.isBoss
           ? `<span class="mp-boss-gimmick-chip ${bossMark.kind === 'weakness' ? 'weak' : ''} ${bossMark.isTypeB ? 'type-b' : ''}" id="mp-boss-mark-${m.id}" title="${bossMark.tooltip}">${bossMark.badge}</span>`
           : '';
-        const dmgVal = isEndless ? (m.atkDmg || (m.isBoss ? 4 : 2)) : (m.isBoss ? 2 : 1);
+        const dmgVal = isEndless
+          ? Math.max(1, Math.floor(Number(m.atkDmg) || getEndlessEnemyAtkDmg(game?.endlessState?.floor || 1, Boolean(m.isBoss))))
+          : (m.isBoss ? 2 : 1);
         return `
           <div class="mp-mon-slot ${m.isBoss ? 'is-boss' : ''}" id="mp-slot-${m.id}" data-mid="${m.id}" data-slot="${idx}">
             <div class="mp-focus-pin">🎯 집중</div>
@@ -16647,6 +16679,7 @@
                 <div class="mp-hp-col">
                   <div class="mp-badge-row">
                     ${leftChipHtml}
+                    <span class="mp-atk-chip ${m.isBoss ? 'is-boss' : ''}" id="mp-atk-${m.id}" title="공격력: 피격 시 ❤️ -${dmgVal}">⚔️${dmgVal}</span>
                     <span class="mp-order-chip" id="mp-turn-${m.id}" data-gmicon="${gmIcon}" data-gmname="${gmName}" title="공격 주기: ${m.atkTurns}턴 (피격 시 ❤️ -${dmgVal}${gmName})">#${idx + 1} · ${m.atkTurns}T${gmIcon}</span>${bossMarkHtml}
                   </div>
                   <div class="mp-hp-track">
@@ -16998,11 +17031,18 @@
     if (dangerEl) dangerEl.classList.toggle('active', isCritical);
 
     // Center Rotating Enemy Attack Countdown Banner
+    const getMonAtk = (m) => {
+      if (!m) return 1;
+      return isEndless
+        ? Math.max(1, Math.floor(Number(m.atkDmg) || getEndlessEnemyAtkDmg(game.endlessState?.floor || 1, Boolean(m.isBoss))))
+        : (m.isBoss ? 2 : 1);
+    };
     const upcoming = typeof game.getUpcomingAttackers === 'function' ? game.getUpcomingAttackers() : game.getAliveMonsters();
     const nextMon = upcoming[0] || null;
     const turnBanner = document.getElementById('mp-turn-banner');
     const tbAvatar = document.getElementById('mp-tb-avatar');
     const tbName = document.getElementById('mp-tb-name');
+    const tbAtk = document.getElementById('mp-tb-atk');
     const tbGm = document.getElementById('mp-tb-gm');
     const tbQueue = document.getElementById('mp-tb-queue');
     const tbCount = document.getElementById('mp-tb-count');
@@ -17013,6 +17053,7 @@
 
     if (turnBanner) {
       if (nextMon) {
+        const nextDmg = getMonAtk(nextMon);
         const isFrozenNow = (nextMon.turnFreezeTurns || 0) > 0 || Date.now() < (game._turnFrozenFlashUntil || 0);
         const isTurnDanger = !isFrozenNow && turnsLeft <= 1;
         const isTurnWarn = !isFrozenNow && turnsLeft === 2;
@@ -17031,6 +17072,11 @@
           ? bossMark.icon
           : (game?.currentStage?.gimmick === 'slime_block' ? '🟢' : SOUL_MONSTERS.has(nextMon.key) ? '👻' : LIGHT_PRISON_MONSTERS.has(nextMon.key) ? '✨' : HARD_ICE_MONSTERS.has(nextMon.key) ? '🧊' : '');
         if (tbName) tbName.textContent = nextMon.name;
+        if (tbAtk) {
+          tbAtk.style.display = 'inline-flex';
+          tbAtk.textContent = `⚔️${nextDmg}`;
+          tbAtk.title = `공격력: 피격 시 ❤️ -${nextDmg}`;
+        }
         if (tbGm) tbGm.textContent = gmIcon;
         if (tbCount) tbCount.textContent = isFrozenNow ? `❄️ ${turnsLeft}턴` : (turnsLeft <= 1 ? '⚠️ 1턴!' : `${turnsLeft}턴`);
         if (tbBossMark) {
@@ -17053,7 +17099,7 @@
         if (tbQueue) {
           const rest = upcoming.slice(1);
           tbQueue.textContent = rest.length > 0
-            ? `다음: ${rest.map((m) => `${m.name}(${m.atkTurns}턴)`).join(' → ')}`
+            ? `다음: ${rest.map((m) => `${m.name}(⚔️${getMonAtk(m)}·${m.atkTurns}T)`).join(' → ')}`
             : (bossMark
                 ? (bossMark.isStrictImmune
                     ? (bossMark.isMobShield
@@ -17071,13 +17117,14 @@
                             ? `👑 보스 · ${bossMark.icon}${bossMark.spBoss?.gimmickWeakLabel || '기믹'} 약점 1배 · 그 외 1/2`
                             : `👑 보스 · ${bossMark.weaknessBlock.emoji}${bossMark.weaknessBlock.name} 약점 1배 · 그 외 1/2`))
                 : (nextMon.isBoss
-                    ? `👑 보스 단독전 · 빠른 ${nextMon.atkTurns}턴 주기`
-                    : `단독 교전 · ${nextMon.atkTurns}턴 주기 (클릭 시 집중)`));
+                    ? `👑 보스 단독전 · ⚔️${nextDmg} · 빠른 ${nextMon.atkTurns}턴 주기`
+                    : `단독 교전 · ⚔️${nextDmg} · ${nextMon.atkTurns}턴 주기 (클릭 시 집중)`));
         }
       } else {
         turnBanner.classList.remove('danger', 'warn', 'frozen');
         if (tbAvatar) tbAvatar.innerHTML = '✨';
         if (tbName) tbName.textContent = '웨이브 정리';
+        if (tbAtk) tbAtk.style.display = 'none';
         if (tbGm) tbGm.textContent = '';
         if (tbCount) tbCount.textContent = 'CLEAR';
         if (tbBossMark) {
@@ -17178,6 +17225,12 @@
       }
       const txt = document.getElementById(`mp-hptxt-${m.id}`);
       if (txt) txt.textContent = `${Math.ceil(shownHp)}/${m.maxHp}`;
+      const atkEl = document.getElementById(`mp-atk-${m.id}`);
+      if (atkEl) {
+        const mDmg = getMonAtk(m);
+        atkEl.textContent = `⚔️${mDmg}`;
+        atkEl.title = `공격력: 피격 시 ❤️ -${mDmg}`;
+      }
       const turnEl = document.getElementById(`mp-turn-${m.id}`);
       if (turnEl) {
         const gmIcon = turnEl.dataset.gmicon || '';
@@ -17186,7 +17239,7 @@
         turnEl.classList.toggle('frozen', isMonFrozen);
         turnEl.classList.toggle('urgent', isNext && !isMonFrozen && turnsLeft <= 1);
         turnEl.textContent = isNext
-          ? `${isMonFrozen ? '❄️' : '⚔️'}${turnsLeft}턴${gmIcon}`
+          ? `${isMonFrozen ? '❄️' : '⏳'}${turnsLeft}턴${gmIcon}`
           : `${isMonFrozen ? '❄️' : ''}#${orderIdx + 1}·${m.atkTurns}T${gmIcon}`;
       }
     }
@@ -18206,7 +18259,7 @@
       }
 
       const endlessPool = [
-        '상점에서 영입·강화한 동료의 <b>강화 단계(+1~+5강)</b>가 무한 던전에서도 그대로 이어져요. 다양한 속성의 동료를 미리 영입·강화해 두면 6인 드래프트 선택지가 훨씬 강해져요',
+        '상점에서 영입하지 않은 동료는 무한 던전에서 <b>+0강</b>으로 등장해요. 자주 쓰는 동료를 상점에서 영입해 <b>+1~+5강</b>까지 강화해 두면 드래프트 화력이 확 올라가요',
         '7웨이브 보스 격파 후 고르는 <b>✨ 심연의 축복</b>이 고층 돌파의 핵심이에요! <b>🗡️ 방패 균열</b>(비약점 관통)이나 <b>🎯 연쇄 장인</b>(부스터 4/6/8칸)이 뜨면 최우선으로 노려봐요',
         '<b>🔋 초고속 충전</b>·<b>🌟 동료 각성</b> 축복을 쌓으면 4인 동료 스킬 회전율과 화력이 크게 올라 <b>🛡️ 속성 방패</b> 적을 빠르게 녹일 수 있어요',
         '체력 30으로 7웨이브를 버텨야 하니 생존이 빡빡할 땐 <b>🛡️ 심연의 가호</b>(웨이브 임시 체력)·<b>💚 재생의 숨결</b>·<b>❤️ 심연의 그릇</b> 같은 회복·방어 축복을 챙겨봐요',
@@ -18808,7 +18861,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.14 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.15 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
