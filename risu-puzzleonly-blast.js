@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.33.17
+//@version 0.33.18
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.33.17
+//@display-name 퍼즐온리 블라스트 0.33.18
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.17)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.18)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -17833,11 +17833,16 @@
     const eq = getActivePartyIds();
     const eqSkill = eq[0] ? HERO_SKILLS[eq[0]] : null;
 
-    const inEndless = Boolean(game && game.isEndless && (game.status === 'playing' || game.status === 'resting'));
+    const inEndless = Boolean(game && game.isEndless && (game.status === 'playing' || game.status === 'animating' || game.status === 'resting'));
+    const endlessPartyIds = inEndless && Array.isArray(game.endlessState?.party)
+      ? game.endlessState.party.filter((id) => Boolean(HERO_SKILLS[id]))
+      : [];
+    const filterToEndlessParty = inEndless && endlessPartyIds.length > 0;
+
     const descEl = document.getElementById('mp-shop-desc');
     if (descEl) {
-      if (inEndless) {
-        descEl.textContent = '🌌 무한 던전 진행 중 · 아래 편성(최대 3명)은 일반 스테이지 전용이며, 무한 던전 임시 4인은 드래프트·정비소에서 변경됩니다. (영입·강화는 즉시 반영)';
+      if (filterToEndlessParty) {
+        descEl.textContent = '🌌 무한 던전 진행 중 · 현재 동행 중인 4명의 동료만 표시됩니다. 영입·강화 시 즉시 전투에 반영됩니다!';
       } else {
         descEl.textContent = `동료는 ${maxSlots}명까지 동행 가능하며 영입한 동료는 코인을 이용하여 강화할 수 있습니다.`;
       }
@@ -17845,10 +17850,10 @@
 
     const coinsEl = document.getElementById('mp-shop-coins');
     if (coinsEl) {
-      if (maxSlots > 1) {
-        coinsEl.textContent = inEndless
-          ? `🪙 ${coins.toLocaleString()} 코인 · 일반 스테이지 편성 ${eq.length}/${maxSlots}명`
-          : `🪙 ${coins.toLocaleString()} 코인 · 동행 중 ${eq.length}/${maxSlots}명`;
+      if (filterToEndlessParty) {
+        coinsEl.textContent = `🪙 ${coins.toLocaleString()} 코인 · 무한 던전 동행 ${endlessPartyIds.length}명`;
+      } else if (maxSlots > 1) {
+        coinsEl.textContent = `🪙 ${coins.toLocaleString()} 코인 · 동행 중 ${eq.length}/${maxSlots}명`;
       } else if (eqSkill) {
         const eqLabel = eqSkill.skillName && eqSkill.skillName !== eqSkill.name
           ? `${getSkillDisplayName(eqSkill, saveData)} · ${eqSkill.skillName}`
@@ -17864,13 +17869,40 @@
     const unlocked = Array.isArray(saveData.unlockedSkills) ? saveData.unlockedSkills : [];
 
     const allSkills = Object.values(HERO_SKILLS);
-    const visibleSkills = allSkills.filter((sk) => unlocked.includes(sk.id) || isSkillUnlockedByWave(sk, saveData));
-    const hiddenCount = allSkills.length - visibleSkills.length;
+    const visibleSkills = filterToEndlessParty
+      ? endlessPartyIds.map((id) => HERO_SKILLS[id]).filter(Boolean)
+      : allSkills.filter((sk) => unlocked.includes(sk.id) || isSkillUnlockedByWave(sk, saveData));
+    const hiddenCount = filterToEndlessParty ? 0 : (allSkills.length - visibleSkills.length);
     shopVisibleIdsCache = visibleSkills.map((s) => s.id);
 
     const renderPartyBar = () => {
       const partyBarEl = document.getElementById('mp-shop-party-bar');
       if (!partyBarEl) return;
+      if (filterToEndlessParty) {
+        partyBarEl.style.display = 'flex';
+        partyBarEl.innerHTML = endlessPartyIds
+          .map((sid) => {
+            const member = HERO_SKILLS[sid];
+            if (!member) return '';
+            const isSelected = member.id === shopCarouselSelectedId;
+            return `
+              <span class="mp-shop-party-chip ${isSelected ? 'active' : ''}">
+                <button type="button" class="mp-shop-party-chip-go" data-party-jump="${member.id}" title="${member.name} 보기">${member.icon} ${member.name}</button>
+              </span>`;
+          })
+          .join('');
+        partyBarEl.querySelectorAll('button[data-party-jump]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const jumpId = btn.dataset.partyJump;
+            if (jumpId && shopVisibleIdsCache.includes(jumpId)) {
+              shopCarouselSelectedId = jumpId;
+              if (sound && typeof sound.playPop === 'function') sound.playPop(1, 2, false);
+              renderShopModal();
+            }
+          });
+        });
+        return;
+      }
       if (maxSlots <= 1 || visibleSkills.length === 0) {
         partyBarEl.style.display = 'none';
         partyBarEl.innerHTML = '';
@@ -17929,7 +17961,7 @@
 
     let activeIdx = visibleSkills.findIndex((s) => s.id === shopCarouselSelectedId);
     if (activeIdx < 0) {
-      activeIdx = eqSkill ? visibleSkills.findIndex((s) => s.id === eqSkill.id) : 0;
+      activeIdx = (!filterToEndlessParty && eqSkill) ? visibleSkills.findIndex((s) => s.id === eqSkill.id) : 0;
       if (activeIdx < 0) activeIdx = 0;
     }
     const sk = visibleSkills[activeIdx];
@@ -17953,7 +17985,13 @@
     const nextUpg = isOwned ? getNextSkillUpgrade(sk, saveData) : null;
 
     let btnHtml = '';
-    if (isEq) {
+    if (filterToEndlessParty) {
+      if (isOwned) {
+        btnHtml = `<button class="eq" disabled title="무한 던전 7W 정비소에서 동료를 교체할 수 있습니다">🌌 무한 던전 동행 중</button>`;
+      } else {
+        btnHtml = `<button class="buy" data-act="buy" data-sid="${sk.id}" ${canBuy ? '' : 'disabled'}>🤝 영입 🪙${sk.cost.toLocaleString()}</button>`;
+      }
+    } else if (isEq) {
       btnHtml = `<button class="eq" data-act="unequip" data-sid="${sk.id}" title="클릭하면 동행을 해제합니다">✅ 동행 중</button>`;
     } else if (isOwned) {
       if (eq.length < maxSlots) {
@@ -19065,7 +19103,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.17 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.18 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
