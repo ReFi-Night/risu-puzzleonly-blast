@@ -7,6 +7,11 @@ RisuAI 채팅 도중에 켜서 즐길 수 있는 탭-투-블라스트 퍼즐 RPG
 2. 이후 새 버전이 올라오면 RisuAI 플러그인 목록에서 **업데이트** 버튼만으로 최신 버전으로 자동 갱신됩니다 (`//@update-url` 지원).
 
 ## 현재 버전
+- **v0.33.12**:
+  - **🔀 일반 스테이지 & 무한 던전 진행 슬롯 및 `이어하기 / 포기하기` 완전 분리 (`saveData.activeRun` · `saveData.endlessActiveRun` · `#mp-start-endless-abandon` · `#mp-endless-entry-resume`)**:
+    - 일반 17랜드(`activeRun`)와 무한 던전(`endlessActiveRun`)의 저장 슬롯을 완전히 분리해, 무한 던전 도중 일반 스테이지를 플레이하거나 반대로 전환해도 진행 중인 판이 서로 덮어쓰이지 않도록 개선 (기존 세이브의 무한 던전 `activeRun` 자동 이관 지원)
+    - **홈 화면 분리 버튼**: 일반 스테이지 `▶ 이어하기 + 🏳️ 포기하기`와 별개로 무한 던전 전용 `▶ 무한 던전 이어하기 + 🏳️ 포기하기` 행을 독립 배치
+    - **무한 던전 입장 로비**: 진행 중인 무한 던전이 있을 때 `▶ 이어하기` · `🔄 새 도전` · `📖 설명 보기` 버튼 분리 표시
 - **v0.33.11**:
   - **🐛 홈 `포기하기` 후 재진입 크래시(`Cannot read properties of undefined (reading '0')`) 수정 & 홈 화면 진입 정리 (`update` · `render` · `openGame` · `#mp-start-abandon`)**:
     - 포기하기·초기화 직후 빈 `game.grid` 상태에서 렌더 루프(`update`/`render`)가 `this.grid[r][c]`를 읽다 오류가 나던 버그 수정 (`GRID_SIZE × GRID_SIZE` 안전 배열 유지 + 옵셔널 체이닝 방어)

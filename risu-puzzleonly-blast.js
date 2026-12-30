@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.33.11
+//@version 0.33.12
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.33.11
+//@display-name 퍼즐온리 블라스트 0.33.12
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.11)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.12)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -520,6 +520,8 @@
       endlessClaimedMilestones: [],
       endlessRevealSeen: false,
       activeRun: null,
+      endlessActiveRun: null,
+      lastActiveMode: 'normal',
     };
   }
 
@@ -632,9 +634,17 @@
         }
       }
       merged.selectedSkill = merged.equippedSkills[0] || null;
-      if (merged.activeRun && (!Array.isArray(merged.activeRun.grid) || !Array.isArray(merged.activeRun.monsters) || !validStageIds.has(merged.activeRun.stageId))) {
+      if (merged.activeRun && (merged.activeRun.isEndless || merged.activeRun.stageId === ENDLESS_STAGE_ID)) {
+        if (!merged.endlessActiveRun) merged.endlessActiveRun = merged.activeRun;
         merged.activeRun = null;
       }
+      if (merged.activeRun && (!Array.isArray(merged.activeRun.grid) || !Array.isArray(merged.activeRun.monsters) || !validStageIds.has(merged.activeRun.stageId) || merged.activeRun.stageId === ENDLESS_STAGE_ID)) {
+        merged.activeRun = null;
+      }
+      if (merged.endlessActiveRun && (!Array.isArray(merged.endlessActiveRun.grid) || !Array.isArray(merged.endlessActiveRun.monsters))) {
+        merged.endlessActiveRun = null;
+      }
+      merged.lastActiveMode = merged.lastActiveMode === 'endless' ? 'endless' : 'normal';
       return merged;
     } catch (err) {
       console.log('[MonsterPuzzle] Load save error:', err?.message || err);
@@ -4162,22 +4172,19 @@
       const chosenSub = subStage != null
         ? Math.max(1, Math.min(landSubCount, Math.floor(Number(subStage) || 1)))
         : Math.max(1, Math.min(maxUnlockedSub, this.saveData.lastStageId === targetStage.id ? (this.saveData.lastSubStage || 1) : maxUnlockedSub));
-      if (recordPrevious && !this.runRecorded && (this.kills > 0 || this.waveNum > 1)) {
+      if (this.isEndless && (this.status === 'playing' || this.status === 'animating' || this.status === 'resting')) {
+        // 무한 던전 진행 중 일반 스테이지로 이동할 때 무한 던전 슬롯을 덮어쓰지 않고 보존
+        this.saveData.endlessActiveRun = this.serializeRun();
+        saveGameData(this.saveData);
+      } else if (recordPrevious && !this.runRecorded && (this.kills > 0 || this.waveNum > 1)) {
         this.runRecorded = true;
-        if (this.isEndless) {
-          const clearedW = Math.max(0, (this.waveNum || 1) - 1);
-          if (clearedW > (this.saveData.endlessBestWave || 0)) this.saveData.endlessBestWave = clearedW;
-          const clearedF = Math.floor(clearedW / ENDLESS_BOSS_INTERVAL);
-          if (clearedF > (this.saveData.endlessBestFloor || 0)) this.saveData.endlessBestFloor = clearedF;
-        } else {
-          updateBestRecords(this.saveData, {
-            stageId: this.currentStageId,
-            wave: toGlobalWave(this.subStage || 1, this.waveNum),
-            level: this.heroLv,
-            kills: this.kills,
-            score: this.score,
-          });
-        }
+        updateBestRecords(this.saveData, {
+          stageId: this.currentStageId,
+          wave: toGlobalWave(this.subStage || 1, this.waveNum),
+          level: this.heroLv,
+          kills: this.kills,
+          score: this.score,
+        });
         saveGameData(this.saveData);
       }
       this.isEndless = false;
@@ -4238,22 +4245,16 @@
     startEndless(partyIds = [], recordPrevious = false) {
       this._runGen = (this._runGen || 0) + 1;
       this._animStartMs = 0;
-      if (recordPrevious && !this.runRecorded && (this.kills > 0 || this.waveNum > 1)) {
+      if (!this.isEndless && (this.status === 'playing' || this.status === 'animating')) {
+        // 일반 스테이지 진행 중 무한 던전을 시작해도 일반 스테이지 슬롯을 보존
+        this.saveData.activeRun = this.serializeRun();
+        saveGameData(this.saveData);
+      } else if (recordPrevious && !this.runRecorded && (this.kills > 0 || this.waveNum > 1)) {
         this.runRecorded = true;
-        if (this.isEndless) {
-          const clearedW = Math.max(0, (this.waveNum || 1) - 1);
-          if (clearedW > (this.saveData.endlessBestWave || 0)) this.saveData.endlessBestWave = clearedW;
-          const clearedF = Math.floor(clearedW / ENDLESS_BOSS_INTERVAL);
-          if (clearedF > (this.saveData.endlessBestFloor || 0)) this.saveData.endlessBestFloor = clearedF;
-        } else {
-          updateBestRecords(this.saveData, {
-            stageId: this.currentStageId,
-            wave: toGlobalWave(this.subStage || 1, this.waveNum),
-            level: this.heroLv,
-            kills: this.kills,
-            score: this.score,
-          });
-        }
+        const clearedW = Math.max(0, (this.waveNum || 1) - 1);
+        if (clearedW > (this.saveData.endlessBestWave || 0)) this.saveData.endlessBestWave = clearedW;
+        const clearedF = Math.floor(clearedW / ENDLESS_BOSS_INTERVAL);
+        if (clearedF > (this.saveData.endlessBestFloor || 0)) this.saveData.endlessBestFloor = clearedF;
         saveGameData(this.saveData);
       }
 
@@ -4702,7 +4703,13 @@
     }
 
     persistActiveRun() {
-      this.saveData.activeRun = this.serializeRun();
+      if (this.isEndless) {
+        this.saveData.endlessActiveRun = this.serializeRun();
+        this.saveData.lastActiveMode = 'endless';
+      } else {
+        this.saveData.activeRun = this.serializeRun();
+        this.saveData.lastActiveMode = 'normal';
+      }
       saveGameData(this.saveData);
     }
 
@@ -7883,7 +7890,8 @@
         this.status = 'gameover';
         this._animStartMs = 0;
         this.queuedTap = null;
-        this.saveData.activeRun = null;
+        if (this.isEndless) this.saveData.endlessActiveRun = null;
+        else this.saveData.activeRun = null;
         this.sound.playGameOver();
         let isNewEndlessRecord = false;
         const endlessClearedWaves = this.isEndless ? Math.max(0, (this.waveNum || 1) - 1) : 0;
@@ -11506,8 +11514,10 @@
       }
       .mp-start-btns { display: flex; flex-direction: column; gap: 8px; }
       .mp-start-play-row { display: flex; align-items: stretch; gap: 7px; }
-      .mp-start-play-row .mp-start-btn.main { flex: 1; min-width: 0; }
+      .mp-start-play-row .mp-start-btn.main,
+      .mp-start-play-row .mp-start-btn.endless { flex: 1; min-width: 0; }
       .mp-start-play-row.has-abandon .mp-start-btn.main { font-size: 14px; padding: 12px 8px; line-height: 1.25; }
+      .mp-start-play-row.has-abandon .mp-start-btn.endless { font-size: 13px; padding: 10px 8px; line-height: 1.25; }
       .mp-start-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
       .mp-start-btn {
         border: 2px solid rgba(255,224,130,0.55); background: rgba(255,255,255,0.13);
@@ -13387,7 +13397,10 @@
                 <div class="mp-endless-guide-row"><strong>🛡️ 속성 방패 &amp; 층별 기믹:</strong> 2층부터 매 층 랜드 기믹이 순환하며, 대부분의 적과 보스가 <b>🛡️ 속성 방패</b>(약점 공격 중심 · 비약점 스킬 및 기믹 공격 1/2 피해)를 두릅니다. 10층 이상에서는 약점 외 완전 면역인 <b>🔒 절대 방패</b> 적도 등장합니다.</div>
                 <div class="mp-endless-guide-row"><strong>🪙 코인 &amp; 💎 크리스탈 보상:</strong> 몬스터 처치 시 <b>🪙 코인(일반 50 · 보스 100)</b>을 획득하며, 매 층 클리어 시 <b>💎 7 크리스탈</b>과 각 층 최초 돌파 시 <b>💎 층수×3 크리스탈</b> 마일스톤 보너스가 추가로 지급됩니다.</div>
               </div>
-              <div class="mp-modal-actions" style="margin-top:8px;display:grid;grid-template-columns:1.25fr 1fr;gap:7px;">
+              <div class="mp-modal-actions" id="mp-endless-entry-resume-wrap" style="margin-top:8px;display:none;">
+                <button class="mp-btn mp-btn-gold" id="mp-endless-entry-resume" type="button" style="width:100%;padding:10px 12px;font-size:13px;">▶ 이어하기</button>
+              </div>
+              <div class="mp-modal-actions" style="margin-top:7px;display:grid;grid-template-columns:1.25fr 1fr;gap:7px;">
                 <button class="mp-btn mp-btn-gold" id="mp-endless-entry-play" type="button" style="padding:10px 12px;font-size:13px;">▶ 플레이</button>
                 <button class="mp-btn" id="mp-endless-entry-guide" type="button" style="padding:10px 10px;font-size:12.5px;">📖 설명 보기</button>
               </div>
@@ -13461,7 +13474,10 @@
                   <button class="mp-start-btn main" id="mp-start-play">▶ 시작</button>
                   <button class="mp-start-btn abandon" id="mp-start-abandon" style="display:none;">🏳️ 포기하기</button>
                 </div>
-                <button class="mp-start-btn endless" id="mp-start-endless" style="display:none;">🌌 무한 던전</button>
+                <div class="mp-start-play-row" id="mp-start-endless-row" style="display:none;">
+                  <button class="mp-start-btn endless" id="mp-start-endless">🌌 무한 던전</button>
+                  <button class="mp-start-btn abandon" id="mp-start-endless-abandon" style="display:none;">🏳️ 포기하기</button>
+                </div>
                 <button class="mp-start-btn" id="mp-start-new" style="display:none;">↻ 새로 시작</button>
                 <button class="mp-start-btn mp-dbg-fab" id="mp-start-debug" style="display:none;">🛠️ 디버그 패널</button>
                 <div class="mp-start-row" style="grid-template-columns:1fr 1fr;">
@@ -14453,6 +14469,13 @@
     document.getElementById('mp-home-btn').addEventListener('click', () => showStartScreen());
 
     // ---- Endless Dungeon Entry, Draft & Rest Shop buttons ----
+    document.getElementById('mp-endless-entry-resume')?.addEventListener('click', () => {
+      endlessEntryReturnModalId = null;
+      document.getElementById('mp-endless-entry-modal')?.classList.remove('show');
+      document.getElementById('mp-stage-modal')?.classList.remove('show');
+      if (sound && typeof sound.playPop === 'function') sound.playPop(2, 4, false);
+      resumeEndlessRun();
+    });
     document.getElementById('mp-endless-entry-play')?.addEventListener('click', () => {
       document.getElementById('mp-endless-entry-modal')?.classList.remove('show');
       if (sound && typeof sound.playPop === 'function') sound.playPop(2, 4, false);
@@ -14535,13 +14558,8 @@
       document.getElementById('mp-codex-modal').classList.add('show');
     };
     document.getElementById('mp-start-play').addEventListener('click', () => {
-      const resumable = game.status === 'playing' || game.status === 'animating' || game.status === 'resting';
-      if (resumable) {
-        hideStartScreen();
-        if (game.status === 'resting' && game.isEndless && game.endlessState?.pendingRest) {
-          openEndlessRestModal(game.endlessState.pendingRest);
-        }
-        if (scheduleFitFn) scheduleFitFn();
+      if (getSavedNormalRunInfo()) {
+        resumeNormalRun();
       } else {
         openStageSelect();
       }
@@ -14560,8 +14578,7 @@
       }
     };
     document.getElementById('mp-start-abandon')?.addEventListener('click', async () => {
-      const resumable = game && (game.status === 'playing' || game.status === 'animating' || game.status === 'resting');
-      if (!resumable) return;
+      if (!getSavedNormalRunInfo()) return;
       const btn = document.getElementById('mp-start-abandon');
       if (!btn) return;
       if (btn.dataset.armed !== '1') {
@@ -14574,20 +14591,15 @@
         return;
       }
       resetStartAbandonBtn();
-      if (game.isEndless && game.endlessState) {
-        const clearedW = Math.max(0, (game.waveNum || 1) - 1);
-        if (clearedW > (saveData.endlessBestWave || 0)) saveData.endlessBestWave = clearedW;
-        const clearedF = Math.floor(clearedW / ENDLESS_BOSS_INTERVAL);
-        if (clearedF > (saveData.endlessBestFloor || 0)) saveData.endlessBestFloor = clearedF;
-        game.isEndless = false;
-        game.endlessState = null;
-      }
-      game._runGen = (game._runGen || 0) + 1;
-      game.status = 'idle';
-      game.queuedTap = null;
-      game.monsters = [];
-      game.grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+      // 일반 스테이지 슬롯만 포기 (무한 던전 endlessActiveRun은 유지)
       saveData.activeRun = null;
+      if (game && !game.isEndless) {
+        game._runGen = (game._runGen || 0) + 1;
+        game.status = 'idle';
+        game.queuedTap = null;
+        game.monsters = [];
+        game.grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+      }
       await saveGameData(saveData);
       if (sound && typeof sound.playPop === 'function') sound.playPop(1, 1, false);
       renderHud();
@@ -14595,7 +14607,59 @@
     });
     document.getElementById('mp-start-endless')?.addEventListener('click', () => {
       if (!isEndlessUnlocked(saveData)) return;
-      openEndlessEntryModal(null);
+      if (getSavedEndlessRunInfo()) {
+        resumeEndlessRun();
+      } else {
+        openEndlessEntryModal(null);
+      }
+    });
+    let startEndlessAbandonTimer = null;
+    const resetStartEndlessAbandonBtn = () => {
+      if (startEndlessAbandonTimer) {
+        clearTimeout(startEndlessAbandonTimer);
+        startEndlessAbandonTimer = null;
+      }
+      const btn = document.getElementById('mp-start-endless-abandon');
+      if (btn) {
+        btn.dataset.armed = '';
+        btn.classList.remove('armed');
+        btn.textContent = '🏳️ 포기하기';
+      }
+    };
+    document.getElementById('mp-start-endless-abandon')?.addEventListener('click', async () => {
+      const info = getSavedEndlessRunInfo();
+      if (!info) return;
+      const btn = document.getElementById('mp-start-endless-abandon');
+      if (!btn) return;
+      if (btn.dataset.armed !== '1') {
+        btn.dataset.armed = '1';
+        btn.classList.add('armed');
+        btn.textContent = '⚠️ 정말 포기?';
+        if (sound && typeof sound.playPop === 'function') sound.playPop(1, 2, false);
+        if (startEndlessAbandonTimer) clearTimeout(startEndlessAbandonTimer);
+        startEndlessAbandonTimer = setTimeout(resetStartEndlessAbandonBtn, 3500);
+        return;
+      }
+      resetStartEndlessAbandonBtn();
+      const clearedW = Math.max(0, (info.waveNum || 1) - 1);
+      if (clearedW > (saveData.endlessBestWave || 0)) saveData.endlessBestWave = clearedW;
+      const clearedF = Math.floor(clearedW / ENDLESS_BOSS_INTERVAL);
+      if (clearedF > (saveData.endlessBestFloor || 0)) saveData.endlessBestFloor = clearedF;
+      // 무한 던전 슬롯만 포기 (일반 스테이지 activeRun은 유지)
+      saveData.endlessActiveRun = null;
+      if (game && game.isEndless) {
+        game._runGen = (game._runGen || 0) + 1;
+        game.isEndless = false;
+        game.endlessState = null;
+        game.status = 'idle';
+        game.queuedTap = null;
+        game.monsters = [];
+        game.grid = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(null));
+      }
+      await saveGameData(saveData);
+      if (sound && typeof sound.playPop === 'function') sound.playPop(1, 1, false);
+      renderHud();
+      showStartScreen();
     });
     document.getElementById('mp-start-new').addEventListener('click', () => {
       openStageSelect();
@@ -14630,14 +14694,6 @@
     window.addEventListener('beforeunload', saveOnLeave);
     window.addEventListener('pagehide', saveOnLeave);
 
-    // v0.21.0 즉시 진입: 시작 화면/장문 팝업 없이 바로 진행 중이던 판 복구 또는 최근 스테이지 보드 진입!
-    if (saveData.activeRun && game.restoreRun(saveData.activeRun)) {
-      hideStartScreen();
-    } else {
-      const target = pickQuickResumeStage(saveData);
-      game.startStage(target.stageId, false, target.subStage);
-      hideStartScreen();
-    }
     renderReplyBanner();
   }
 
@@ -15528,6 +15584,84 @@
     if (wasShown !== isShown && scheduleFitFn) scheduleFitFn();
   }
 
+  function getSavedNormalRunInfo() {
+    if (game && !game.isEndless && (game.status === 'playing' || game.status === 'animating')) {
+      return { live: true, stageId: game.currentStageId, subStage: game.subStage || 1, waveNum: game.waveNum || 1 };
+    }
+    const r = saveData?.activeRun;
+    if (r && !r.isEndless && r.stageId !== ENDLESS_STAGE_ID && Array.isArray(r.grid) && Array.isArray(r.monsters)) {
+      return { live: false, stageId: r.stageId, subStage: r.subStage || 1, waveNum: r.waveNum || 1 };
+    }
+    return null;
+  }
+
+  function getSavedEndlessRunInfo() {
+    if (game && game.isEndless && (game.status === 'playing' || game.status === 'animating' || game.status === 'resting')) {
+      const fl = game.endlessState?.floor || getEndlessFloorFromWave(game.waveNum || 1);
+      return { live: true, floor: fl, waveNum: game.waveNum || 1, resting: game.status === 'resting' };
+    }
+    const r = saveData?.endlessActiveRun;
+    if (r && (r.isEndless || r.stageId === ENDLESS_STAGE_ID) && Array.isArray(r.grid) && Array.isArray(r.monsters)) {
+      const fl = r.endlessState?.floor || getEndlessFloorFromWave(r.waveNum || 1);
+      const resting = Boolean(r.endlessState?.pendingRest);
+      return { live: false, floor: fl, waveNum: r.waveNum || 1, resting };
+    }
+    return null;
+  }
+
+  function resumeNormalRun() {
+    if (!game) return false;
+    if (!game.isEndless && (game.status === 'playing' || game.status === 'animating')) {
+      saveData.lastActiveMode = 'normal';
+      saveGameData(saveData);
+      hideStartScreen();
+      if (scheduleFitFn) scheduleFitFn();
+      return true;
+    }
+    if (saveData?.activeRun) {
+      if (game.isEndless && (game.status === 'playing' || game.status === 'animating' || game.status === 'resting')) {
+        saveData.endlessActiveRun = game.serializeRun();
+      }
+      if (game.restoreRun(saveData.activeRun)) {
+        saveData.lastActiveMode = 'normal';
+        saveGameData(saveData);
+        hideStartScreen();
+        renderHud();
+        if (scheduleFitFn) scheduleFitFn();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function resumeEndlessRun() {
+    if (!game) return false;
+    if (game.isEndless && (game.status === 'playing' || game.status === 'animating' || game.status === 'resting')) {
+      saveData.lastActiveMode = 'endless';
+      saveGameData(saveData);
+      hideStartScreen();
+      if (game.status === 'resting' && game.endlessState?.pendingRest) {
+        openEndlessRestModal(game.endlessState.pendingRest);
+      }
+      if (scheduleFitFn) scheduleFitFn();
+      return true;
+    }
+    if (saveData?.endlessActiveRun) {
+      if (!game.isEndless && (game.status === 'playing' || game.status === 'animating')) {
+        saveData.activeRun = game.serializeRun();
+      }
+      if (game.restoreRun(saveData.endlessActiveRun)) {
+        saveData.lastActiveMode = 'endless';
+        saveGameData(saveData);
+        hideStartScreen();
+        renderHud();
+        if (scheduleFitFn) scheduleFitFn();
+        return true;
+      }
+    }
+    return false;
+  }
+
   function showStartScreen() {
     clearBossCutin(true);
     clearSkillCutin();
@@ -15545,41 +15679,58 @@
       const m = document.getElementById(id);
       if (m) m.classList.remove('show');
     }
-    const resumable = game && (game.status === 'playing' || game.status === 'animating' || game.status === 'resting');
+    const normalInfo = getSavedNormalRunInfo();
+    const endlessInfo = getSavedEndlessRunInfo();
+    const unlockedEndless = isEndlessUnlocked(saveData);
+
     const playRow = document.getElementById('mp-start-play-row');
     const playBtn = document.getElementById('mp-start-play');
     const abandonBtn = document.getElementById('mp-start-abandon');
-    const newBtn = document.getElementById('mp-start-new');
+    const endlessRow = document.getElementById('mp-start-endless-row');
     const endlessBtn = document.getElementById('mp-start-endless');
-    const curStage = game ? game.currentStage : getStageById(saveData.lastStageId);
-    if (playRow) playRow.classList.toggle('has-abandon', Boolean(resumable));
+    const endlessAbandonBtn = document.getElementById('mp-start-endless-abandon');
+    const newBtn = document.getElementById('mp-start-new');
+
+    if (playRow) playRow.classList.toggle('has-abandon', Boolean(normalInfo));
     if (abandonBtn) {
-      abandonBtn.style.display = resumable ? '' : 'none';
+      abandonBtn.style.display = normalInfo ? '' : 'none';
       abandonBtn.dataset.armed = '';
       abandonBtn.classList.remove('armed');
       abandonBtn.textContent = '🏳️ 포기하기';
     }
     if (playBtn) {
-      if (resumable && game.isEndless) {
-        const fl = game.endlessState?.floor || getEndlessFloorFromWave(game.waveNum || 1);
-        playBtn.textContent = game.status === 'resting'
-          ? `▶ 이어하기 (🌌 무한 던전 · ${fl}층 정비소)`
-          : `▶ 이어하기 (🌌 무한 던전 · ${fl}층 W.${game.waveNum})`;
+      if (normalInfo) {
+        const stObj = getStageById(normalInfo.stageId);
+        playBtn.textContent = `▶ 이어하기 (${stObj.name} ${normalInfo.subStage} · W.${normalInfo.waveNum}/${STAGE_WAVE_COUNT})`;
       } else {
-        playBtn.textContent = resumable ? `▶ 이어하기 (${curStage.name} ${game.subStage || 1} · Wave ${game.waveNum}/${STAGE_WAVE_COUNT})` : '🗺️ 스테이지 선택';
+        playBtn.textContent = '🗺️ 스테이지 선택';
       }
     }
+    if (endlessRow) {
+      endlessRow.style.display = unlockedEndless ? '' : 'none';
+      endlessRow.classList.toggle('has-abandon', Boolean(endlessInfo));
+    }
+    if (endlessAbandonBtn) {
+      endlessAbandonBtn.style.display = endlessInfo ? '' : 'none';
+      endlessAbandonBtn.dataset.armed = '';
+      endlessAbandonBtn.classList.remove('armed');
+      endlessAbandonBtn.textContent = '🏳️ 포기하기';
+    }
     if (endlessBtn) {
-      const unlockedEndless = isEndlessUnlocked(saveData);
-      endlessBtn.style.display = unlockedEndless ? '' : 'none';
-      const eb = saveData?.endlessBestWave || 0;
-      const ef = saveData?.endlessBestFloor || 0;
-      endlessBtn.textContent = eb > 0
-        ? `🌌 무한 던전 (최고 ${eb}W · ${ef}층)`
-        : '🌌 무한 던전 도전!';
+      if (endlessInfo) {
+        endlessBtn.textContent = endlessInfo.resting
+          ? `▶ 무한 던전 이어하기 (${endlessInfo.floor}층 정비소)`
+          : `▶ 무한 던전 이어하기 (${endlessInfo.floor}층 W.${endlessInfo.waveNum})`;
+      } else {
+        const eb = saveData?.endlessBestWave || 0;
+        const ef = saveData?.endlessBestFloor || 0;
+        endlessBtn.textContent = eb > 0
+          ? `🌌 무한 던전 (최고 ${eb}W · ${ef}층)`
+          : '🌌 무한 던전 도전!';
+      }
     }
     if (newBtn) {
-      newBtn.style.display = resumable ? '' : 'none';
+      newBtn.style.display = normalInfo ? '' : 'none';
       newBtn.textContent = '🗺️ 다른 스테이지 선택';
     }
     const clearedCnt = Array.isArray(saveData.clearedStages) ? saveData.clearedStages.length : 0;
@@ -15588,7 +15739,7 @@
     if (best) {
       const endlessTag = (saveData?.endlessBestWave || 0) > 0 ? ` · 🌌 ${saveData.endlessBestWave}W` : '';
       const crys = saveData?.crystals || 0;
-      const crysTag = (isEndlessUnlocked(saveData) || crys > 0) ? ` · 💎 ${crys.toLocaleString()}` : '';
+      const crysTag = (unlockedEndless || crys > 0) ? ` · 💎 ${crys.toLocaleString()}` : '';
       best.textContent = `🗺️ ${clearedCnt}/${STAGES.length} 랜드 클리어${endlessTag}${crysTag} · 🪙 ${(saveData.coins || 0).toLocaleString()} · 🎟️ 이용권 ${totalTk}장`;
     }
     const mons = document.getElementById('mp-start-mons');
@@ -15633,12 +15784,30 @@
     const statsEl = document.getElementById('mp-endless-entry-stats');
     const guideBox = document.getElementById('mp-endless-guide-box');
     const guideBtn = document.getElementById('mp-endless-entry-guide');
+    const resumeWrap = document.getElementById('mp-endless-entry-resume-wrap');
+    const resumeBtn = document.getElementById('mp-endless-entry-resume');
+    const playBtn = document.getElementById('mp-endless-entry-play');
+    const endlessInfo = getSavedEndlessRunInfo();
     if (statsEl) {
       const ebW = saveData?.endlessBestWave || 0;
       const ebF = saveData?.endlessBestFloor || 0;
       const crys = saveData?.crystals || 0;
       const ownedCnt = getOwnedCompanionsForEndless(saveData).length;
       statsEl.textContent = `🏆 최고 ${ebW}W (${ebF}층) · 💎 ${crys.toLocaleString()} · 👥 보유 동료 ${ownedCnt}명`;
+    }
+    if (resumeWrap && resumeBtn) {
+      if (endlessInfo) {
+        resumeWrap.style.display = '';
+        resumeBtn.textContent = endlessInfo.resting
+          ? `▶ 이어하기 (${endlessInfo.floor}층 정비소)`
+          : `▶ 이어하기 (${endlessInfo.floor}층 W.${endlessInfo.waveNum})`;
+      } else {
+        resumeWrap.style.display = 'none';
+      }
+    }
+    if (playBtn) {
+      playBtn.textContent = endlessInfo ? '🔄 새 도전' : '▶ 플레이';
+      playBtn.classList.toggle('mp-btn-gold', !endlessInfo);
     }
     if (guideBox) guideBox.classList.remove('show');
     if (guideBtn) guideBtn.textContent = '📖 설명 보기';
@@ -15916,7 +16085,8 @@
     }
 
     const endlessUnlocked = isEndlessUnlocked(saveData);
-    const endlessRunning = activeStageId === ENDLESS_STAGE_ID;
+    const savedEndless = getSavedEndlessRunInfo();
+    const endlessRunning = Boolean(savedEndless);
     const ebWave = saveData?.endlessBestWave || 0;
     const ebFloor = saveData?.endlessBestFloor || 0;
     const crysCnt = saveData?.crystals || 0;
@@ -15926,10 +16096,10 @@
         <button class="mp-stage-card endless-card ${endlessRunning ? 'active-run' : ''}" id="mp-stage-endless-btn" type="button">
           <div class="mp-stage-thumb" style="display:flex;align-items:center;justify-content:center;font-size:26px;background:radial-gradient(circle, rgba(192,132,252,0.38), rgba(15,23,42,0.8));border-radius:10px;">🌌</div>
           <div class="mp-stage-info">
-            <div class="mp-stage-name" style="color:#fef08a;">🌌 무한 던전 ${endlessRunning ? `<span class="mp-stage-pill playing">▶ ${game.endlessState?.floor || 1}층 W.${game.waveNum}</span>` : ebWave > 0 ? `<span class="mp-stage-pill clear">🏆 최고 ${ebWave}W (${ebFloor}층)</span>` : '<span class="mp-stage-pill clear">NEW · ENDGAME</span>'} <span class="mp-stage-pill" style="background:rgba(56,189,248,0.22);border-color:#7dd3fc;color:#e0f2fe;">💎 ${crysCnt.toLocaleString()}</span></div>
+            <div class="mp-stage-name" style="color:#fef08a;">🌌 무한 던전 ${savedEndless ? `<span class="mp-stage-pill playing">▶ ${savedEndless.floor}층 ${savedEndless.resting ? '정비소' : `W.${savedEndless.waveNum}`}</span>` : ebWave > 0 ? `<span class="mp-stage-pill clear">🏆 최고 ${ebWave}W (${ebFloor}층)</span>` : '<span class="mp-stage-pill clear">NEW · ENDGAME</span>'} <span class="mp-stage-pill" style="background:rgba(56,189,248,0.22);border-color:#7dd3fc;color:#e0f2fe;">💎 ${crysCnt.toLocaleString()}</span></div>
             <div class="mp-stage-sub" style="color:#e9d5ff;">5색 보드 · 4인 드래프트 · ❤️30 · 층당 💎7 · 🛡️ 속성 방패</div>
           </div>
-          <div class="mp-stage-go" style="color:#fde047;">${endlessRunning ? '새 도전 →' : '출격 →'}</div>
+          <div class="mp-stage-go" style="color:#fde047;">${endlessRunning ? '이어하기 →' : '출격 →'}</div>
         </button>`
       : '';
 
@@ -16921,7 +17091,10 @@
     saveData.equippedSkills = nextEq;
     saveData.selectedSkill = nextEq[0] || null;
     if (game) game.syncEquippedSkills(nextEq);
-    if (game && (game.status === 'playing' || game.status === 'animating' || game.status === 'resting')) saveData.activeRun = game.serializeRun();
+    if (game && (game.status === 'playing' || game.status === 'animating' || game.status === 'resting')) {
+      if (game.isEndless) saveData.endlessActiveRun = game.serializeRun();
+      else saveData.activeRun = game.serializeRun();
+    }
     await saveGameData(saveData);
     return true;
   }
@@ -17038,7 +17211,10 @@
     saveData.equippedSkills = nextActive;
     saveData.selectedSkill = nextActive[0] || null;
     if (game) game.syncEquippedSkills(nextActive);
-    if (game && (game.status === 'playing' || game.status === 'animating' || game.status === 'resting')) saveData.activeRun = game.serializeRun();
+    if (game && (game.status === 'playing' || game.status === 'animating' || game.status === 'resting')) {
+      if (game.isEndless) saveData.endlessActiveRun = game.serializeRun();
+      else saveData.activeRun = game.serializeRun();
+    }
     await saveGameData(saveData);
   }
 
@@ -17482,7 +17658,10 @@
           saveData.coins -= targetSk.cost;
           if (!Array.isArray(saveData.unlockedSkills)) saveData.unlockedSkills = [];
           if (!saveData.unlockedSkills.includes(sid)) saveData.unlockedSkills.push(sid);
-          if (game && (game.status === 'playing' || game.status === 'animating')) saveData.activeRun = game.serializeRun();
+          if (game && (game.status === 'playing' || game.status === 'animating' || game.status === 'resting')) {
+            if (game.isEndless) saveData.endlessActiveRun = game.serializeRun();
+            else saveData.activeRun = game.serializeRun();
+          }
           await saveGameData(saveData);
           renderShopModal();
           renderHud();
@@ -17495,11 +17674,12 @@
           if (!saveData.skillLevels || typeof saveData.skillLevels !== 'object') saveData.skillLevels = {};
           saveData.skillLevels[sid] = next.level;
           sound.playSkillSpawn();
-          if (game && (game.status === 'playing' || game.status === 'animating')) {
+          if (game && (game.status === 'playing' || game.status === 'animating' || game.status === 'resting')) {
             game.trySpawnSkillBlocksFromCharge();
             game.ensurePlayableBoard(false);
             game.computeClusterHints();
-            saveData.activeRun = game.serializeRun();
+            if (game.isEndless) saveData.endlessActiveRun = game.serializeRun();
+            else saveData.activeRun = game.serializeRun();
           }
           await saveGameData(saveData);
           renderShopModal();
@@ -18201,7 +18381,19 @@
     hideStartScreen();
     let openHomeOnStart = false;
     if (game && game.status !== 'playing' && game.status !== 'animating' && game.status !== 'resting') {
-      if (saveData.activeRun && game.restoreRun(saveData.activeRun)) {
+      const endlessRun = isEndlessUnlocked(saveData) ? saveData.endlessActiveRun : null;
+      const normalRun = saveData.activeRun || null;
+      const resumeOrder = saveData.lastActiveMode === 'endless'
+        ? [endlessRun, normalRun]
+        : [normalRun, endlessRun];
+      let restored = false;
+      for (const candidate of resumeOrder) {
+        if (candidate && game.restoreRun(candidate)) {
+          restored = true;
+          break;
+        }
+      }
+      if (restored) {
         hideStartScreen();
       } else if (isEndlessUnlocked(saveData)) {
         // 무한 던전 해금 후 진행 중인 판이 없으면 홈(시작 화면)에서 시작
@@ -18385,7 +18577,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.11 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.12 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
