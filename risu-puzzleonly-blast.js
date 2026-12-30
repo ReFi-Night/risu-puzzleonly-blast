@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.33.5
+//@version 0.33.6
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.33.5
+//@display-name 퍼즐온리 블라스트 0.33.6
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.5)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.6)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -13077,16 +13077,16 @@
             </div>
           </div>
 
-          <!-- Secret Endless Dungeon Surprise Reveal Modal (v0.33.5) -->
+          <!-- Secret Endless Dungeon Surprise Reveal Modal (v0.33.6) -->
           <div class="mp-modal" id="mp-endless-reveal-modal">
             <div class="mp-card mp-recruit-card" style="border-color:rgba(192,132,252,0.82);background:linear-gradient(160deg, rgba(46,16,101,0.97), rgba(15,23,42,0.98));">
               <div class="mp-recruit-sunburst"></div>
               <div class="mp-recruit-body">
-                <div class="mp-recruit-ribbon" style="background:linear-gradient(90deg, #9333ea, #ec4899, #f59e0b);color:#fff;">✨ SECRET CONTENT UNLOCKED! ✨</div>
+                <div class="mp-recruit-ribbon" style="background:linear-gradient(90deg, #9333ea, #ec4899, #f59e0b);color:#fff;">✨ SECRET DUNGEON UNLOCKED · 숨겨진 던전 개방! ✨</div>
                 <div class="mp-endless-reveal-orb">🌌</div>
-                <div class="mp-recruit-name" style="font-size:18.5px;color:#fef08a;">짠! 사실 비밀 컨텐츠 있지롱!</div>
-                <div class="mp-slot-unlock-stage" style="background:rgba(168,85,247,0.28);border-color:rgba(216,180,254,0.65);color:#f3e8ff;">🌌 무한 던전 개방!</div>
-                <div class="mp-recruit-desc" style="color:#e9d5ff;">모든 17개 랜드를 완주한 모험가에게만 모습을 드러내는 숨겨진 던전이에요! 🎨 5색 보드 · 👥 4인 드래프트 · ❤️ 체력 30으로 끝없는 심연에 도전해 보세요!</div>
+                <div class="mp-slot-unlock-stage" style="background:rgba(168,85,247,0.28);border-color:rgba(216,180,254,0.65);color:#f3e8ff;">🏆 전 17개 랜드 완주 달성!</div>
+                <div class="mp-recruit-name" style="font-size:19px;color:#fef08a;">🌌 무한 던전 출현!</div>
+                <div class="mp-recruit-desc" style="color:#e9d5ff;">모든 랜드를 정복하자 숨겨져 있던 차원의 문이 열렸습니다! 🎨 5색 보드 · 👥 임시 4인 드래프트 · ❤️ 체력 30으로 끝없는 심연에 도전해 보세요!</div>
                 <div class="mp-modal-actions" style="margin-top:8px;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                   <button class="mp-btn mp-btn-gold" id="mp-endless-reveal-go" style="padding:9px 10px;font-size:12.5px;">🌌 지금 도전하기</button>
                   <button class="mp-btn" id="mp-endless-reveal-close" style="padding:9px 10px;font-size:12.5px;">확인</button>
@@ -18187,7 +18187,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.5 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.6 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
