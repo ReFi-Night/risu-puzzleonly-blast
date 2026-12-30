@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.33.12
+//@version 0.33.13
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.33.12
+//@display-name 퍼즐온리 블라스트 0.33.13
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.12)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.13)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -519,6 +519,7 @@
       endlessBestFloor: 0,
       endlessClaimedMilestones: [],
       endlessRevealSeen: false,
+      endlessGuideSeen: false,
       activeRun: null,
       endlessActiveRun: null,
       lastActiveMode: 'normal',
@@ -634,9 +635,11 @@
         }
       }
       merged.selectedSkill = merged.equippedSkills[0] || null;
+      let migratedEndless = false;
       if (merged.activeRun && (merged.activeRun.isEndless || merged.activeRun.stageId === ENDLESS_STAGE_ID)) {
         if (!merged.endlessActiveRun) merged.endlessActiveRun = merged.activeRun;
         merged.activeRun = null;
+        migratedEndless = true;
       }
       if (merged.activeRun && (!Array.isArray(merged.activeRun.grid) || !Array.isArray(merged.activeRun.monsters) || !validStageIds.has(merged.activeRun.stageId) || merged.activeRun.stageId === ENDLESS_STAGE_ID)) {
         merged.activeRun = null;
@@ -644,7 +647,14 @@
       if (merged.endlessActiveRun && (!Array.isArray(merged.endlessActiveRun.grid) || !Array.isArray(merged.endlessActiveRun.monsters))) {
         merged.endlessActiveRun = null;
       }
-      merged.lastActiveMode = merged.lastActiveMode === 'endless' ? 'endless' : 'normal';
+      merged.endlessGuideSeen = Boolean(merged.endlessGuideSeen);
+      if (migratedEndless) {
+        merged.lastActiveMode = 'endless';
+      } else {
+        merged.lastActiveMode = (merged.lastActiveMode === 'endless' || merged.lastActiveMode === 'home')
+          ? merged.lastActiveMode
+          : 'normal';
+      }
       return merged;
     } catch (err) {
       console.log('[MonsterPuzzle] Load save error:', err?.message || err);
@@ -12817,6 +12827,52 @@
       }
       .mp-endless-guide-row:first-of-type { border-top: none; padding-top: 0; }
       .mp-endless-guide-row strong { color: #fef08a; font-weight: 900; }
+      #mp-endless-entry-card { position: relative; }
+      .mp-endless-coach-dim {
+        position: absolute; inset: 0; z-index: 20; border-radius: inherit;
+        background: radial-gradient(circle at 50% 45%, rgba(6, 8, 26, 0.78) 0%, rgba(2, 4, 16, 0.90) 100%);
+        pointer-events: none; opacity: 0; transition: opacity 0.22s ease;
+      }
+      .mp-endless-coach-dim.show { opacity: 1; pointer-events: auto; }
+      .mp-endless-guide-box.tour-active {
+        position: relative; z-index: 24;
+        max-height: none; overflow: visible;
+        background: rgba(9, 12, 32, 0.94);
+        border: 1.5px solid rgba(192, 132, 252, 0.48);
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      }
+      .mp-endless-guide-box.tour-active .mp-endless-guide-row {
+        opacity: 0.22;
+        filter: brightness(0.6) saturate(0.6);
+        pointer-events: none;
+        transition: opacity 0.22s ease, transform 0.22s ease, filter 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
+      }
+      .mp-endless-guide-box.tour-active .mp-endless-guide-row.mp-eg-spotlight {
+        position: relative; z-index: 25;
+        opacity: 1; filter: none; pointer-events: auto;
+        background: linear-gradient(135deg, rgba(58, 24, 120, 0.98), rgba(24, 34, 92, 0.98));
+        border: 2px solid #fde047 !important;
+        border-radius: 10px;
+        padding: 8px 10px;
+        margin: 4px -3px;
+        box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.26), 0 8px 22px rgba(0, 0, 0, 0.62), 0 0 18px rgba(192, 132, 252, 0.55);
+        transform: scale(1.015);
+        animation: mpCoachSpotPulse 1.3s ease-in-out infinite;
+      }
+      .mp-endless-coach-bar {
+        display: none; position: relative; z-index: 26;
+        margin-top: 8px; padding: 9px 10px; border-radius: 12px;
+        background: linear-gradient(135deg, rgba(36, 20, 86, 0.99), rgba(22, 42, 108, 0.99));
+        border: 2px solid #fde047;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.72), 0 0 18px rgba(250, 204, 21, 0.34);
+        flex-direction: column; gap: 7px; text-align: left;
+        animation: mpCoachIn 0.2s ease-out;
+      }
+      .mp-endless-coach-bar.show { display: flex; }
+      .mp-endless-coach-bar.mp-coach-guarding .mp-coach-actions .mp-btn {
+        pointer-events: none !important; opacity: 0.52; filter: grayscale(0.25);
+        transition: opacity 0.22s ease, filter 0.22s ease;
+      }
       #mp-endless-reveal-modal { z-index: 92; }
       .mp-endless-reveal-orb {
         width: 74px; height: 74px; border-radius: 50%;
@@ -13378,7 +13434,8 @@
 
           <!-- Endless Dungeon: Entry Lobby Modal (플레이 / 설명 보기) -->
           <div class="mp-modal" id="mp-endless-entry-modal">
-            <div class="mp-card mp-endless-card">
+            <div class="mp-card mp-endless-card" id="mp-endless-entry-card">
+              <div class="mp-endless-coach-dim" id="mp-endless-coach-dim"></div>
               <div class="mp-endless-badge">🌌 ENDGAME · 무한 던전</div>
               <h2 style="margin-bottom:3px;">🌌 무한 던전</h2>
               <p style="margin-bottom:4px;">끝없이 이어지는 심연의 웨이브에 도전하세요!</p>
@@ -13391,11 +13448,21 @@
               </div>
               <div class="mp-endless-guide-box" id="mp-endless-guide-box">
                 <div class="mp-endless-guide-title">📖 무한 던전 진행 안내</div>
-                <div class="mp-endless-guide-row"><strong>🎨 5색 보드 &amp; 👥 4인 드래프트:</strong> 시작할 때 보유한 동료 중 무작위 6명이 제시되며 그중 <b>4명</b>을 골라 출격합니다. 일반 스테이지 3인 편성과는 완전히 분리되어 기존 편성이 유지됩니다.</div>
-                <div class="mp-endless-guide-row"><strong>⬆️ 캐릭터 영입·강화 그대로 연동:</strong> 상점에서 영입한 동료와 <b>강화 단계(+1~+5강 및 +5강 추가 능력)</b>가 무한 던전 내 캐릭터에도 <b>그대로 적용</b>됩니다. 동료를 많이 영입하고 강화할수록 고층 돌파에 유리합니다.</div>
-                <div class="mp-endless-guide-row"><strong>❤️ 체력 30 &amp; 👑 7W 정비소:</strong> 7웨이브 동안 제한된 체력 30으로 생존하며, 7웨이브 보스를 격파하면 <b>체력 완전 회복</b> 후 <b>심연의 축복(3택 1)</b>과 <b>동료 교체(3명 중 1명 선택)</b>를 진행합니다.</div>
-                <div class="mp-endless-guide-row"><strong>🛡️ 속성 방패 &amp; 층별 기믹:</strong> 2층부터 매 층 랜드 기믹이 순환하며, 대부분의 적과 보스가 <b>🛡️ 속성 방패</b>(약점 공격 중심 · 비약점 스킬 및 기믹 공격 1/2 피해)를 두릅니다. 10층 이상에서는 약점 외 완전 면역인 <b>🔒 절대 방패</b> 적도 등장합니다.</div>
-                <div class="mp-endless-guide-row"><strong>🪙 코인 &amp; 💎 크리스탈 보상:</strong> 몬스터 처치 시 <b>🪙 코인(일반 50 · 보스 100)</b>을 획득하며, 매 층 클리어 시 <b>💎 7 크리스탈</b>과 각 층 최초 돌파 시 <b>💎 층수×3 크리스탈</b> 마일스톤 보너스가 추가로 지급됩니다.</div>
+                <div class="mp-endless-guide-row" id="mp-eg-row-1" data-eg-step="1"><strong>🎨 5색 보드 &amp; 👥 4인 드래프트:</strong> 시작할 때 보유한 동료 중 무작위 6명이 제시되며 그중 <b>4명</b>을 골라 출격합니다. 일반 스테이지 3인 편성과는 완전히 분리되어 기존 편성이 유지됩니다.</div>
+                <div class="mp-endless-guide-row" id="mp-eg-row-2" data-eg-step="2"><strong>⬆️ 캐릭터 영입·강화 그대로 연동:</strong> 상점에서 영입한 동료와 <b>강화 단계(+1~+5강 및 +5강 추가 능력)</b>가 무한 던전 내 캐릭터에도 <b>그대로 적용</b>됩니다. 동료를 많이 영입하고 강화할수록 고층 돌파에 유리합니다.</div>
+                <div class="mp-endless-guide-row" id="mp-eg-row-3" data-eg-step="3"><strong>❤️ 체력 30 &amp; 👑 7W 정비소:</strong> 7웨이브 동안 제한된 체력 30으로 생존하며, 7웨이브 보스를 격파하면 <b>체력 완전 회복</b> 후 <b>심연의 축복(3택 1)</b>과 <b>동료 교체(3명 중 1명 선택)</b>를 진행합니다.</div>
+                <div class="mp-endless-guide-row" id="mp-eg-row-4" data-eg-step="4"><strong>🛡️ 속성 방패 &amp; 층별 기믹:</strong> 2층부터 매 층 랜드 기믹이 순환하며, 대부분의 적과 보스가 <b>🛡️ 속성 방패</b>(약점 공격 중심 · 비약점 스킬 및 기믹 공격 1/2 피해)를 두릅니다. 10층 이상에서는 약점 외 완전 면역인 <b>🔒 절대 방패</b> 적도 등장합니다.</div>
+                <div class="mp-endless-guide-row" id="mp-eg-row-5" data-eg-step="5"><strong>🪙 코인 &amp; 💎 크리스탈 보상:</strong> 몬스터 처치 시 <b>🪙 코인(일반 50 · 보스 100)</b>을 획득하며, 매 층 클리어 시 <b>💎 7 크리스탈</b>과 각 층 최초 돌파 시 <b>💎 층수×3 크리스탈</b> 마일스톤 보너스가 추가로 지급됩니다.</div>
+              </div>
+              <div class="mp-endless-coach-bar" id="mp-endless-coach-bar">
+                <div class="mp-coach-top">
+                  <span class="mp-coach-step" id="mp-endless-coach-step">1/5</span>
+                  <div class="mp-coach-msg" id="mp-endless-coach-msg"></div>
+                </div>
+                <div class="mp-coach-actions">
+                  <button type="button" class="mp-btn" id="mp-endless-coach-skip">건너뛰기</button>
+                  <button type="button" class="mp-btn mp-btn-gold" id="mp-endless-coach-next">다음 →</button>
+                </div>
               </div>
               <div class="mp-modal-actions" id="mp-endless-entry-resume-wrap" style="margin-top:8px;display:none;">
                 <button class="mp-btn mp-btn-gold" id="mp-endless-entry-resume" type="button" style="width:100%;padding:10px 12px;font-size:13px;">▶ 이어하기</button>
@@ -14469,7 +14536,16 @@
     document.getElementById('mp-home-btn').addEventListener('click', () => showStartScreen());
 
     // ---- Endless Dungeon Entry, Draft & Rest Shop buttons ----
+    document.getElementById('mp-endless-coach-next')?.addEventListener('click', () => {
+      if (sound && typeof sound.playPop === 'function') sound.playPop(1, endlessGuideStep >= 5 ? 4 : 3, false);
+      advanceEndlessGuideTour();
+    });
+    document.getElementById('mp-endless-coach-skip')?.addEventListener('click', () => {
+      if (sound && typeof sound.playPop === 'function') sound.playPop(1, 2, false);
+      finishEndlessGuideTour(true);
+    });
     document.getElementById('mp-endless-entry-resume')?.addEventListener('click', () => {
+      if (endlessGuideStep > 0) return;
       endlessEntryReturnModalId = null;
       document.getElementById('mp-endless-entry-modal')?.classList.remove('show');
       document.getElementById('mp-stage-modal')?.classList.remove('show');
@@ -14477,11 +14553,13 @@
       resumeEndlessRun();
     });
     document.getElementById('mp-endless-entry-play')?.addEventListener('click', () => {
+      if (endlessGuideStep > 0) return;
       document.getElementById('mp-endless-entry-modal')?.classList.remove('show');
       if (sound && typeof sound.playPop === 'function') sound.playPop(2, 4, false);
       openEndlessDraftModal('mp-endless-entry-modal');
     });
     document.getElementById('mp-endless-entry-guide')?.addEventListener('click', () => {
+      if (endlessGuideStep > 0) return;
       const box = document.getElementById('mp-endless-guide-box');
       const btn = document.getElementById('mp-endless-entry-guide');
       if (!box) return;
@@ -14490,6 +14568,7 @@
       if (sound && typeof sound.playPop === 'function') sound.playPop(1, nowOpen ? 3 : 2, false);
     });
     document.getElementById('mp-endless-entry-close')?.addEventListener('click', () => {
+      finishEndlessGuideTour(false);
       document.getElementById('mp-endless-entry-modal')?.classList.remove('show');
       const retId = endlessEntryReturnModalId || null;
       endlessEntryReturnModalId = null;
@@ -14593,6 +14672,7 @@
       resetStartAbandonBtn();
       // 일반 스테이지 슬롯만 포기 (무한 던전 endlessActiveRun은 유지)
       saveData.activeRun = null;
+      if (saveData.lastActiveMode !== 'endless') saveData.lastActiveMode = 'home';
       if (game && !game.isEndless) {
         game._runGen = (game._runGen || 0) + 1;
         game.status = 'idle';
@@ -14647,6 +14727,7 @@
       if (clearedF > (saveData.endlessBestFloor || 0)) saveData.endlessBestFloor = clearedF;
       // 무한 던전 슬롯만 포기 (일반 스테이지 activeRun은 유지)
       saveData.endlessActiveRun = null;
+      if (saveData.lastActiveMode === 'endless') saveData.lastActiveMode = 'home';
       if (game && game.isEndless) {
         game._runGen = (game._runGen || 0) + 1;
         game.isEndless = false;
@@ -15675,6 +15756,7 @@
       renderCoachBar();
     }
     dismissShopCoach(false);
+    finishEndlessGuideTour(false);
     for (const id of ['mp-stage-modal', 'mp-clear-modal', 'mp-boss-warn-modal', 'mp-codex-modal', 'mp-shop-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal', 'mp-recruit-modal', 'mp-swap-modal', 'mp-slot-unlock-modal', 'mp-endless-reveal-modal', 'mp-gimmick-modal', 'mp-basic-tut-modal', 'mp-endless-entry-modal', 'mp-endless-draft-modal', 'mp-endless-rest-modal']) {
       const m = document.getElementById(id);
       if (m) m.classList.remove('show');
@@ -15778,9 +15860,103 @@
   let endlessEntryReturnModalId = null;
   let endlessDraftState = null;
   let endlessRestUiState = null;
+  let endlessGuideStep = 0;
+  let endlessGuideGuardTimer = null;
+
+  const ENDLESS_GUIDE_TOUR_MSGS = [
+    '<b>① 5색 보드 &amp; 4인 드래프트</b> — 시작 시 보유 동료 중 무작위 6명에서 4명을 뽑아 임시 편성합니다!',
+    '<b>② 동료 영입·강화 그대로 연동</b> — 상점에서 영입한 동료와 +1~+5강 강화가 그대로 적용됩니다!',
+    '<b>③ 체력 30 &amp; 7W 정비소</b> — 7웨이브 보스를 넘기면 체력 완전 회복 + 심연의 축복 + 동료 교체가 열립니다!',
+    '<b>④ 속성 방패 &amp; 층별 기믹</b> — 약점 공략이 핵심이며, 10층 이상에서는 절대 방패 적도 등장합니다!',
+    '<b>⑤ 코인 &amp; 크리스탈 보상</b> — 처치 코인과 층별 크리스탈(💎 7 + 최초 돌파 보너스)을 획득합니다!',
+  ];
+
+  function armEndlessCoachGuard(ms = 240) {
+    if (endlessGuideGuardTimer) {
+      clearTimeout(endlessGuideGuardTimer);
+      endlessGuideGuardTimer = null;
+    }
+    const bar = document.getElementById('mp-endless-coach-bar');
+    if (bar) bar.classList.add('mp-coach-guarding');
+    endlessGuideGuardTimer = setTimeout(() => {
+      endlessGuideGuardTimer = null;
+      document.getElementById('mp-endless-coach-bar')?.classList.remove('mp-coach-guarding');
+    }, ms);
+  }
+
+  function renderEndlessGuideTour() {
+    const dim = document.getElementById('mp-endless-coach-dim');
+    const box = document.getElementById('mp-endless-guide-box');
+    const bar = document.getElementById('mp-endless-coach-bar');
+    const stepEl = document.getElementById('mp-endless-coach-step');
+    const msgEl = document.getElementById('mp-endless-coach-msg');
+    const nextBtn = document.getElementById('mp-endless-coach-next');
+    const guideBtn = document.getElementById('mp-endless-entry-guide');
+    const active = endlessGuideStep >= 1 && endlessGuideStep <= 5;
+    if (dim) dim.classList.toggle('show', active);
+    if (bar) bar.classList.toggle('show', active);
+    if (box) {
+      box.classList.toggle('tour-active', active);
+      if (active) box.classList.add('show');
+    }
+    for (let i = 1; i <= 5; i++) {
+      const row = document.getElementById(`mp-eg-row-${i}`);
+      if (row) {
+        const isCur = active && i === endlessGuideStep;
+        row.classList.toggle('mp-eg-spotlight', isCur);
+        if (isCur && typeof row.scrollIntoView === 'function') {
+          try { row.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) {}
+        }
+      }
+    }
+    if (active) {
+      if (stepEl) stepEl.textContent = `${endlessGuideStep}/5`;
+      if (msgEl) msgEl.innerHTML = ENDLESS_GUIDE_TOUR_MSGS[endlessGuideStep - 1] || '';
+      if (nextBtn) nextBtn.textContent = endlessGuideStep < 5 ? '다음 →' : '확인 완료! ✓';
+      if (guideBtn) guideBtn.textContent = '📖 설명 닫기';
+    }
+  }
+
+  function startEndlessGuideTour() {
+    endlessGuideStep = 1;
+    renderEndlessGuideTour();
+    armEndlessCoachGuard(260);
+  }
+
+  function advanceEndlessGuideTour() {
+    if (endlessGuideStep <= 0) return;
+    if (endlessGuideStep < 5) {
+      endlessGuideStep += 1;
+      renderEndlessGuideTour();
+      armEndlessCoachGuard(240);
+    } else {
+      finishEndlessGuideTour(true);
+    }
+  }
+
+  function finishEndlessGuideTour(markSeen = true) {
+    if (endlessGuideGuardTimer) {
+      clearTimeout(endlessGuideGuardTimer);
+      endlessGuideGuardTimer = null;
+    }
+    const wasActive = endlessGuideStep > 0;
+    endlessGuideStep = 0;
+    document.getElementById('mp-endless-coach-bar')?.classList.remove('mp-coach-guarding');
+    renderEndlessGuideTour();
+    if (wasActive) {
+      document.getElementById('mp-endless-guide-box')?.classList.remove('show');
+      const guideBtn = document.getElementById('mp-endless-entry-guide');
+      if (guideBtn) guideBtn.textContent = '📖 설명 보기';
+    }
+    if (markSeen && saveData && !saveData.endlessGuideSeen) {
+      saveData.endlessGuideSeen = true;
+      saveGameData(saveData);
+    }
+  }
 
   function openEndlessEntryModal(returnModalId = null) {
     endlessEntryReturnModalId = returnModalId;
+    finishEndlessGuideTour(false);
     const statsEl = document.getElementById('mp-endless-entry-stats');
     const guideBox = document.getElementById('mp-endless-guide-box');
     const guideBtn = document.getElementById('mp-endless-entry-guide');
@@ -15813,6 +15989,9 @@
     if (guideBtn) guideBtn.textContent = '📖 설명 보기';
     const modal = document.getElementById('mp-endless-entry-modal');
     if (modal) modal.classList.add('show');
+    if (saveData && !saveData.endlessGuideSeen) {
+      startEndlessGuideTour();
+    }
   }
 
   function openEndlessDraftModal(returnModalId = null) {
@@ -17970,13 +18149,16 @@
       } else {
         const wkBlk = BLOCKS[aliveBoss.weakness] || BLOCKS[0];
         const wkTxt = `${wkBlk.emoji} ${wkBlk.name}`;
+        const isStrictBoss = isStrictWeaknessEnemy(aliveBoss);
         const isShieldBoss = isTypeBBoss(aliveBoss);
-        if (isShieldBoss) {
+        if (isStrictBoss) {
+          pushTip('맞춤 팁', `<b>🔒 절대 방패</b>가 붙은 <b>${bName}</b>${eun(bName)} 오직 <b>${wkTxt}</b> 공격만 통해요(비약점 스킬·기믹 완전 면역). <b>${wkTxt}</b> 블록과 해당 속성 동료 스킬을 집중해 봐요`);
+        } else if (isShieldBoss) {
           const hasWeakPeer = equipped.some((sid) => HERO_SKILLS[sid]?.element === aliveBoss.weakness);
           if (!hasWeakPeer) {
-            pushTip('맞춤 팁', `방패 마크가 붙은 <b>${bName}</b>${eun(bName)} <b>${wkTxt}</b> 공격만 통해요. ${isEndless ? '정비소 동료 교체나 드래프트에서 속성 균형을 맞춰 봐요' : `<b>${wkTxt} 속성 동료</b>를 데려가 볼까요`}`);
+            pushTip('맞춤 팁', `방패 마크가 붙은 <b>${bName}</b>${eun(bName)} <b>${wkTxt}</b> 공격에 약해요. ${isEndless ? '정비소 동료 교체나 드래프트에서 속성 균형을 맞춰 봐요' : `<b>${wkTxt} 속성 동료</b>를 데려가 볼까요`}`);
           } else {
-            pushTip('맞춤 팁', `<b>${bName}</b>${eun(bName)} <b>${wkTxt}</b> 공격만 피해를 입어요. <b>${wkTxt} 속성 동료</b>와 부스터를 아껴 쏟아부어 봐요`);
+            pushTip('맞춤 팁', `<b>${bName}</b>${eun(bName)} <b>${wkTxt}</b> 공격이 핵심이에요. <b>${wkTxt} 속성 동료</b>와 부스터를 아껴 쏟아부어 봐요`);
           }
         } else {
           pushTip('맞춤 팁', `<b>${bName}</b>${eun(bName)} <b>${wkTxt}</b> 공격엔 1배, 그 외에는 1/2만 피해를 입어요`);
@@ -17984,10 +18166,36 @@
       }
     }
 
-    // 1.5 무한 던전 전용 맞춤 팁
+    // 1.5 무한 던전 전용 맞춤 팁 (동료 강화 연동 · 심연의 축복 · 드래프트/교체 · 생존 · 10층 절대 방패)
     if (isEndless) {
-      pushTip('무한 던전 팁', '<b>🛡️ 속성 방패</b> 몬스터는 약점 색 블록이나 동료 스킬만 통해요. 드래프트에서 <b>4명 속성을 골고루</b> 편성하면 안정적이에요');
-      pushTip('무한 던전 팁', '<b>7웨이브 보스</b>를 넘기면 체력이 완전히 회복되고 축복·동료 교체가 열려요. 보스 전까지 피격을 최소화해 봐요');
+      const curFloor = info?.floor || game?.endlessState?.floor || getEndlessFloorFromWave(info?.wave || game?.waveNum || 1);
+      const hasStrictEnemy = curFloor >= ENDLESS_STRICT_MIN_FLOOR
+        || Boolean(aliveBoss && isStrictWeaknessEnemy(aliveBoss))
+        || Boolean(game?.monsters?.some((m) => m && m.alive && isStrictWeaknessEnemy(m)));
+      const hasUnmaxedParty = Boolean(saveData && equipped.some((sid) => getSkillLevel(sid, saveData) < getSkillUpgradeSteps(sid).length));
+
+      if (hasStrictEnemy) {
+        pushTip('무한 던전 팁', '10층 이상에서는 <b>🔒 절대 방패</b> 적이 등장해 약점 속성 외 모든 공격(스킬·기믹 포함)이 통하지 않아요. 약점 색 블록과 해당 속성 동료 스킬을 집중해 봐요');
+      }
+      if (hasUnmaxedParty) {
+        pushTip('무한 던전 팁', '상점(<b>🤝 동료 영입 &amp; 강화</b>)에서 올린 <b>+1~+5강 강화와 +5강 고유 능력</b>이 무한 던전 동료에도 그대로 적용돼요! 모은 코인으로 동료를 강화해 다시 도전해 봐요');
+      }
+
+      const endlessPool = [
+        '상점에서 영입·강화한 동료의 <b>강화 단계(+1~+5강)</b>가 무한 던전에서도 그대로 이어져요. 다양한 속성의 동료를 미리 영입·강화해 두면 6인 드래프트 선택지가 훨씬 강해져요',
+        '7웨이브 보스 격파 후 고르는 <b>✨ 심연의 축복</b>이 고층 돌파의 핵심이에요! <b>🗡️ 방패 균열</b>(비약점 관통)이나 <b>🎯 연쇄 장인</b>(부스터 4/6/8칸)이 뜨면 최우선으로 노려봐요',
+        '<b>🔋 초고속 충전</b>·<b>🌟 동료 각성</b> 축복을 쌓으면 4인 동료 스킬 회전율과 화력이 크게 올라 <b>🛡️ 속성 방패</b> 적을 빠르게 녹일 수 있어요',
+        '체력 30으로 7웨이브를 버텨야 하니 생존이 빡빡할 땐 <b>🛡️ 심연의 가호</b>(웨이브 임시 체력)·<b>💚 재생의 숨결</b>·<b>❤️ 심연의 그릇</b> 같은 회복·방어 축복을 챙겨봐요',
+        '고층 보스 체력이 부담된다면 <b>⚡ 약점 증폭</b>·<b>👑 보스 학살자</b>·<b>💥 선제 화력</b> 축복을 중첩해 보스 웨이브 화력을 끌어올려 봐요',
+        '<b>🛡️ 속성 방패</b> 적은 약점 공격(1.5배)에 취약하고 비약점 스킬·기믹은 1/2 피해만 입어요. 드래프트와 7W 정비소 <b>동료 교체</b>로 4명 속성을 골고루 맞추는 게 좋아요',
+        '<b>7웨이브 보스</b>를 넘기면 체력이 완전히 회복되고 축복·동료 교체가 열려요. 일반 웨이브에서는 공격 턴이 짧은 적부터 집중 처치해 피격을 아껴봐요',
+        '무한 던전에서도 몬스터 처치 코인(일반 50 · 보스 100)이 쌓여요. 막히는 층이 나오면 상점에서 동료를 더 강화한 뒤 재도전해 봐요',
+      ];
+      for (let i = endlessPool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [endlessPool[i], endlessPool[j]] = [endlessPool[j], endlessPool[i]];
+      }
+      for (const et of endlessPool) pushTip('무한 던전 팁', et);
     }
 
     // 2. 꺼진 유령 램프 잔존 시
@@ -18383,24 +18591,22 @@
     if (game && game.status !== 'playing' && game.status !== 'animating' && game.status !== 'resting') {
       const endlessRun = isEndlessUnlocked(saveData) ? saveData.endlessActiveRun : null;
       const normalRun = saveData.activeRun || null;
-      const resumeOrder = saveData.lastActiveMode === 'endless'
-        ? [endlessRun, normalRun]
-        : [normalRun, endlessRun];
       let restored = false;
-      for (const candidate of resumeOrder) {
-        if (candidate && game.restoreRun(candidate)) {
+      if (saveData.lastActiveMode !== 'home') {
+        const preferred = saveData.lastActiveMode === 'endless' ? endlessRun : normalRun;
+        if (preferred && game.restoreRun(preferred)) {
           restored = true;
-          break;
         }
       }
       if (restored) {
         hideStartScreen();
-      } else if (isEndlessUnlocked(saveData)) {
-        // 무한 던전 해금 후 진행 중인 판이 없으면 홈(시작 화면)에서 시작
-        openHomeOnStart = true;
-      } else {
+      } else if (!saveData.basicTutorialSeen && coachStep === 0) {
+        // 최초 실행 튜토리얼 대상자는 보드 위 인터랙티브 튜토리얼을 위해 1스테이지 시작
         const target = pickQuickResumeStage(saveData);
         game.startStage(target.stageId, false, target.subStage);
+      } else {
+        // 이어갈 진행 내역이 없으면(포기하기·클리어·패배 직후 등) 일단 홈 화면으로 이동
+        openHomeOnStart = true;
       }
     } else if (game && game.status === 'resting' && game.isEndless && game.endlessState?.pendingRest) {
       openEndlessRestModal(game.endlessState.pendingRest);
@@ -18566,6 +18772,7 @@
           modalGuardTimers.clear();
           if (coachGuardTimer) { clearTimeout(coachGuardTimer); coachGuardTimer = null; }
           if (shopCoachGuardTimer) { clearTimeout(shopCoachGuardTimer); shopCoachGuardTimer = null; }
+          if (endlessGuideGuardTimer) { clearTimeout(endlessGuideGuardTimer); endlessGuideGuardTimer = null; }
           if (ticketToastDelayTimer) { clearTimeout(ticketToastDelayTimer); ticketToastDelayTimer = null; }
           hideTicketRewardToast();
           if (onKeyDownFn) window.removeEventListener('keydown', onKeyDownFn);
@@ -18577,7 +18784,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.12 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.13 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
