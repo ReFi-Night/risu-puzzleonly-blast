@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.33.16
+//@version 0.33.17
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.33.16
+//@display-name 퍼즐온리 블라스트 0.33.17
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.16)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.17)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -10416,6 +10416,9 @@
   let isOpen = false;
   let fitBoardFn = null;
   let scheduleFitFn = null;
+  let activeBlessingBubbleId = null;
+  let lastBlessingRailSig = '';
+  let hideBlessingBubble = () => {};
   let openStageSelectFn = null;
   let resizeObs = null;
   let onKeyDownFn = null;
@@ -10556,7 +10559,9 @@
       .mp-meadow {
         position: relative;
         margin: 6px 10px 6px;
-        height: 164px;
+        height: 176px;
+        display: flex;
+        flex-direction: column;
         border-radius: 18px;
         border: 2px solid rgba(255, 224, 130, 0.65);
         overflow: hidden;
@@ -10710,42 +10715,47 @@
           radial-gradient(ellipse at 76% 100%, rgba(56, 92, 178, 0.38) 0%, transparent 56%);
         pointer-events: none;
       }
+      .mp-meadow-top {
+        position: relative; z-index: 3; flex-shrink: 0;
+        display: flex; align-items: flex-start; justify-content: space-between; gap: 6px;
+        padding: 5px 8px 0;
+        pointer-events: none;
+      }
       .mp-wave-stack {
-        position: absolute; top: 6px; left: 8px; z-index: 3;
-        max-width: calc(60% - 10px);
-        display: flex; flex-direction: column; align-items: flex-start; gap: 2.5px;
+        min-width: 0; max-width: 66%;
+        display: flex; flex-wrap: wrap; align-items: center; gap: 3px;
         pointer-events: none;
       }
       .mp-wave-badge {
         max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-        background: rgba(18, 28, 66, 0.78); border: 1.5px solid rgba(255, 230, 130, 0.7);
-        border-radius: 999px; padding: 2px 8px;
-        font-size: 9.5px; font-weight: 900; color: #ffe78a;
-        line-height: 1.2;
+        background: rgba(18, 28, 66, 0.8); border: 1.5px solid rgba(255, 230, 130, 0.7);
+        border-radius: 999px; padding: 1.5px 7px;
+        font-size: 9px; font-weight: 900; color: #ffe78a;
+        line-height: 1.25;
         pointer-events: auto;
       }
       .mp-wave-sub-badge {
-        padding: 1.5px 8px;
-        font-size: 9px;
+        padding: 1.5px 7px;
+        font-size: 8.8px;
         color: #fff6d6;
         border-color: rgba(255, 230, 130, 0.55);
       }
       .mp-wave-sub-badge.is-boss {
-        background: rgba(127, 29, 29, 0.84);
+        background: rgba(127, 29, 29, 0.86);
         border-color: rgba(253, 224, 71, 0.88);
         color: #fde047;
       }
       .mp-target-tip {
-        position: absolute; top: 6px; right: 8px; z-index: 3;
-        max-width: calc(40% - 10px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-        background: rgba(18, 28, 66, 0.7); border-radius: 999px; padding: 2px 7px;
-        font-size: 9px; font-weight: 800; color: #ffeed6;
+        flex-shrink: 0; max-width: 36%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        background: rgba(18, 28, 66, 0.74); border-radius: 999px; padding: 2px 7px;
+        font-size: 8.8px; font-weight: 800; color: #ffeed6;
+        pointer-events: auto;
       }
       .mp-mon-row {
         position: relative; z-index: 2;
-        width: 100%; height: 100%;
+        width: 100%; flex: 1; min-height: 0;
         display: flex; align-items: flex-end; justify-content: space-evenly;
-        padding: 24px 8px 8px;
+        padding: 2px 8px 6px;
         gap: 4px;
       }
       .mp-mon-slot {
@@ -10754,14 +10764,14 @@
         cursor: pointer; position: relative;
         transition: opacity 0.25s ease, transform 0.22s ease;
       }
-      .mp-mon-row.count-3 .mp-mon-slot[data-slot="1"] { transform: translateY(-13px); }
-      .mp-mon-row.count-4 { padding: 23px 5px 7px; gap: 3px; }
+      .mp-mon-row.count-3 .mp-mon-slot[data-slot="1"] { transform: translateY(-5px); }
+      .mp-mon-row.count-4 { padding: 2px 5px 6px; gap: 3px; }
       .mp-mon-row.count-4 .mp-mon-slot { max-width: 100px; min-width: 0; }
       .mp-mon-row.count-4 .mp-mon-slot[data-slot="1"],
-      .mp-mon-row.count-4 .mp-mon-slot[data-slot="2"] { transform: translateY(-9px); }
-      .mp-mon-row.count-4 .mp-mon-slot.is-boss { transform: translateY(-12px); }
-      .mp-mon-row.count-4 .mp-sprite-box { width: 56px; height: 56px; }
-      .mp-mon-row.count-4 .mp-mon-slot.is-boss .mp-sprite-box { width: 64px; height: 64px; }
+      .mp-mon-row.count-4 .mp-mon-slot[data-slot="2"] { transform: translateY(-4px); }
+      .mp-mon-row.count-4 .mp-mon-slot.is-boss { transform: translateY(-6px); }
+      .mp-mon-row.count-4 .mp-sprite-box { width: 52px; height: 52px; }
+      .mp-mon-row.count-4 .mp-mon-slot.is-boss .mp-sprite-box { width: 60px; height: 60px; }
       .mp-mon-row.count-4 .mp-mon-hud { max-width: 98px; }
       .mp-mon-row.count-4 .mp-mon-title { font-size: 8.5px; }
       .mp-mon-row.count-4 .mp-mon-bar-row { gap: 2px; }
@@ -10787,11 +10797,11 @@
       }
       .mp-mon-slot.focused .mp-focus-pin { display: block; }
       .mp-sprite-box {
-        position: relative; width: 74px; height: 74px;
+        position: relative; width: 68px; height: 68px;
         display: flex; align-items: center; justify-content: center;
       }
-      .mp-mon-row.count-2 .mp-sprite-box { width: 84px; height: 84px; }
-      .mp-mon-row.count-1 .mp-sprite-box { width: 96px; height: 96px; }
+      .mp-mon-row.count-2 .mp-sprite-box { width: 78px; height: 78px; }
+      .mp-mon-row.count-1 .mp-sprite-box { width: 88px; height: 88px; }
       .mp-mon-pad {
         position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%);
         width: 68%; height: 13px; border-radius: 50%;
@@ -11121,8 +11131,89 @@
       }
 
       .mp-board-wrap {
-        display: flex; align-items: center; justify-content: center; gap: 0;
-        padding: 2px 10px 6px; flex-shrink: 0;
+        position: relative;
+        display: flex; align-items: flex-start; justify-content: center; gap: 6px;
+        padding: 2px 8px 6px; flex-shrink: 0;
+      }
+      .mp-blessing-rail {
+        width: 34px; flex-shrink: 0;
+        display: flex; flex-direction: column; align-items: center; gap: 6px;
+        padding: 2px 0;
+        max-height: 376px; overflow-y: auto; scrollbar-width: none;
+        z-index: 6;
+      }
+      .mp-blessing-rail::-webkit-scrollbar { display: none; }
+      .mp-blessing-orb {
+        position: relative;
+        width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+        background: radial-gradient(circle at 35% 30%, #232844 0%, #0d1020 72%, #050711 100%);
+        border: 1.8px solid rgba(192, 132, 252, 0.78);
+        box-shadow: 0 2px 7px rgba(0, 0, 0, 0.68), inset 0 1px 2px rgba(255, 255, 255, 0.16);
+        color: #f8fafc; font-size: 15px; line-height: 1;
+        display: inline-flex; align-items: center; justify-content: center;
+        padding: 0; cursor: pointer;
+        transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .mp-blessing-orb:hover { border-color: #e9d5ff; transform: scale(1.06); }
+      .mp-blessing-orb.active {
+        border-color: #fde047;
+        box-shadow: 0 0 11px rgba(253, 224, 71, 0.75), 0 2px 8px rgba(0, 0, 0, 0.72);
+        transform: scale(1.08);
+      }
+      .mp-blessing-cnt {
+        position: absolute; right: -3px; bottom: -3px;
+        min-width: 14px; height: 14px; padding: 0 3px; border-radius: 999px;
+        background: #7e22ce; border: 1px solid #f3e8ff;
+        color: #ffffff; font-size: 8.5px; font-weight: 900;
+        display: flex; align-items: center; justify-content: center; line-height: 1;
+        pointer-events: none;
+      }
+      .mp-blessing-bubble {
+        position: absolute; z-index: 30;
+        display: none;
+        min-width: 164px; max-width: 232px;
+        padding: 9px 11px;
+        border-radius: 13px;
+        background: rgba(11, 15, 34, 0.96);
+        border: 1.8px solid #c084fc;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.76), 0 0 14px rgba(168, 85, 247, 0.34);
+        color: #f8fafc;
+        pointer-events: auto;
+        animation: mpBubblePop 0.13s ease-out;
+      }
+      .mp-blessing-bubble.show { display: block; }
+      .mp-blessing-bubble::before {
+        content: ''; position: absolute; left: -8px; top: var(--mp-tail-top, 20px);
+        transform: translateY(-50%);
+        border-top: 7px solid transparent; border-bottom: 7px solid transparent;
+        border-right: 8px solid #c084fc;
+      }
+      .mp-blessing-bubble::after {
+        content: ''; position: absolute; left: -6px; top: var(--mp-tail-top, 20px);
+        transform: translateY(-50%);
+        border-top: 6px solid transparent; border-bottom: 6px solid transparent;
+        border-right: 7px solid rgba(11, 15, 34, 0.96);
+      }
+      .mp-blessing-bubble-head {
+        display: flex; align-items: center; justify-content: space-between; gap: 6px;
+        margin-bottom: 4px;
+      }
+      .mp-blessing-bubble-title {
+        font-size: 12px; font-weight: 900; color: #fde68a;
+        display: flex; align-items: center; gap: 4px;
+      }
+      .mp-blessing-bubble-stack {
+        font-size: 10px; font-weight: 900; color: #f3e8ff;
+        background: rgba(126, 34, 206, 0.65); border: 1px solid rgba(216, 180, 254, 0.7);
+        border-radius: 999px; padding: 1px 6px; flex-shrink: 0;
+      }
+      .mp-blessing-bubble-desc {
+        font-size: 11px; line-height: 1.42; color: #e2e8f0; word-break: keep-all;
+      }
+      @keyframes mpBubblePop {
+        from { opacity: 0; transform: translateX(-5px) scale(0.96); }
+        to { opacity: 1; transform: translateX(0) scale(1); }
       }
       .mp-board-stage {
         position: relative; flex-shrink: 0; border-radius: 16px;
@@ -12999,7 +13090,6 @@
               <span id="mp-score-label">0 pts</span>
               <span class="mp-shield-pill" id="mp-shield-pill" style="display:none;">🛡️×0</span>
               <span class="mp-shield-pill" id="mp-buff-pill" style="display:none;background:rgba(250,204,21,0.24);border-color:#fde047;color:#fef08a;">🌟 강화</span>
-              <span class="mp-shield-pill" id="mp-endless-buff-pill" style="display:none;background:rgba(168,85,247,0.28);border-color:#c084fc;color:#f3e8ff;cursor:pointer;" title="획득한 심연 축복">🌌 축복 0</span>
             </div>
             <div class="mp-kill-box" style="display:flex;align-items:center;gap:6px;">
               <span id="mp-kill-val">🏆 0마리</span>
@@ -13008,11 +13098,13 @@
           </div>
 
           <div class="mp-meadow" id="mp-meadow">
-            <div class="mp-wave-stack" id="mp-wave-stack">
-              <div class="mp-wave-badge" id="mp-wave-badge">🌶️ 칠리 사막 1</div>
-              <div class="mp-wave-badge mp-wave-sub-badge" id="mp-wave-sub-badge">Wave 1/3</div>
+            <div class="mp-meadow-top">
+              <div class="mp-wave-stack" id="mp-wave-stack">
+                <div class="mp-wave-badge" id="mp-wave-badge">🌶️ 칠리 사막 1</div>
+                <div class="mp-wave-badge mp-wave-sub-badge" id="mp-wave-sub-badge">Wave 1/3</div>
+              </div>
+              <div class="mp-target-tip" id="mp-target-tip">🎯 자동 (터치 집중)</div>
             </div>
-            <div class="mp-target-tip" id="mp-target-tip">🎯 자동 (터치 집중)</div>
             <div class="mp-mon-row count-3" id="mp-mon-row"></div>
           </div>
 
@@ -13071,7 +13163,8 @@
             </div>
           </div>
 
-          <div class="mp-board-wrap">
+          <div class="mp-board-wrap" id="mp-board-wrap">
+            <div class="mp-blessing-rail" id="mp-blessing-rail" style="display:none;" aria-label="획득한 심연의 축복"></div>
             <div class="mp-board-stage" id="mp-board-stage">
               <canvas id="mp-canvas"></canvas>
               <div class="mp-board-danger" id="mp-board-danger"></div>
@@ -13087,6 +13180,13 @@
                   <button class="mp-btn mp-btn-gold mp-turn0-go" id="mp-turn0-go" type="button">▶ 바로 시작하기</button>
                 </div>
               </div>
+            </div>
+            <div class="mp-blessing-bubble" id="mp-blessing-bubble" role="tooltip" aria-live="polite">
+              <div class="mp-blessing-bubble-head">
+                <span class="mp-blessing-bubble-title" id="mp-blessing-bubble-title"></span>
+                <span class="mp-blessing-bubble-stack" id="mp-blessing-bubble-stack"></span>
+              </div>
+              <div class="mp-blessing-bubble-desc" id="mp-blessing-bubble-desc"></div>
             </div>
           </div>
 
@@ -13703,15 +13803,18 @@
           return;
         }
       }
-      const sideReserve = 0; // Heart HP moved to Center Battle Tension Strip
-      const maxW = Math.min(Math.max(248, shellW - 20 - sideReserve), 376);
-      const minSide = Math.min(maxW, 240);
+      const blessingRailEl = document.getElementById('mp-blessing-rail');
+      const hasBlessingRail = Boolean(blessingRailEl && blessingRailEl.style.display !== 'none');
+      const sideReserve = hasBlessingRail ? 40 : 0;
+      const maxW = Math.min(Math.max(240, shellW - 20 - sideReserve), 376);
+      const minSide = Math.min(maxW, 232);
       const replyShown = document.getElementById('mp-reply-banner')?.classList.contains('show');
       const coachShown = document.getElementById('mp-coach-bar')?.classList.contains('show');
-      const chromeReserve = 378 + (replyShown ? 32 : 0) + (coachShown ? 74 : 0);
+      const chromeReserve = 384 + (replyShown ? 32 : 0) + (coachShown ? 74 : 0);
       const maxH = vh > 520 ? vh - chromeReserve : maxW;
       const size = Math.max(minSide, Math.min(maxW, maxH));
       game.resize(size);
+      if (blessingRailEl) blessingRailEl.style.maxHeight = `${size}px`;
       if (fxEngine) fxEngine.resize();
       if (coachStep > 0 || bossCoachState) positionCoachPins();
       if (shopCoachStep > 0) positionShopCoachPins();
@@ -14684,19 +14787,76 @@
       game.completeEndlessRest(choice);
       if (scheduleFitFn) scheduleFitFn();
     });
-    document.getElementById('mp-endless-buff-pill')?.addEventListener('click', () => {
-      if (!game || !game.isEndless || !game.endlessState) return;
-      const entries = Object.entries(game.endlessState.blessings || {}).filter(([, v]) => v > 0);
-      if (entries.length === 0) return;
-      const summary = entries
-        .map(([id, cnt]) => {
-          const b = ENDLESS_BLESSING_MAP[id];
-          return b ? `${b.icon}${b.name}${cnt > 1 ? `×${cnt}` : ''}` : '';
-        })
-        .filter(Boolean)
-        .join(' · ');
-      game.spawnPopup(GRID_SIZE / 2, 1.5, summary, '#e9d5ff', 1.05);
+    // ---- Left Blessing Rail Speech Bubble (auto-dismiss on any interaction) ----
+    hideBlessingBubble = () => {
+      activeBlessingBubbleId = null;
+      const bubble = document.getElementById('mp-blessing-bubble');
+      if (bubble) bubble.classList.remove('show');
+      const rail = document.getElementById('mp-blessing-rail');
+      if (rail) {
+        rail.querySelectorAll('.mp-blessing-orb.active').forEach((el) => el.classList.remove('active'));
+      }
+    };
+    const showBlessingBubbleForOrb = (orbEl, blessingId, count) => {
+      const b = ENDLESS_BLESSING_MAP[blessingId];
+      const bubble = document.getElementById('mp-blessing-bubble');
+      const wrap = document.getElementById('mp-board-wrap');
+      if (!b || !bubble || !wrap || !orbEl) {
+        hideBlessingBubble();
+        return;
+      }
+      if (activeBlessingBubbleId === blessingId && bubble.classList.contains('show')) {
+        hideBlessingBubble();
+        return;
+      }
+      activeBlessingBubbleId = blessingId;
+      const rail = document.getElementById('mp-blessing-rail');
+      if (rail) {
+        rail.querySelectorAll('.mp-blessing-orb').forEach((el) => {
+          el.classList.toggle('active', el.dataset.blessingId === blessingId);
+        });
+      }
+      const titleEl = document.getElementById('mp-blessing-bubble-title');
+      const stackEl = document.getElementById('mp-blessing-bubble-stack');
+      const descEl = document.getElementById('mp-blessing-bubble-desc');
+      if (titleEl) titleEl.textContent = `${b.icon} ${b.name}`;
+      if (stackEl) {
+        stackEl.textContent = b.maxStacks > 1 ? `×${count} / ${b.maxStacks}` : '적용 중';
+      }
+      if (descEl) descEl.textContent = b.desc;
+
+      bubble.classList.add('show');
+      const wrapRect = wrap.getBoundingClientRect();
+      const orbRect = orbEl.getBoundingClientRect();
+      const leftPx = Math.max(40, Math.round(orbRect.right - wrapRect.left + 10));
+      bubble.style.left = `${leftPx}px`;
+      bubble.style.maxWidth = `${Math.max(156, Math.min(236, Math.round(wrapRect.width - leftPx - 10)))}px`;
+
+      const bubbleH = bubble.offsetHeight || 68;
+      const orbCenterY = (orbRect.top - wrapRect.top) + orbRect.height / 2;
+      const maxTop = Math.max(4, Math.round(wrapRect.height - bubbleH - 4));
+      const bubbleTop = Math.max(4, Math.min(maxTop, Math.round(orbCenterY - Math.min(24, bubbleH / 2))));
+      bubble.style.top = `${bubbleTop}px`;
+      const tailTop = Math.max(14, Math.min(bubbleH - 14, Math.round(orbCenterY - bubbleTop)));
+      bubble.style.setProperty('--mp-tail-top', `${tailTop}px`);
+    };
+
+    document.getElementById('mp-blessing-rail')?.addEventListener('click', (e) => {
+      const orb = e.target?.closest?.('.mp-blessing-orb');
+      if (!orb) return;
+      e.stopPropagation();
+      const bid = orb.dataset.blessingId;
+      const cnt = Math.max(1, Number(orb.dataset.blessingCnt) || 1);
+      showBlessingBubbleForOrb(orb, bid, cnt);
     });
+    document.addEventListener('pointerdown', (e) => {
+      if (!activeBlessingBubbleId) return;
+      if (e.target?.closest?.('.mp-blessing-orb')) return;
+      hideBlessingBubble();
+    }, true);
+    document.addEventListener('keydown', () => {
+      if (activeBlessingBubbleId) hideBlessingBubble();
+    }, true);
 
     // ---- Start screen buttons ----
     const openCodex = () => {
@@ -17189,22 +17349,39 @@
       }
     }
 
-    const endlessBuffPill = document.getElementById('mp-endless-buff-pill');
-    if (endlessBuffPill) {
+    const blessingRail = document.getElementById('mp-blessing-rail');
+    if (blessingRail) {
       const bEntries = isEndless && game.endlessState?.blessings
-        ? Object.entries(game.endlessState.blessings).filter(([, v]) => v > 0)
+        ? Object.entries(game.endlessState.blessings).filter(([id, v]) => v > 0 && Boolean(ENDLESS_BLESSING_MAP[id]))
         : [];
-      const totalStacks = bEntries.reduce((s, [, v]) => s + v, 0);
-      endlessBuffPill.style.display = (isEndless && totalStacks > 0) ? 'inline-flex' : 'none';
-      if (totalStacks > 0) {
-        endlessBuffPill.textContent = `🌌 축복 ${totalStacks}`;
-        endlessBuffPill.title = bEntries
-          .map(([id, cnt]) => {
-            const b = ENDLESS_BLESSING_MAP[id];
-            return b ? `${b.icon} ${b.name}${cnt > 1 ? ` ×${cnt}` : ''}: ${b.desc}` : '';
-          })
-          .filter(Boolean)
-          .join('\n');
+      const shouldShowRail = isEndless && bEntries.length > 0;
+      const wasVisible = blessingRail.style.display !== 'none';
+      blessingRail.style.display = shouldShowRail ? 'flex' : 'none';
+      if (!shouldShowRail) {
+        if (lastBlessingRailSig !== '') {
+          lastBlessingRailSig = '';
+          blessingRail.innerHTML = '';
+        }
+        if (activeBlessingBubbleId) hideBlessingBubble();
+      } else {
+        const sig = bEntries.map(([id, cnt]) => `${id}:${cnt}`).join('|');
+        if (sig !== lastBlessingRailSig) {
+          lastBlessingRailSig = sig;
+          blessingRail.innerHTML = bEntries
+            .map(([id, cnt]) => {
+              const b = ENDLESS_BLESSING_MAP[id];
+              const isAct = activeBlessingBubbleId === id ? ' active' : '';
+              const cntHtml = cnt > 1 ? `<span class="mp-blessing-cnt">×${cnt}</span>` : '';
+              return `<button type="button" class="mp-blessing-orb${isAct}" data-blessing-id="${id}" data-blessing-cnt="${cnt}" aria-label="${b.name}${cnt > 1 ? ` ×${cnt}` : ''}" title="${b.name}">${b.icon}${cntHtml}</button>`;
+            })
+            .join('');
+          if (activeBlessingBubbleId && !bEntries.some(([id]) => id === activeBlessingBubbleId)) {
+            hideBlessingBubble();
+          }
+        }
+      }
+      if (wasVisible !== shouldShowRail && scheduleFitFn) {
+        scheduleFitFn();
       }
     }
 
@@ -18888,7 +19065,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.16 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.17 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
