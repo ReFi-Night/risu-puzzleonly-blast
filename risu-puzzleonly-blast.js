@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.33.3
+//@version 0.33.4
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.33.3
+//@display-name 퍼즐온리 블라스트 0.33.4
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.3)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.4)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -2241,9 +2241,8 @@
 
   function isEndlessUnlocked(sd) {
     if (!sd) return false;
-    if (sd.debugMode) return true;
-    const cleared = Array.isArray(sd.clearedStages) ? sd.clearedStages.length : 0;
-    return cleared >= STAGES.length;
+    const clearedSet = new Set(Array.isArray(sd.clearedStages) ? sd.clearedStages : []);
+    return STAGES.every((st) => clearedSet.has(st.id));
   }
 
   function getEndlessFloorFromWave(waveNum) {
@@ -7677,6 +7676,7 @@
         const prevShopSet = getUnlockedShopSkillSet(this.saveData);
         const prevOpenStages = new Set(getUnlockedStages(this.saveData).map((x) => x.id));
         const prevCompanionSlots = getUnlockedCompanionSlots(this.saveData);
+        const prevEndlessUnlocked = isEndlessUnlocked(this.saveData);
 
         if (clearedGw > (this.saveData.stageBestWaves[st.id] || 0)) {
           this.saveData.stageBestWaves[st.id] = clearedGw;
@@ -7750,6 +7750,7 @@
           await this.delay(280);
           if ((this._runGen || 0) !== runGen) return;
           if (newlyUnlockedSkills.length > 0 && autoRecruitedEntries.length === 0) this.sound.playSkillSpawn();
+          const nowEndlessUnlocked = isEndlessUnlocked(this.saveData);
           this.cb.onGameOver({
             reason: 'victory',
             stageId: st.id,
@@ -7758,7 +7759,8 @@
             subStage: curSub,
             isLandClear,
             nextSubStage: curSub < landSubCount ? curSub + 1 : null,
-            allStagesCleared: this.saveData.clearedStages.length >= STAGES.length,
+            allStagesCleared: nowEndlessUnlocked,
+            newlyUnlockedEndless: !prevEndlessUnlocked && nowEndlessUnlocked,
             firstClearBonus,
             newlyOpenedStages,
             newlyUnlockedSkills,
@@ -14264,7 +14266,9 @@
       const cm = document.getElementById('mp-clear-modal');
       if (cm) cm.classList.remove('show');
       hideStartScreen();
-      if (target && game) {
+      if (target && target.endless && isEndlessUnlocked(saveData)) {
+        openEndlessDraftModal('mp-stage-modal');
+      } else if (target && game) {
         game.startStage(target.stageId, false, target.subStage);
         if (scheduleFitFn) scheduleFitFn();
       } else {
@@ -15668,25 +15672,18 @@
     const ebWave = saveData?.endlessBestWave || 0;
     const ebFloor = saveData?.endlessBestFloor || 0;
     const crysCnt = saveData?.crystals || 0;
+    // 다른 미공개 랜드와 마찬가지로 17개 랜드 완주 전에는 존재가 드러나지 않고, 해금 조건 달성 시 깜짝 등장한다.
     const endlessCardHtml = endlessUnlocked
       ? `
         <button class="mp-stage-card endless-card ${endlessRunning ? 'active-run' : ''}" id="mp-stage-endless-btn" type="button">
           <div class="mp-stage-thumb" style="display:flex;align-items:center;justify-content:center;font-size:26px;background:radial-gradient(circle, rgba(192,132,252,0.38), rgba(15,23,42,0.8));border-radius:10px;">🌌</div>
           <div class="mp-stage-info">
-            <div class="mp-stage-name" style="color:#fef08a;">🌌 무한 던전 ${endlessRunning ? `<span class="mp-stage-pill playing">▶ ${game.endlessState?.floor || 1}층 W.${game.waveNum}</span>` : ebWave > 0 ? `<span class="mp-stage-pill clear">🏆 최고 ${ebWave}W (${ebFloor}층)</span>` : '<span class="mp-stage-pill clear">ENDGAME</span>'} <span class="mp-stage-pill" style="background:rgba(56,189,248,0.22);border-color:#7dd3fc;color:#e0f2fe;">💎 ${crysCnt.toLocaleString()}</span></div>
+            <div class="mp-stage-name" style="color:#fef08a;">🌌 무한 던전 ${endlessRunning ? `<span class="mp-stage-pill playing">▶ ${game.endlessState?.floor || 1}층 W.${game.waveNum}</span>` : ebWave > 0 ? `<span class="mp-stage-pill clear">🏆 최고 ${ebWave}W (${ebFloor}층)</span>` : '<span class="mp-stage-pill clear">NEW · ENDGAME</span>'} <span class="mp-stage-pill" style="background:rgba(56,189,248,0.22);border-color:#7dd3fc;color:#e0f2fe;">💎 ${crysCnt.toLocaleString()}</span></div>
             <div class="mp-stage-sub" style="color:#e9d5ff;">5색 보드 · 4인 드래프트 · ❤️30 · 층당 💎7 · 🛡️ 속성 방패</div>
           </div>
           <div class="mp-stage-go" style="color:#fde047;">${endlessRunning ? '새 도전 →' : '출격 →'}</div>
         </button>`
-      : `
-        <div class="mp-stage-card endless-card locked">
-          <div class="mp-stage-thumb" style="display:flex;align-items:center;justify-content:center;font-size:22px;background:rgba(15,23,42,0.65);border-radius:10px;">🔒</div>
-          <div class="mp-stage-info">
-            <div class="mp-stage-name" style="color:#c4b5fd;">🌌 무한 던전 <span class="mp-stage-pill">엔드 컨텐츠</span></div>
-            <div class="mp-stage-sub">17개 랜드 모두 완주 시 해금 (${clearedSet.size}/${STAGES.length}) · 5색 보드 · 4인 출격 · ❤️30</div>
-          </div>
-          <div class="mp-stage-go" style="color:#94a3b8;">잠김</div>
-        </div>`;
+      : '';
 
     const cardsHtml = unlockedStages.map((st) => {
       const subCount = getLandSubStageCount(st);
@@ -15733,10 +15730,12 @@
     let hintHtml = '';
     if (remaining > 0) {
       hintHtml = `<div class="mp-stage-hint">🔒 최신 해금 랜드를 완주하면 미공개 랜드가 차례로 열립니다! (${unlockedStages.length}/${STAGES.length})</div>`;
+    } else if (endlessUnlocked) {
+      hintHtml = '<div class="mp-stage-hint" style="color:#e9d5ff;border-color:rgba(192,132,252,0.48);">🌌 모든 랜드 완주 달성! 상단에 열린 숨겨진 던전 [무한 던전]에 도전해 보세요!</div>';
     } else {
-      hintHtml = '<div class="mp-stage-hint" style="color:#86efac;border-color:rgba(134,239,172,0.4);">✨ 모든 랜드가 해금되었습니다! 17개 랜드 완주 시 🌌 무한 던전이 열립니다!</div>';
+      hintHtml = '<div class="mp-stage-hint" style="color:#86efac;border-color:rgba(134,239,172,0.4);">✨ 마지막 랜드까지 모두 해금되었습니다! 전 랜드 완주에 도전해 보세요!</div>';
     }
-    listEl.innerHTML = (endlessUnlocked ? endlessCardHtml + cardsHtml : cardsHtml + endlessCardHtml) + hintHtml;
+    listEl.innerHTML = (endlessUnlocked ? endlessCardHtml + cardsHtml : cardsHtml) + hintHtml;
     listEl.scrollTop = prevScrollTop;
 
     document.getElementById('mp-stage-endless-btn')?.addEventListener('click', () => {
@@ -17415,8 +17414,8 @@
     if (Array.isArray(info.newlyOpenedStages) && info.newlyOpenedStages.length > 0) {
       unlockLines.push(`🗺️ 신규 스테이지 개방: ${info.newlyOpenedStages.map((x) => `${x.icon} ${x.name}`).join(', ')}`);
     }
-    if (info.allStagesCleared) {
-      unlockLines.push('🌌 엔드 컨텐츠 개방: <b>무한 던전</b>에 도전할 수 있습니다!');
+    if (info.newlyUnlockedEndless) {
+      unlockLines.push('🌌 <b>숨겨진 던전 출현!</b> 모든 랜드를 완주해 <b>무한 던전</b>이 모습을 드러냈습니다!');
     }
     if (Array.isArray(info.newlyUnlockedSkills) && info.newlyUnlockedSkills.length > 0) {
       unlockLines.push(formatUnlockSummary(info.newlyUnlockedSkills));
@@ -17462,6 +17461,12 @@
       pendingNextClearTarget = { stageId: nextLand.id, subStage: 1 };
       if (nextBtn) {
         nextBtn.textContent = `▶ ${nextLand.icon} ${nextLand.name} 도전`;
+        nextBtn.style.display = '';
+      }
+    } else if (isLand && isEndlessUnlocked(saveData)) {
+      pendingNextClearTarget = { endless: true };
+      if (nextBtn) {
+        nextBtn.textContent = '▶ 🌌 무한 던전 도전!';
         nextBtn.style.display = '';
       }
     } else {
@@ -18130,7 +18135,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.3 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.4 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
