@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.33.4
+//@version 0.33.5
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.33.4
+//@display-name 퍼즐온리 블라스트 0.33.5
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.4)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.5)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -518,6 +518,7 @@
       endlessBestWave: 0,
       endlessBestFloor: 0,
       endlessClaimedMilestones: [],
+      endlessRevealSeen: false,
       activeRun: null,
     };
   }
@@ -572,6 +573,9 @@
       merged.endlessClaimedMilestones = Array.isArray(merged.endlessClaimedMilestones)
         ? [...new Set(merged.endlessClaimedMilestones.map((x) => Math.floor(Number(x) || 0)).filter((x) => x > 0))]
         : [];
+      merged.endlessRevealSeen = typeof merged.endlessRevealSeen === 'boolean'
+        ? merged.endlessRevealSeen
+        : (merged.endlessBestWave > 0);
       if (!Array.isArray(merged.seenMonsters)) merged.seenMonsters = [];
       if (!Array.isArray(merged.seenGimmicks)) merged.seenGimmicks = [];
       if (typeof merged.spicyMode !== 'boolean') merged.spicyMode = false;
@@ -10371,6 +10375,7 @@
     'mp-over-modal',
     'mp-recruit-modal',
     'mp-slot-unlock-modal',
+    'mp-endless-reveal-modal',
     'mp-unlock-modal',
     'mp-gimmick-modal',
     'mp-boss-warn-modal',
@@ -12747,6 +12752,15 @@
         display: flex; align-items: center; justify-content: space-between; gap: 6px;
       }
       #mp-endless-draft-modal, #mp-endless-rest-modal { z-index: 62; }
+      #mp-endless-reveal-modal { z-index: 92; }
+      .mp-endless-reveal-orb {
+        width: 74px; height: 74px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center; font-size: 38px;
+        background: radial-gradient(circle at 35% 30%, rgba(233, 213, 255, 0.55), rgba(126, 34, 206, 0.85) 55%, rgba(15, 23, 42, 0.96));
+        border: 2.5px solid rgba(250, 204, 21, 0.85);
+        box-shadow: 0 0 24px rgba(192, 132, 252, 0.72), 0 0 10px rgba(250, 204, 21, 0.45) inset;
+        margin: 4px 0 2px;
+      }
     `;
     document.head.appendChild(style);
   }
@@ -13058,6 +13072,24 @@
                 <div class="mp-modal-actions" style="margin-top:8px;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                   <button class="mp-btn mp-btn-gold" id="mp-slot-unlock-shop" style="padding:9px 10px;font-size:12.5px;">🤝 지금 편성하기</button>
                   <button class="mp-btn" id="mp-slot-unlock-close" style="padding:9px 10px;font-size:12.5px;">확인</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Secret Endless Dungeon Surprise Reveal Modal (v0.33.5) -->
+          <div class="mp-modal" id="mp-endless-reveal-modal">
+            <div class="mp-card mp-recruit-card" style="border-color:rgba(192,132,252,0.82);background:linear-gradient(160deg, rgba(46,16,101,0.97), rgba(15,23,42,0.98));">
+              <div class="mp-recruit-sunburst"></div>
+              <div class="mp-recruit-body">
+                <div class="mp-recruit-ribbon" style="background:linear-gradient(90deg, #9333ea, #ec4899, #f59e0b);color:#fff;">✨ SECRET CONTENT UNLOCKED! ✨</div>
+                <div class="mp-endless-reveal-orb">🌌</div>
+                <div class="mp-recruit-name" style="font-size:18.5px;color:#fef08a;">짠! 사실 비밀 컨텐츠 있지롱!</div>
+                <div class="mp-slot-unlock-stage" style="background:rgba(168,85,247,0.28);border-color:rgba(216,180,254,0.65);color:#f3e8ff;">🌌 무한 던전 개방!</div>
+                <div class="mp-recruit-desc" style="color:#e9d5ff;">모든 17개 랜드를 완주한 모험가에게만 모습을 드러내는 숨겨진 던전이에요! 🎨 5색 보드 · 👥 4인 드래프트 · ❤️ 체력 30으로 끝없는 심연에 도전해 보세요!</div>
+                <div class="mp-modal-actions" style="margin-top:8px;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                  <button class="mp-btn mp-btn-gold" id="mp-endless-reveal-go" style="padding:9px 10px;font-size:12.5px;">🌌 지금 도전하기</button>
+                  <button class="mp-btn" id="mp-endless-reveal-close" style="padding:9px 10px;font-size:12.5px;">확인</button>
                 </div>
               </div>
             </div>
@@ -14102,6 +14134,7 @@
       expandedLandId = undefined;
       renderStageSelectModal();
       document.getElementById('mp-stage-modal').classList.add('show');
+      maybeShowEndlessSurpriseReveal();
     };
     document.getElementById('mp-shop-btn').addEventListener('click', () => openShop(null));
     document.getElementById('mp-skill-grid').addEventListener('click', (e) => {
@@ -14170,6 +14203,19 @@
     });
     document.getElementById('mp-slot-unlock-close')?.addEventListener('click', () => {
       document.getElementById('mp-slot-unlock-modal')?.classList.remove('show');
+      if (sound && typeof sound.playPop === 'function') sound.playPop(1, 2, false);
+      if (scheduleFitFn) scheduleFitFn();
+      flushPendingGimmickTutorial();
+    });
+    document.getElementById('mp-endless-reveal-go')?.addEventListener('click', () => {
+      document.getElementById('mp-endless-reveal-modal')?.classList.remove('show');
+      document.getElementById('mp-stage-modal')?.classList.remove('show');
+      hideStartScreen();
+      if (sound && typeof sound.playPop === 'function') sound.playPop(2, 4, false);
+      openEndlessDraftModal('mp-stage-modal');
+    });
+    document.getElementById('mp-endless-reveal-close')?.addEventListener('click', () => {
+      document.getElementById('mp-endless-reveal-modal')?.classList.remove('show');
       if (sound && typeof sound.playPop === 'function') sound.playPop(1, 2, false);
       if (scheduleFitFn) scheduleFitFn();
       flushPendingGimmickTutorial();
@@ -14266,9 +14312,7 @@
       const cm = document.getElementById('mp-clear-modal');
       if (cm) cm.classList.remove('show');
       hideStartScreen();
-      if (target && target.endless && isEndlessUnlocked(saveData)) {
-        openEndlessDraftModal('mp-stage-modal');
-      } else if (target && game) {
+      if (target && game) {
         game.startStage(target.stageId, false, target.subStage);
         if (scheduleFitFn) scheduleFitFn();
       } else {
@@ -15336,7 +15380,7 @@
       renderCoachBar();
     }
     dismissShopCoach(false);
-    for (const id of ['mp-stage-modal', 'mp-clear-modal', 'mp-boss-warn-modal', 'mp-codex-modal', 'mp-shop-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal', 'mp-recruit-modal', 'mp-swap-modal', 'mp-slot-unlock-modal', 'mp-gimmick-modal', 'mp-basic-tut-modal', 'mp-endless-draft-modal', 'mp-endless-rest-modal']) {
+    for (const id of ['mp-stage-modal', 'mp-clear-modal', 'mp-boss-warn-modal', 'mp-codex-modal', 'mp-shop-modal', 'mp-over-modal', 'mp-settings-modal', 'mp-unlock-modal', 'mp-recruit-modal', 'mp-swap-modal', 'mp-slot-unlock-modal', 'mp-endless-reveal-modal', 'mp-gimmick-modal', 'mp-basic-tut-modal', 'mp-endless-draft-modal', 'mp-endless-rest-modal']) {
       const m = document.getElementById(id);
       if (m) m.classList.remove('show');
     }
@@ -15388,6 +15432,21 @@
       mons.innerHTML = arts.map((item) => `<img src="${item.src}" draggable="false" alt="${item.name}" title="${item.name}" />`).join('');
     }
     el.classList.add('show');
+    maybeShowEndlessSurpriseReveal();
+  }
+
+  function maybeShowEndlessSurpriseReveal() {
+    if (!saveData || !isEndlessUnlocked(saveData) || saveData.endlessRevealSeen) return false;
+    for (const blockId of ['mp-clear-modal', 'mp-unlock-modal', 'mp-recruit-modal', 'mp-slot-unlock-modal', 'mp-endless-reveal-modal']) {
+      if (document.getElementById(blockId)?.classList.contains('show')) return false;
+    }
+    const modal = document.getElementById('mp-endless-reveal-modal');
+    if (!modal) return false;
+    saveData.endlessRevealSeen = true;
+    saveGameData(saveData);
+    modal.classList.add('show');
+    if (sound && typeof sound.playUnlock === 'function') sound.playUnlock();
+    return true;
   }
 
   function hideStartScreen() {
@@ -17414,9 +17473,6 @@
     if (Array.isArray(info.newlyOpenedStages) && info.newlyOpenedStages.length > 0) {
       unlockLines.push(`🗺️ 신규 스테이지 개방: ${info.newlyOpenedStages.map((x) => `${x.icon} ${x.name}`).join(', ')}`);
     }
-    if (info.newlyUnlockedEndless) {
-      unlockLines.push('🌌 <b>숨겨진 던전 출현!</b> 모든 랜드를 완주해 <b>무한 던전</b>이 모습을 드러냈습니다!');
-    }
     if (Array.isArray(info.newlyUnlockedSkills) && info.newlyUnlockedSkills.length > 0) {
       unlockLines.push(formatUnlockSummary(info.newlyUnlockedSkills));
     }
@@ -17461,12 +17517,6 @@
       pendingNextClearTarget = { stageId: nextLand.id, subStage: 1 };
       if (nextBtn) {
         nextBtn.textContent = `▶ ${nextLand.icon} ${nextLand.name} 도전`;
-        nextBtn.style.display = '';
-      }
-    } else if (isLand && isEndlessUnlocked(saveData)) {
-      pendingNextClearTarget = { endless: true };
-      if (nextBtn) {
-        nextBtn.textContent = '▶ 🌌 무한 던전 도전!';
         nextBtn.style.display = '';
       }
     } else {
@@ -17992,6 +18042,8 @@
           to: unlockedSlots,
           stage: getCompanionSlotUnlockStage(unlockedSlots),
         });
+      } else {
+        maybeShowEndlessSurpriseReveal();
       }
     }
 
@@ -18135,7 +18187,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.4 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.5 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
