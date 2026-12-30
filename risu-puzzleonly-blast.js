@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.33.7
+//@version 0.33.8
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.33.7
+//@display-name 퍼즐온리 블라스트 0.33.8
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.7)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.8)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -2404,7 +2404,7 @@
           displayHp: bossHp,
           alive: true,
           healOnKill: 0,
-          rewardCoins: 0,
+          rewardCoins: 100,
           rewardExp: 0,
           rewardScore: 1200 + floor * 450,
         },
@@ -2475,7 +2475,7 @@
         displayHp: finalHp,
         alive: true,
         healOnKill: 0,
-        rewardCoins: 0,
+        rewardCoins: 50,
         rewardExp: 0,
         rewardScore: 280 + floor * 90,
       });
@@ -4609,6 +4609,7 @@
           hp,
           displayHp: hp,
           healOnKill: 0,
+          rewardCoins: (typeof m.rewardCoins === 'number' && m.rewardCoins > 0) ? m.rewardCoins : (m.isBoss ? 100 : 50),
           tempAtkDebuffs: [],
         };
       });
@@ -6262,7 +6263,7 @@
             m._defeatVisualShown = true;
             this.sound.playMonsterDefeat();
             this.cb.onMonsterVisual(m.id, 'defeat');
-            const cGain = slainCoinMap.get(m.id) || m.rewardCoins || (m.isBoss ? 100 : 18);
+            const cGain = slainCoinMap.get(m.id) || m.rewardCoins || (m.isBoss ? 100 : 50);
             if (this.fx) {
               this.fx.spawnFloat(hitPt.x, hitPt.y - 26, `🪙 +${cGain}`, '#ffe066', m.isBoss ? 1.32 : 1.08);
             }
@@ -6299,8 +6300,8 @@
       if (this.kills > this.saveData.bestKills) this.saveData.bestKills = this.kills;
       this.addScore(m.rewardScore);
 
-      // Award Coins (일반 모드: Boss = 100, Normal = 18 / 무한 던전: 상시 처치 코인 폐지 → 층별 첫 마일스톤으로 대체)
-      const gainedCoins = this.isEndless ? 0 : (typeof m.rewardCoins === 'number' ? m.rewardCoins : (m.isBoss ? 100 : 18));
+      // Award Coins (일반 50 / 보스 100 · 무한 던전 포함 상시 처치 코인 지급)
+      const gainedCoins = typeof m.rewardCoins === 'number' ? m.rewardCoins : (m.isBoss ? 100 : 50);
       if (gainedCoins > 0) {
         this.saveData.coins = (this.saveData.coins || 0) + gainedCoins;
         if (!opts.deferVisualDefeat && this.fx) {
@@ -13354,7 +13355,7 @@
                 <div class="mp-endless-guide-row"><strong>⬆️ 캐릭터 영입·강화 그대로 연동:</strong> 상점에서 영입한 동료와 <b>강화 단계(+1~+5강 및 +5강 추가 능력)</b>가 무한 던전 내 캐릭터에도 <b>그대로 적용</b>됩니다. 동료를 많이 영입하고 강화할수록 고층 돌파에 유리합니다.</div>
                 <div class="mp-endless-guide-row"><strong>❤️ 체력 30 &amp; 👑 7W 정비소:</strong> 7웨이브 동안 제한된 체력 30으로 생존하며, 7웨이브 보스를 격파하면 <b>체력 완전 회복</b> 후 <b>심연의 축복(3택 1)</b>과 <b>동료 교체(3명 중 1명 선택)</b>를 진행합니다.</div>
                 <div class="mp-endless-guide-row"><strong>🛡️ 속성 방패 &amp; 층별 기믹:</strong> 2층부터 매 층 랜드 기믹이 순환하며, 대부분의 적과 보스가 <b>🛡️ 속성 방패</b>(약점 공격 중심 · 비약점 스킬 및 기믹 공격 1/2 피해)를 두릅니다. 10층 이상에서는 약점 외 완전 면역인 <b>🔒 절대 방패</b> 적도 등장합니다.</div>
-                <div class="mp-endless-guide-row"><strong>💎 크리스탈 보상:</strong> 매 층 클리어 시 <b>💎 7 크리스탈</b>을 반복 획득하며, 각 층 최초 돌파 시 <b>💎 층수×3 크리스탈</b> 마일스톤 보너스가 추가로 지급됩니다.</div>
+                <div class="mp-endless-guide-row"><strong>🪙 코인 &amp; 💎 크리스탈 보상:</strong> 몬스터 처치 시 <b>🪙 코인(일반 50 · 보스 100)</b>을 획득하며, 매 층 클리어 시 <b>💎 7 크리스탈</b>과 각 층 최초 돌파 시 <b>💎 층수×3 크리스탈</b> 마일스톤 보너스가 추가로 지급됩니다.</div>
               </div>
               <div class="mp-modal-actions" style="margin-top:8px;display:grid;grid-template-columns:1.25fr 1fr;gap:7px;">
                 <button class="mp-btn mp-btn-gold" id="mp-endless-entry-play" type="button" style="padding:10px 12px;font-size:13px;">▶ 플레이</button>
@@ -18284,7 +18285,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.7 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.8 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
