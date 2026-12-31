@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.33.18
+//@version 0.33.19
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.33.18
+//@display-name 퍼즐온리 블라스트 0.33.19
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.18)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.19)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -1246,8 +1246,8 @@
       icon: '⚜️',
       color: '#fde047',
       reqColor: 1, // 빛
-      reqLabel: '✨ 빛 블록 30개',
-      chargeMax: 30,
+      reqLabel: '✨ 빛 블록 35개',
+      chargeMax: 35,
       baseDestroy: 20,
       cost: 2000,
       element: 1,
@@ -1263,8 +1263,8 @@
       icon: '💎',
       color: '#ff4757',
       reqColor: 0, // 불
-      reqLabel: '🔥 불 블록 30개',
-      chargeMax: 30,
+      reqLabel: '🔥 불 블록 35개',
+      chargeMax: 35,
       baseDestroy: 20,
       cost: 2000,
       element: 0,
@@ -1280,8 +1280,8 @@
       icon: '🌟',
       color: '#fbbf24',
       reqColor: 1, // 빛
-      reqLabel: '✨ 빛 블록 30개',
-      chargeMax: 30,
+      reqLabel: '✨ 빛 블록 35개',
+      chargeMax: 35,
       baseDestroy: 20,
       cost: 2000,
       element: 1,
@@ -1382,8 +1382,8 @@
       icon: '❄️',
       color: '#38bdf8',
       reqColor: 3, // 물
-      reqLabel: '💧 물 블록 30개',
-      chargeMax: 30,
+      reqLabel: '💧 물 블록 35개',
+      chargeMax: 35,
       baseDestroy: 20,
       cost: 2000,
       element: 3,
@@ -1450,8 +1450,8 @@
       icon: '☁️',
       color: '#7c3aed',
       reqColor: 4, // 어둠
-      reqLabel: '🌙 어둠 블록 30개',
-      chargeMax: 30,
+      reqLabel: '🌙 어둠 블록 35개',
+      chargeMax: 35,
       baseDestroy: 20,
       cost: 2000,
       element: 4,
@@ -1518,8 +1518,8 @@
       icon: '💉',
       color: '#9b4dff',
       reqColor: 4, // 어둠
-      reqLabel: '🌙 어둠 블록 30개',
-      chargeMax: 30,
+      reqLabel: '🌙 어둠 블록 35개',
+      chargeMax: 35,
       baseDestroy: 20,
       cost: 2000,
       element: 4,
@@ -19103,7 +19103,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.18 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.19 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
