@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.33.19
+//@version 0.33.20
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.33.19
+//@display-name 퍼즐온리 블라스트 0.33.20
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.19)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.20)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -12937,6 +12937,92 @@
         margin-top: 5px; font-size: 10px; font-weight: 800; color: #a7f3d0;
         display: flex; align-items: center; justify-content: space-between; gap: 6px;
       }
+      #mp-endless-draft-modal, #mp-endless-rest-modal { padding: 8px 12px; }
+      #mp-endless-draft-modal .mp-card,
+      #mp-endless-rest-modal .mp-card {
+        padding: 10px 12px 10px;
+        max-height: 95%;
+        display: flex; flex-direction: column; overflow: hidden;
+      }
+      .mp-endless-scroll {
+        flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;
+        padding: 2px 3px 2px; margin: 0 -3px; -webkit-overflow-scrolling: touch;
+      }
+      #mp-endless-draft-modal .mp-modal-actions,
+      #mp-endless-rest-modal .mp-modal-actions {
+        flex-shrink: 0; padding-top: 7px; margin-top: 4px;
+        border-top: 1px solid rgba(192, 132, 252, 0.22);
+      }
+      .mp-endless-step-bar {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+        margin: 5px 0 6px; flex-shrink: 0;
+      }
+      .mp-endless-step-tab {
+        display: flex; align-items: center; justify-content: center; gap: 4px;
+        padding: 6px 8px; border-radius: 10px; cursor: pointer;
+        font-size: 10.8px; font-weight: 900;
+        background: rgba(15, 23, 42, 0.58);
+        border: 1.6px solid rgba(192, 132, 252, 0.34);
+        color: #cbd5e1;
+        transition: border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
+      }
+      .mp-endless-step-tab.active {
+        border-color: #fde047;
+        background: linear-gradient(135deg, rgba(124, 58, 237, 0.62), rgba(30, 27, 75, 0.94));
+        color: #fef08a;
+        box-shadow: 0 0 12px rgba(253, 224, 71, 0.28);
+      }
+      .mp-endless-step-tab.done:not(.active) {
+        border-color: rgba(52, 211, 153, 0.65);
+        color: #a7f3d0;
+      }
+      .mp-endless-step-tab:disabled { opacity: 0.45; cursor: not-allowed; }
+      .mp-endless-carousel-wrap {
+        margin: 4px 0 2px; text-align: center;
+      }
+      .mp-endless-carousel-wrap .mp-shop-carousel {
+        border-color: rgba(192, 132, 252, 0.52);
+        background: linear-gradient(180deg, rgba(30, 18, 66, 0.92) 0%, rgba(13, 10, 34, 0.96) 100%);
+      }
+      .mp-endless-carousel-wrap .mp-shop-carousel.equipped {
+        border-color: #fde047;
+        box-shadow: inset 0 0 20px rgba(253, 224, 71, 0.14), 0 0 16px rgba(253, 224, 71, 0.24);
+      }
+      .mp-endless-carousel-wrap .mp-shop-stage {
+        height: clamp(102px, 16.5vh, 132px);
+      }
+      .mp-endless-carousel-wrap .mp-shop-hero {
+        width: clamp(96px, 15.5vh, 124px); height: clamp(96px, 15.5vh, 124px);
+      }
+      .mp-endless-carousel-wrap .mp-shop-act button {
+        width: 100%; padding: 8px 10px; border-radius: 10px; font-size: 12px; font-weight: 900;
+        cursor: pointer; border: 1.8px solid rgba(253, 224, 71, 0.65);
+        background: linear-gradient(180deg, #7c3aed 0%, #5b21b6 100%); color: #fffef5;
+        transition: transform 0.1s ease, filter 0.12s ease;
+      }
+      .mp-endless-carousel-wrap .mp-shop-act button:active:not(:disabled) { transform: scale(0.97); }
+      .mp-endless-carousel-wrap .mp-shop-act button.picked {
+        background: linear-gradient(180deg, #16a34a 0%, #15803d 100%);
+        border-color: #86efac; color: #f0fdf4;
+      }
+      .mp-endless-carousel-wrap .mp-shop-act button:disabled {
+        opacity: 0.48; cursor: not-allowed;
+      }
+      .mp-endless-unrec-badge {
+        font-size: 9.2px; font-weight: 800; color: #cbd5e1;
+        background: rgba(51, 65, 85, 0.85); border: 1px solid rgba(148, 163, 184, 0.55);
+        padding: 1.5px 6px; border-radius: 999px;
+      }
+      .mp-rest-summary-strip {
+        padding: 5px 8px; border-radius: 9px; margin-bottom: 6px; text-align: left;
+        background: rgba(15, 23, 42, 0.64); border: 1px solid rgba(192, 132, 252, 0.42);
+        font-size: 10px; font-weight: 800; color: #e9d5ff; line-height: 1.38;
+      }
+      .mp-rest-out-detail {
+        margin: 4px 0 6px; padding: 5px 8px; border-radius: 9px; text-align: left;
+        background: rgba(190, 24, 93, 0.16); border: 1px solid rgba(251, 113, 133, 0.48);
+        font-size: 10px; color: #fecdd3; line-height: 1.35; font-weight: 700;
+      }
       #mp-endless-entry-modal, #mp-endless-draft-modal, #mp-endless-rest-modal { z-index: 62; }
       .mp-endless-entry-stats {
         display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px;
@@ -13644,54 +13730,68 @@
             </div>
           </div>
 
-          <!-- Endless Dungeon: Start Draft Modal (보유 동료 중 무작위 6종 → 4명 선택) -->
+          <!-- Endless Dungeon: Start Draft Modal (무작위 6명 중 4명 가로 슬라이드 선택) -->
           <div class="mp-modal" id="mp-endless-draft-modal">
             <div class="mp-card mp-endless-card">
               <div class="mp-endless-badge">🌌 ENDGAME · 5색 보드 · 4인 출격</div>
-              <h2 style="margin-bottom:2px;">🌌 무한 던전 출격 편성</h2>
-              <p id="mp-endless-draft-sub" style="margin-bottom:4px;">전체 동료 중 무작위 6명이 제시됩니다. 함께할 4명을 선택하세요! (미영입 동료는 +0강)</p>
-              <div class="mp-endless-rules">
-                <span class="mp-endless-rule-chip">🎨 5색 보드</span>
-                <span class="mp-endless-rule-chip">❤️ 체력 30</span>
-                <span class="mp-endless-rule-chip">👑 7W마다 보스·회복</span>
-                <span class="mp-endless-rule-chip">🛡️ 속성 방패 적</span>
+              <h2 style="margin-bottom:2px;font-size:17px;">🌌 무한 던전 출격 편성</h2>
+              <p id="mp-endless-draft-sub" style="margin-bottom:4px;font-size:10.8px;">무작위 6명 중 함께할 4명을 좌우 슬라이드로 확인하고 고르세요! (미영입 +0강)</p>
+              <div class="mp-shop-party-bar" id="mp-endless-draft-slots" style="margin-bottom:5px;flex-shrink:0;"></div>
+              <div class="mp-endless-scroll">
+                <div class="mp-endless-carousel-wrap" id="mp-endless-draft-grid"></div>
               </div>
-              <div class="mp-draft-grid" id="mp-endless-draft-grid"></div>
-              <div class="mp-modal-actions" style="margin-top:8px;display:grid;grid-template-columns:0.8fr 1.6fr;gap:7px;">
+              <div class="mp-modal-actions" style="display:grid;grid-template-columns:0.75fr 1.65fr;gap:7px;">
                 <button class="mp-btn" id="mp-endless-draft-cancel" type="button">취소</button>
                 <button class="mp-btn mp-btn-gold" id="mp-endless-draft-go" type="button" disabled>4명을 선택하세요 (0/4)</button>
               </div>
             </div>
           </div>
 
-          <!-- Endless Dungeon: 7W Boss Clear Rest Shop Modal (회복 + 축복 3택1 + 동료 3명 교체 선택) -->
+          <!-- Endless Dungeon: 7W Boss Clear Rest Shop Modal (Part 1: 심연의 축복 → Part 2: 동료 편성 슬라이드) -->
           <div class="mp-modal" id="mp-endless-rest-modal">
             <div class="mp-card mp-endless-card">
               <div class="mp-endless-badge" id="mp-endless-rest-badge">👑 1층 보스 격파 · 심연 정비소</div>
-              <h2 id="mp-endless-rest-title" style="margin-bottom:2px;">❤️ 체력 30/30 완전 회복!</h2>
-              <div class="mp-rest-milestone" id="mp-endless-rest-ms" style="display:none;"></div>
-              <div class="mp-rest-preview" id="mp-endless-rest-preview"></div>
-
-              <div class="mp-rest-sec-title">
-                <span>✨ 1. 심연의 축복 선택 (필수 · 3택 1)</span>
-                <span id="mp-endless-rest-bcount" style="font-size:9.8px;color:#c4b5fd;"></span>
-              </div>
-              <div class="mp-bless-list" id="mp-endless-rest-blessings"></div>
-
-              <div class="mp-rest-sec-title" style="margin-top:10px;">
-                <span>🔄 2. 동료 교체 (선택 · 1명 교체 가능)</span>
-                <button class="mp-btn" id="mp-endless-swap-clear" type="button" style="padding:2px 7px;font-size:9.5px;">교체 안 함</button>
-              </div>
-              <div id="mp-endless-swap-wrap">
-                <div style="font-size:9.5px;color:#cbd5e1;text-align:left;margin-bottom:3px;">내 동행 동료 (교체할 1명 선택):</div>
-                <div class="mp-swap-mini-grid" id="mp-endless-rest-party"></div>
-                <div style="font-size:9.5px;color:#cbd5e1;text-align:left;margin:6px 0 2px;">제시된 대기 동료 3명 (영입할 1명 선택):</div>
-                <div class="mp-swap-offer-grid" id="mp-endless-rest-offers"></div>
-                <div class="mp-swap-status" id="mp-endless-swap-status"></div>
+              <div class="mp-endless-step-bar" id="mp-endless-rest-steps">
+                <button class="mp-endless-step-tab active" id="mp-endless-step-bless" type="button">1. ✨ 심연의 축복</button>
+                <button class="mp-endless-step-tab" id="mp-endless-step-swap" type="button" disabled>2. 🔄 동료 편성</button>
               </div>
 
-              <div class="mp-modal-actions" style="margin-top:10px;">
-                <button class="mp-btn mp-btn-gold" id="mp-endless-rest-go" type="button" style="width:100%;padding:10px 12px;" disabled>축복을 1개 선택하세요</button>
+              <div class="mp-endless-scroll">
+                <!-- Part 1: 회복 · 보상 · 다음 구역 예고 · 심연의 축복 선택 -->
+                <div id="mp-endless-rest-part-bless">
+                  <h2 id="mp-endless-rest-title" style="margin-bottom:2px;font-size:16px;">❤️ 체력 30/30 완전 회복!</h2>
+                  <div class="mp-rest-milestone" id="mp-endless-rest-ms" style="display:none;"></div>
+                  <div class="mp-rest-preview" id="mp-endless-rest-preview"></div>
+
+                  <div class="mp-rest-sec-title">
+                    <span>✨ 심연의 축복 선택 (필수 · 3택 1)</span>
+                    <span id="mp-endless-rest-bcount" style="font-size:9.8px;color:#c4b5fd;"></span>
+                  </div>
+                  <div class="mp-bless-list" id="mp-endless-rest-blessings"></div>
+                </div>
+
+                <!-- Part 2: 동료 교체 편성 (내 4인 선택 + 대기 동료 3인 가로 슬라이드) -->
+                <div id="mp-endless-rest-part-swap" style="display:none;">
+                  <div class="mp-rest-summary-strip" id="mp-endless-rest-summary"></div>
+                  <div class="mp-rest-sec-title" style="margin-top:2px;">
+                    <span>👥 내 동행 동료 (교체할 1명 선택 · 선택 사항)</span>
+                    <button class="mp-btn" id="mp-endless-swap-clear" type="button" style="padding:2px 7px;font-size:9.5px;">선택 초기화</button>
+                  </div>
+                  <div id="mp-endless-swap-wrap">
+                    <div class="mp-swap-mini-grid" id="mp-endless-rest-party"></div>
+                    <div class="mp-rest-out-detail" id="mp-endless-rest-out-detail" style="display:none;"></div>
+                    <div class="mp-rest-sec-title" style="margin-top:6px;margin-bottom:3px;">
+                      <span>🌟 제시된 대기 동료 (좌우 슬라이드로 능력 확인)</span>
+                    </div>
+                    <div class="mp-endless-carousel-wrap" id="mp-endless-rest-offers"></div>
+                    <div class="mp-swap-status" id="mp-endless-swap-status"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mp-modal-actions" id="mp-endless-rest-actions" style="display:flex;gap:7px;">
+                <button class="mp-btn" id="mp-endless-rest-back" type="button" style="display:none;flex:0.85;">← 축복 다시 고르기</button>
+                <button class="mp-btn mp-btn-gold" id="mp-endless-rest-go" type="button" style="flex:1.5;padding:10px 12px;" disabled>✨ 심연의 축복을 1개 선택하세요</button>
               </div>
             </div>
           </div>
@@ -14769,6 +14869,26 @@
       game.startEndless(party, true);
       if (scheduleFitFn) scheduleFitFn();
     });
+    document.getElementById('mp-endless-step-bless')?.addEventListener('click', () => {
+      if (!endlessRestUiState || endlessRestUiState.step === 'blessing') return;
+      endlessRestUiState.step = 'blessing';
+      sound?.playPop?.(1, 2, false);
+      renderEndlessRestModal();
+    });
+    document.getElementById('mp-endless-step-swap')?.addEventListener('click', () => {
+      if (!endlessRestUiState || !endlessRestUiState.pickedBlessing) return;
+      const offers = Array.isArray(endlessRestUiState.restData?.swapOffers) ? endlessRestUiState.restData.swapOffers : [];
+      if (offers.length === 0 || endlessRestUiState.step === 'swap') return;
+      endlessRestUiState.step = 'swap';
+      sound?.playPop?.(1, 3, false);
+      renderEndlessRestModal();
+    });
+    document.getElementById('mp-endless-rest-back')?.addEventListener('click', () => {
+      if (!endlessRestUiState) return;
+      endlessRestUiState.step = 'blessing';
+      sound?.playPop?.(1, 2, false);
+      renderEndlessRestModal();
+    });
     document.getElementById('mp-endless-swap-clear')?.addEventListener('click', () => {
       if (!endlessRestUiState) return;
       endlessRestUiState.swapOutId = null;
@@ -14777,6 +14897,13 @@
     });
     document.getElementById('mp-endless-rest-go')?.addEventListener('click', () => {
       if (!endlessRestUiState || !endlessRestUiState.pickedBlessing || !game) return;
+      const offers = Array.isArray(endlessRestUiState.restData?.swapOffers) ? endlessRestUiState.restData.swapOffers : [];
+      if (endlessRestUiState.step === 'blessing' && offers.length > 0) {
+        endlessRestUiState.step = 'swap';
+        sound?.playPop?.(1, 3, false);
+        renderEndlessRestModal();
+        return;
+      }
       const choice = {
         blessingId: endlessRestUiState.pickedBlessing,
         swapOutId: endlessRestUiState.swapOutId && endlessRestUiState.swapInId ? endlessRestUiState.swapOutId : null,
@@ -14989,6 +15116,22 @@
         } else if (e.key === 'ArrowRight') {
           e.preventDefault();
           stepShopCarousel(1);
+        }
+      } else if (isOpen && document.getElementById('mp-endless-draft-modal')?.classList.contains('show')) {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          stepEndlessDraftCarousel(-1);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          stepEndlessDraftCarousel(1);
+        }
+      } else if (isOpen && endlessRestUiState?.step === 'swap' && document.getElementById('mp-endless-rest-modal')?.classList.contains('show')) {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          stepEndlessRestOfferCarousel(-1);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          stepEndlessRestOfferCarousel(1);
         }
       }
     };
@@ -16226,6 +16369,176 @@
     }
   }
 
+  function renderEndlessCompanionCarousel(containerEl, opts) {
+    if (!containerEl || !opts || !Array.isArray(opts.ids) || opts.ids.length === 0) {
+      if (containerEl) containerEl.innerHTML = '';
+      return;
+    }
+    const {
+      ids,
+      activeIdx: rawIdx = 0,
+      selectedSet = new Set(),
+      selectedRankMap = null,
+      navPrefix = '후보',
+      actionHtml = '',
+      onStep,
+      onJump,
+      onAction,
+    } = opts;
+    const total = ids.length;
+    const activeIdx = ((rawIdx % total) + total) % total;
+    const sid = ids[activeIdx];
+    const sk = HERO_SKILLS[sid];
+    if (!sk) return;
+
+    const canSlide = total > 1;
+    const prevSk = canSlide ? HERO_SKILLS[ids[(activeIdx - 1 + total) % total]] : null;
+    const nextSk = canSlide ? HERO_SKILLS[ids[(activeIdx + 1) % total]] : null;
+
+    const recruited = isCompanionRecruited(sid, saveData);
+    const lv = getSkillLevel(sid, saveData);
+    const isSel = selectedSet.has(sid);
+    const rankNum = selectedRankMap && selectedRankMap.has(sid) ? selectedRankMap.get(sid) : null;
+
+    const renderPeekInner = (peer) => {
+      const pImg = getCompanionPortrait(peer);
+      if (pImg) return `<img class="mp-shop-peek-img" src="${pImg}" alt="${peer.name}" draggable="false" />`;
+      return `<div class="mp-shop-peek-orb" style="background:radial-gradient(circle at 35% 30%, #fffbeb 0%, ${peer.color || '#f59e0b'} 65%, #1e1b4b 100%);">${peer.icon}</div>`;
+    };
+
+    const portrait = getCompanionPortrait(sk);
+    const heroInner = portrait
+      ? `<img class="mp-shop-hero-img" src="${portrait}" alt="${sk.name}" draggable="false" />`
+      : `<div class="mp-shop-hero-orb" style="background:radial-gradient(circle at 35% 30%, #fffbeb 0%, ${sk.color || '#f59e0b'} 65%, #1e1b4b 100%);">${sk.icon}</div>`;
+
+    const reqBlk = BLOCKS[sk.reqColor];
+    const dmgBlk = typeof sk.element === 'number' ? BLOCKS[sk.element] : null;
+    const elBadgeTxt = reqBlk && dmgBlk && sk.element !== sk.reqColor
+      ? `${reqBlk.emoji}→${dmgBlk.emoji} ${dmgBlk.name}`
+      : (reqBlk ? `${reqBlk.emoji} ${reqBlk.name}` : sk.icon);
+
+    const lvBadge = recruited
+      ? (lv > 0 ? `<span class="mp-shop-lv">+${lv}</span>` : `<span class="mp-endless-unrec-badge">+0</span>`)
+      : `<span class="mp-endless-unrec-badge">+0·미영입</span>`;
+    const skNameHtml = sk.skillName && sk.skillName !== sk.name
+      ? `<span class="mp-shop-skname">${sk.icon || '⚡'} ${sk.skillName}</span>`
+      : '';
+    const effReqLabel = recruited ? getEffectiveSkillReqLabel(sk, saveData) : sk.reqLabel;
+    const effBaseDesc = getEffectiveSkillBaseDesc(sk, recruited ? saveData : null);
+    const subDescHtml = sk.subDesc
+      ? `<div class="mp-shop-subdesc${lv >= 5 ? ' unlocked' : ''}">${lv >= 5 ? '✨ +5강 추가' : '🔒 +5강 추가'}: ${sk.subDesc}.</div>`
+      : '';
+
+    const heroBadge = isSel
+      ? `<span class="mp-shop-hero-badge">${rankNum ? `✓ 출격 #${rankNum}` : '✓ 선택됨'}</span>`
+      : '';
+
+    const dotsHtml = ids.map((itemId, idx) => {
+      const itemSk = HERO_SKILLS[itemId];
+      const cls = ['mp-shop-dot', idx === activeIdx ? 'active' : '', selectedSet.has(itemId) ? 'eq' : ''].filter(Boolean).join(' ');
+      return `<button type="button" class="${cls}" data-ec-idx="${idx}" title="${itemSk?.name || itemId}"></button>`;
+    }).join('');
+
+    containerEl.innerHTML = `
+      <div class="mp-shop-carousel ${isSel ? 'equipped' : ''}" style="--mp-shop-glow:${sk.color || '#c084fc'}66;">
+        <div class="mp-shop-nav">
+          <button type="button" class="mp-shop-nav-btn" data-ec-dir="-1" ${canSlide ? '' : 'disabled'} title="이전 동료 (←)">‹</button>
+          <div class="mp-shop-nav-mid">
+            <div class="mp-shop-nav-line">${navPrefix} ${activeIdx + 1} / ${total}${canSlide ? ' · 좌우 슬라이드' : ''}</div>
+            ${canSlide ? `<div class="mp-shop-dots">${dotsHtml}</div>` : ''}
+          </div>
+          <button type="button" class="mp-shop-nav-btn" data-ec-dir="1" ${canSlide ? '' : 'disabled'} title="다음 동료 (→)">›</button>
+        </div>
+
+        <div class="mp-shop-stage" data-ec-stage="1">
+          ${prevSk ? `<button type="button" class="mp-shop-peek left" data-ec-dir="-1" title="${prevSk.name} 보기">${renderPeekInner(prevSk)}</button>` : ''}
+          <div class="mp-shop-hero">${heroInner}</div>
+          ${nextSk ? `<button type="button" class="mp-shop-peek right" data-ec-dir="1" title="${nextSk.name} 보기">${renderPeekInner(nextSk)}</button>` : ''}
+          <span class="mp-shop-hero-el">${elBadgeTxt}</span>
+          ${heroBadge}
+        </div>
+
+        <div class="mp-shop-name-wrap">
+          <div class="mp-shop-name">${sk.name} ${lvBadge}</div>
+          <div class="mp-shop-submeta">
+            ${skNameHtml}
+            <span class="mp-shop-req ${lv > 0 ? 'boosted' : ''}">${effReqLabel}</span>
+          </div>
+        </div>
+
+        <div class="mp-shop-divider"></div>
+
+        <div class="mp-shop-desc-box">
+          <div class="mp-shop-desc">${effBaseDesc}</div>
+          ${subDescHtml}
+        </div>
+
+        ${actionHtml ? `<div class="mp-shop-act">${actionHtml}</div>` : ''}
+      </div>
+    `;
+
+    if (typeof onStep === 'function') {
+      containerEl.querySelectorAll('button[data-ec-dir]').forEach((btn) => {
+        btn.addEventListener('click', () => onStep(Number(btn.dataset.ecDir) || 0));
+      });
+    }
+    if (typeof onJump === 'function') {
+      containerEl.querySelectorAll('button[data-ec-idx]').forEach((dot) => {
+        dot.addEventListener('click', () => {
+          const idx = Number(dot.dataset.ecIdx);
+          if (Number.isInteger(idx) && idx !== activeIdx) onJump(idx);
+        });
+      });
+    }
+    if (typeof onAction === 'function') {
+      containerEl.querySelectorAll('button[data-ec-act]').forEach((btn) => {
+        btn.addEventListener('click', () => onAction(btn.dataset.ecAct, sid));
+      });
+    }
+
+    const stageEl = containerEl.querySelector('[data-ec-stage="1"]');
+    if (stageEl && canSlide && typeof onStep === 'function') {
+      let dragStartX = null;
+      let dragStartY = null;
+      stageEl.addEventListener('pointerdown', (e) => {
+        if (e.target && e.target.closest && e.target.closest('button[data-ec-dir]')) return;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+      });
+      const endDrag = (e) => {
+        if (dragStartX == null) return;
+        const dx = e.clientX - dragStartX;
+        const dy = e.clientY - dragStartY;
+        dragStartX = null;
+        dragStartY = null;
+        if (Math.abs(dx) >= 34 && Math.abs(dx) > Math.abs(dy) * 1.1) {
+          onStep(dx < 0 ? 1 : -1);
+        }
+      };
+      stageEl.addEventListener('pointerup', endDrag);
+      stageEl.addEventListener('pointercancel', () => { dragStartX = null; dragStartY = null; });
+      let wheelLock = 0;
+      stageEl.addEventListener('wheel', (e) => {
+        const now = Date.now();
+        if (now - wheelLock < 220) return;
+        const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (Math.abs(delta) >= 18) {
+          e.preventDefault();
+          wheelLock = now;
+          onStep(delta > 0 ? 1 : -1);
+        }
+      }, { passive: false });
+    }
+  }
+
+  function stepEndlessDraftCarousel(delta) {
+    if (!endlessDraftState || !Array.isArray(endlessDraftState.pool) || endlessDraftState.pool.length <= 1) return;
+    const len = endlessDraftState.pool.length;
+    endlessDraftState.activeIdx = ((endlessDraftState.activeIdx || 0) + delta + len) % len;
+    sound?.playPop?.(1, 2, false);
+    renderEndlessDraftModal();
+  }
+
   function openEndlessDraftModal(returnModalId = null) {
     const pool = rollEndlessDraftPool(saveData, ENDLESS_DRAFT_POOL_SIZE);
     const requiredCount = Math.min(ENDLESS_MAX_COMPANIONS, pool.length);
@@ -16234,6 +16547,7 @@
       picked: pool.length <= requiredCount ? [...pool] : [],
       requiredCount,
       returnModalId,
+      activeIdx: 0,
     };
     renderEndlessDraftModal();
     const modal = document.getElementById('mp-endless-draft-modal');
@@ -16241,46 +16555,91 @@
   }
 
   function renderEndlessDraftModal() {
-    const grid = document.getElementById('mp-endless-draft-grid');
+    const wrapEl = document.getElementById('mp-endless-draft-grid');
+    const slotsEl = document.getElementById('mp-endless-draft-slots');
     const subEl = document.getElementById('mp-endless-draft-sub');
     const goBtn = document.getElementById('mp-endless-draft-go');
-    if (!grid || !endlessDraftState) return;
+    if (!wrapEl || !endlessDraftState) return;
     const { pool, picked, requiredCount } = endlessDraftState;
-    if (subEl) {
-      subEl.textContent = `전체 동료 중 무작위 ${pool.length}명이 제시되었습니다. 함께할 ${requiredCount}명을 고르세요! (미영입 동료는 +0강)`;
-    }
-    grid.innerHTML = pool.map((sid) => {
-      const sk = HERO_SKILLS[sid];
-      if (!sk) return '';
-      const selIdx = picked.indexOf(sid);
-      const isSel = selIdx >= 0;
-      const portrait = getCompanionPortrait(sk);
-      const recruited = isCompanionRecruited(sid, saveData);
-      const lv = getSkillLevel(sid, saveData);
-      const lvBadge = recruited
-        ? (lv > 0 ? ` <span style="color:#fde047;">+${lv}</span>` : ` <span style="color:#cbd5e1;font-size:9px;">+0</span>`)
-        : ` <span style="color:#94a3b8;font-size:8.6px;font-weight:800;">+0·미영입</span>`;
-      const reqBlk = BLOCKS[sk.reqColor];
-      const elTag = reqBlk ? `${reqBlk.emoji}${reqBlk.name}` : sk.icon;
-      const bg = `radial-gradient(circle at 50% 42%, rgba(255,251,235,0.3) 0%, ${sk.color || '#7c3aed'}88 65%, rgba(15,23,54,0.92) 100%)`;
-      return `
-        <button class="mp-draft-item ${isSel ? 'selected' : ''}" type="button" data-draft-sid="${sid}">
-          ${isSel ? `<span class="mp-draft-check">✓ ${selIdx + 1}</span>` : ''}
-          <div class="mp-draft-sd" style="background:${bg};">
-            ${portrait ? `<img src="${portrait}" alt="${sk.name}" draggable="false" />` : `<span style="font-size:22px;">${sk.icon}</span>`}
-          </div>
-          <div class="mp-draft-info">
-            <div class="mp-draft-name">${sk.name}${lvBadge}</div>
-            <div class="mp-draft-meta">${elTag} · ${sk.skillName || sk.name}</div>
-            <div class="mp-draft-desc">${getEffectiveSkillBaseDesc(sk, saveData)}</div>
-          </div>
-        </button>`;
-    }).join('');
+    const total = pool.length;
+    if (total === 0) return;
+    const activeIdx = ((endlessDraftState.activeIdx || 0) % total + total) % total;
+    endlessDraftState.activeIdx = activeIdx;
+    const activeSid = pool[activeIdx];
 
-    grid.querySelectorAll('button[data-draft-sid]').forEach((btn) => {
-      btn.addEventListener('click', () => {
+    if (subEl) {
+      subEl.textContent = `무작위 ${total}명 중 함께할 ${requiredCount}명을 좌우 슬라이드로 확인하고 고르세요! (미영입 +0강)`;
+    }
+
+    if (slotsEl) {
+      const chips = [];
+      for (let i = 0; i < requiredCount; i++) {
+        const sid = picked[i];
+        const member = sid ? HERO_SKILLS[sid] : null;
+        if (member) {
+          const isCurrent = member.id === activeSid;
+          const reqBlk = BLOCKS[member.reqColor];
+          chips.push(`
+            <span class="mp-shop-party-chip ${isCurrent ? 'active' : ''}">
+              <button type="button" class="mp-shop-party-chip-go" data-draft-jump="${member.id}" title="${member.name} 보기">${reqBlk ? reqBlk.emoji : member.icon} ${member.name}</button>
+              <button type="button" class="mp-shop-party-chip-x" data-draft-remove="${member.id}" title="${member.name} 선택 해제">✕</button>
+            </span>`);
+        } else {
+          chips.push(`<span class="mp-shop-party-empty">+ 빈 슬롯 ${i + 1}</span>`);
+        }
+      }
+      slotsEl.innerHTML = chips.join('');
+      slotsEl.querySelectorAll('button[data-draft-jump]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const jumpIdx = pool.indexOf(btn.dataset.draftJump);
+          if (jumpIdx >= 0 && endlessDraftState) {
+            endlessDraftState.activeIdx = jumpIdx;
+            sound?.playPop?.(1, 2, false);
+            renderEndlessDraftModal();
+          }
+        });
+      });
+      slotsEl.querySelectorAll('button[data-draft-remove]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!endlessDraftState) return;
+          const idx = endlessDraftState.picked.indexOf(btn.dataset.draftRemove);
+          if (idx >= 0) {
+            endlessDraftState.picked.splice(idx, 1);
+            sound?.playPop?.(1, 2, false);
+            renderEndlessDraftModal();
+          }
+        });
+      });
+    }
+
+    const isPicked = picked.includes(activeSid);
+    const isFull = picked.length >= requiredCount;
+    let actionHtml = '';
+    if (isPicked) {
+      actionHtml = `<button type="button" class="picked" data-ec-act="toggle">✅ 출격 선택됨 (클릭 시 해제)</button>`;
+    } else if (!isFull) {
+      actionHtml = `<button type="button" data-ec-act="toggle">➕ 출격 명단에 추가 (${picked.length}/${requiredCount})</button>`;
+    } else {
+      actionHtml = `<button type="button" disabled>⚠️ ${requiredCount}명 가득 참 (상단 ✕로 해제 후 추가)</button>`;
+    }
+
+    const rankMap = new Map(picked.map((id, i) => [id, i + 1]));
+    renderEndlessCompanionCarousel(wrapEl, {
+      ids: pool,
+      activeIdx,
+      selectedSet: new Set(picked),
+      selectedRankMap: rankMap,
+      navPrefix: '출격 후보',
+      actionHtml,
+      onStep: (delta) => stepEndlessDraftCarousel(delta),
+      onJump: (idx) => {
         if (!endlessDraftState) return;
-        const sid = btn.dataset.draftSid;
+        endlessDraftState.activeIdx = idx;
+        sound?.playPop?.(1, 2, false);
+        renderEndlessDraftModal();
+      },
+      onAction: (_act, sid) => {
+        if (!endlessDraftState) return;
         const idx = endlessDraftState.picked.indexOf(sid);
         if (idx >= 0) {
           endlessDraftState.picked.splice(idx, 1);
@@ -16291,7 +16650,7 @@
         }
         sound?.playPop?.(1, 3, false);
         renderEndlessDraftModal();
-      });
+      },
     });
 
     if (goBtn) {
@@ -16303,13 +16662,24 @@
     }
   }
 
+  function stepEndlessRestOfferCarousel(delta) {
+    if (!endlessRestUiState) return;
+    const offers = Array.isArray(endlessRestUiState.restData?.swapOffers) ? endlessRestUiState.restData.swapOffers : [];
+    if (offers.length <= 1) return;
+    endlessRestUiState.offerIdx = ((endlessRestUiState.offerIdx || 0) + delta + offers.length) % offers.length;
+    sound?.playPop?.(1, 2, false);
+    renderEndlessRestModal();
+  }
+
   function openEndlessRestModal(restData) {
     if (!restData) return;
     endlessRestUiState = {
       restData,
+      step: 'blessing',
       pickedBlessing: null,
       swapOutId: null,
       swapInId: null,
+      offerIdx: 0,
     };
     renderEndlessRestModal();
     const modal = document.getElementById('mp-endless-rest-modal');
@@ -16319,89 +16689,127 @@
   function renderEndlessRestModal() {
     if (!endlessRestUiState || !game || !game.endlessState) return;
     const { restData, pickedBlessing, swapOutId, swapInId } = endlessRestUiState;
+    const offers = Array.isArray(restData.swapOffers) ? restData.swapOffers : [];
+    if (endlessRestUiState.step === 'swap' && offers.length === 0) {
+      endlessRestUiState.step = 'blessing';
+    }
+    const step = endlessRestUiState.step || 'blessing';
     const es = game.endlessState;
+
     const badgeEl = document.getElementById('mp-endless-rest-badge');
+    const stepBlessBtn = document.getElementById('mp-endless-step-bless');
+    const stepSwapBtn = document.getElementById('mp-endless-step-swap');
+    const partBlessEl = document.getElementById('mp-endless-rest-part-bless');
+    const partSwapEl = document.getElementById('mp-endless-rest-part-swap');
     const titleEl = document.getElementById('mp-endless-rest-title');
     const msEl = document.getElementById('mp-endless-rest-ms');
     const previewEl = document.getElementById('mp-endless-rest-preview');
+    const summaryEl = document.getElementById('mp-endless-rest-summary');
     const bCountEl = document.getElementById('mp-endless-rest-bcount');
     const blessEl = document.getElementById('mp-endless-rest-blessings');
     const swapWrap = document.getElementById('mp-endless-swap-wrap');
     const partyEl = document.getElementById('mp-endless-rest-party');
+    const outDetailEl = document.getElementById('mp-endless-rest-out-detail');
     const offersEl = document.getElementById('mp-endless-rest-offers');
     const statusEl = document.getElementById('mp-endless-swap-status');
+    const backBtn = document.getElementById('mp-endless-rest-back');
     const goBtn = document.getElementById('mp-endless-rest-go');
 
     if (badgeEl) badgeEl.textContent = `👑 ${restData.clearedFloor}층 보스 격파 (Wave ${restData.clearedWave}) · 심연 정비소`;
-    if (titleEl) {
-      const nextMaxHp = game.maxHeroHp + (pickedBlessing === 'max_hp' ? 6 : 0);
-      titleEl.textContent = `❤️ 체력 ${nextMaxHp}/${nextMaxHp} 완전 회복!`;
-    }
-    if (msEl) {
-      const crysGain = Number(restData.crystalReward) || ENDLESS_FLOOR_CRYSTAL_REWARD;
-      const ms = restData.milestoneReward;
-      const parts = [`💎 ${restData.clearedFloor}층 클리어 보상: +${crysGain} 크리스탈 (보유 💎${(saveData?.crystals || 0).toLocaleString()})`];
-      if (ms && ms.crystals > 0) {
-        parts.push(`🏆 최초 ${ms.floor}층(${ms.wave}W) 돌파 마일스톤: 💎 +${ms.crystals.toLocaleString()} 크리스탈!`);
-      } else if (ms && ms.coins > 0) {
-        parts.push(`🏆 최초 ${ms.floor}층(${ms.wave}W) 돌파 마일스톤: 🪙 +${ms.coins.toLocaleString()} 코인!`);
-      }
-      msEl.innerHTML = parts.join('<br/>');
-      msEl.style.display = '';
-    }
-    if (previewEl && restData.nextFloor) {
-      const nf = restData.nextFloor;
-      const wk = BLOCKS[nf.bossWeakness] || BLOCKS[0];
-      const nextStartW = (restData.clearedWave || 7) + 1;
-      const nextBossW = nextStartW + ENDLESS_BOSS_INTERVAL - 1;
-      const isStrictFloor = (nf.floor || 1) >= ENDLESS_STRICT_MIN_FLOOR;
-      const nextMobAtk = getEndlessEnemyAtkDmg(nf.floor, false);
-      const nextBossAtk = getEndlessEnemyAtkDmg(nf.floor, true);
-      const bossShieldTag = isStrictFloor
-        ? `<b style="color:#fca5a5;">🔒${wk.emoji}${wk.name} 절대 방패 (완전 면역)</b>`
-        : `<b style="color:#fde047;">🛡️${wk.emoji}${wk.name} 전용 방패</b>`;
-      previewEl.innerHTML =
-        `🔮 <b>다음 구역 (${nf.floor}층 · W.${nextStartW}~${nextBossW})</b>: ${nf.themeLabel} · <b style="color:#fda4af;">⚔️ 일반 ${nextMobAtk} / 보스 ${nextBossAtk}</b>${isStrictFloor ? ' · <b style="color:#fca5a5;">🔒 절대 방패 출현</b>' : ''}<br/>` +
-        `👑 <b>${nf.floor}층 보스 예고</b>: ${nf.bossName} (${bossShieldTag})`;
-    }
-    if (bCountEl) {
-      const totalStacks = Object.values(es.blessings || {}).reduce((s, v) => s + (v || 0), 0);
-      bCountEl.textContent = `보유 축복 ${totalStacks}개`;
-    }
-    if (blessEl) {
-      blessEl.innerHTML = (restData.blessings || []).map((bid) => {
-        const b = ENDLESS_BLESSING_MAP[bid];
-        if (!b) return '';
-        const curStacks = es.blessings?.[bid] || 0;
-        const isSel = pickedBlessing === bid;
-        return `
-          <button class="mp-bless-btn ${isSel ? 'selected' : ''}" type="button" data-bless-id="${bid}">
-            <span class="mp-bless-ico">${b.icon}</span>
-            <div style="flex:1;min-width:0;">
-              <div class="mp-bless-name">${b.name}${curStacks > 0 ? ` <span style="color:#c4b5fd;font-size:10px;">(현재 ×${curStacks} → ×${curStacks + 1})</span>` : ''}</div>
-              <div class="mp-bless-desc">${b.desc}</div>
-            </div>
-            ${isSel ? '<span style="font-size:12px;font-weight:900;color:#fde047;">✓</span>' : ''}
-          </button>`;
-      }).join('');
-      blessEl.querySelectorAll('button[data-bless-id]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          if (!endlessRestUiState) return;
-          endlessRestUiState.pickedBlessing = btn.dataset.blessId;
-          sound?.playPop?.(1, 4, false);
-          renderEndlessRestModal();
-        });
-      });
-    }
 
-    const offers = Array.isArray(restData.swapOffers) ? restData.swapOffers : [];
-    const curParty = Array.isArray(es.party) ? es.party : [];
-    if (swapWrap) {
-      if (offers.length === 0) {
-        if (partyEl) partyEl.innerHTML = '';
-        if (offersEl) offersEl.innerHTML = '';
-        if (statusEl) statusEl.textContent = '교체 가능한 추가 동료가 없어 현재 편성을 유지합니다.';
-      } else {
+    if (stepBlessBtn) {
+      stepBlessBtn.classList.toggle('active', step === 'blessing');
+      stepBlessBtn.classList.toggle('done', Boolean(pickedBlessing));
+      stepBlessBtn.textContent = pickedBlessing ? '1. ✓ 심연의 축복' : '1. ✨ 심연의 축복';
+    }
+    if (stepSwapBtn) {
+      stepSwapBtn.style.display = offers.length > 0 ? '' : 'none';
+      stepSwapBtn.disabled = !pickedBlessing;
+      stepSwapBtn.classList.toggle('active', step === 'swap');
+      stepSwapBtn.classList.toggle('done', Boolean(swapOutId && swapInId));
+      stepSwapBtn.textContent = (swapOutId && swapInId) ? '2. ✓ 동료 교체' : '2. 🔄 동료 편성';
+    }
+    if (partBlessEl) partBlessEl.style.display = step === 'blessing' ? '' : 'none';
+    if (partSwapEl) partSwapEl.style.display = step === 'swap' ? '' : 'none';
+
+    const nf = restData.nextFloor;
+    const nextFloorNum = nf?.floor || ((restData.clearedFloor || 1) + 1);
+    const nextWaveNum = (restData.clearedWave || 7) + 1;
+
+    if (step === 'blessing') {
+      if (titleEl) {
+        const nextMaxHp = game.maxHeroHp + (pickedBlessing === 'max_hp' ? 6 : 0);
+        titleEl.textContent = `❤️ 체력 ${nextMaxHp}/${nextMaxHp} 완전 회복!`;
+      }
+      if (msEl) {
+        const crysGain = Number(restData.crystalReward) || ENDLESS_FLOOR_CRYSTAL_REWARD;
+        const ms = restData.milestoneReward;
+        const parts = [`💎 ${restData.clearedFloor}층 클리어 보상: +${crysGain} 크리스탈 (보유 💎${(saveData?.crystals || 0).toLocaleString()})`];
+        if (ms && ms.crystals > 0) {
+          parts.push(`🏆 최초 ${ms.floor}층(${ms.wave}W) 돌파 마일스톤: 💎 +${ms.crystals.toLocaleString()} 크리스탈!`);
+        } else if (ms && ms.coins > 0) {
+          parts.push(`🏆 최초 ${ms.floor}층(${ms.wave}W) 돌파 마일스톤: 🪙 +${ms.coins.toLocaleString()} 코인!`);
+        }
+        msEl.innerHTML = parts.join('<br/>');
+        msEl.style.display = '';
+      }
+      if (previewEl && nf) {
+        const wk = BLOCKS[nf.bossWeakness] || BLOCKS[0];
+        const nextStartW = (restData.clearedWave || 7) + 1;
+        const nextBossW = nextStartW + ENDLESS_BOSS_INTERVAL - 1;
+        const isStrictFloor = (nf.floor || 1) >= ENDLESS_STRICT_MIN_FLOOR;
+        const nextMobAtk = getEndlessEnemyAtkDmg(nf.floor, false);
+        const nextBossAtk = getEndlessEnemyAtkDmg(nf.floor, true);
+        const bossShieldTag = isStrictFloor
+          ? `<b style="color:#fca5a5;">🔒${wk.emoji}${wk.name} 절대 방패 (완전 면역)</b>`
+          : `<b style="color:#fde047;">🛡️${wk.emoji}${wk.name} 전용 방패</b>`;
+        previewEl.innerHTML =
+          `🔮 <b>다음 구역 (${nf.floor}층 · W.${nextStartW}~${nextBossW})</b>: ${nf.themeLabel} · <b style="color:#fda4af;">⚔️ 일반 ${nextMobAtk} / 보스 ${nextBossAtk}</b>${isStrictFloor ? ' · <b style="color:#fca5a5;">🔒 절대 방패 출현</b>' : ''}<br/>` +
+          `👑 <b>${nf.floor}층 보스 예고</b>: ${nf.bossName} (${bossShieldTag})`;
+      }
+      if (bCountEl) {
+        const totalStacks = Object.values(es.blessings || {}).reduce((s, v) => s + (v || 0), 0);
+        bCountEl.textContent = `보유 축복 ${totalStacks}개`;
+      }
+      if (blessEl) {
+        blessEl.innerHTML = (restData.blessings || []).map((bid) => {
+          const b = ENDLESS_BLESSING_MAP[bid];
+          if (!b) return '';
+          const curStacks = es.blessings?.[bid] || 0;
+          const isSel = pickedBlessing === bid;
+          return `
+            <button class="mp-bless-btn ${isSel ? 'selected' : ''}" type="button" data-bless-id="${bid}">
+              <span class="mp-bless-ico">${b.icon}</span>
+              <div style="flex:1;min-width:0;">
+                <div class="mp-bless-name">${b.name}${curStacks > 0 ? ` <span style="color:#c4b5fd;font-size:10px;">(현재 ×${curStacks} → ×${curStacks + 1})</span>` : ''}</div>
+                <div class="mp-bless-desc">${b.desc}</div>
+              </div>
+              ${isSel ? '<span style="font-size:12px;font-weight:900;color:#fde047;">✓</span>' : ''}
+            </button>`;
+        }).join('');
+        blessEl.querySelectorAll('button[data-bless-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (!endlessRestUiState) return;
+            endlessRestUiState.pickedBlessing = btn.dataset.blessId;
+            sound?.playPop?.(1, 4, false);
+            renderEndlessRestModal();
+          });
+        });
+      }
+    } else {
+      // Part 2: 동료 교체 편성 (내 4인 + 대기 동료 가로 슬라이드)
+      if (summaryEl) {
+        const bDef = pickedBlessing ? ENDLESS_BLESSING_MAP[pickedBlessing] : null;
+        const wk = nf ? (BLOCKS[nf.bossWeakness] || BLOCKS[0]) : null;
+        const isStrictFloor = (nf?.floor || 1) >= ENDLESS_STRICT_MIN_FLOOR;
+        const bossHint = nf && wk
+          ? ` · 👑 ${nf.floor}층 보스: ${nf.bossName} (${isStrictFloor ? `🔒${wk.emoji}${wk.name} 절대` : `🛡️${wk.emoji}${wk.name}`})`
+          : '';
+        summaryEl.innerHTML = `✨ 선택 축복: <b style="color:#fde047;">${bDef ? `${bDef.icon} ${bDef.name}` : '-'}</b>${bossHint}`;
+      }
+
+      const curParty = Array.isArray(es.party) ? es.party : [];
+      if (swapWrap) {
         if (partyEl) {
           partyEl.innerHTML = curParty.map((sid) => {
             const sk = HERO_SKILLS[sid];
@@ -16434,54 +16842,88 @@
             });
           });
         }
-        if (offersEl) {
-          offersEl.innerHTML = offers.map((sid) => {
-            const sk = HERO_SKILLS[sid];
-            if (!sk) return '';
-            const isIn = swapInId === sid;
-            const portrait = getCompanionPortrait(sk);
-            const recruited = isCompanionRecruited(sid, saveData);
-            const lv = getSkillLevel(sid, saveData);
-            const lvTag = recruited ? (lv > 0 ? `+${lv}` : '+0') : '+0·미영입';
-            const reqBlk = BLOCKS[sk.reqColor];
-            return `
-              <button class="mp-swap-offer-card ${isIn ? 'selected' : ''}" type="button" data-swap-in="${sid}" title="${getEffectiveSkillDesc(sk, saveData)}">
-                ${portrait ? `<img src="${portrait}" alt="${sk.name}" draggable="false" />` : `<span style="font-size:22px;">${sk.icon}</span>`}
-                <div style="font-size:10px;font-weight:900;color:#fffef5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">${reqBlk ? reqBlk.emoji : ''}${sk.name}</div>
-                <div style="font-size:8.4px;color:${lv > 0 ? '#fde047' : '#94a3b8'};font-weight:800;">${lvTag}</div>
-                <div style="font-size:8.6px;color:${isIn ? '#6ee7b7' : '#c4b5fd'};font-weight:800;">${isIn ? '✓ 영입 선택' : (sk.skillName || sk.name)}</div>
-              </button>`;
-          }).join('');
-          offersEl.querySelectorAll('button[data-swap-in]').forEach((btn) => {
-            btn.addEventListener('click', () => {
+
+        if (outDetailEl) {
+          const outSk = swapOutId ? HERO_SKILLS[swapOutId] : null;
+          if (outSk) {
+            const outRec = isCompanionRecruited(outSk.id, saveData);
+            const outLv = getSkillLevel(outSk.id, saveData);
+            const outReq = outRec ? getEffectiveSkillReqLabel(outSk, saveData) : outSk.reqLabel;
+            const outBase = getEffectiveSkillBaseDesc(outSk, outRec ? saveData : null);
+            const outSub = outSk.subDesc
+              ? `<br/><span style="color:${outLv >= 5 ? '#fde047' : '#cbd5e1'};">${outLv >= 5 ? '✨ +5강' : '🔒 +5강'}: ${outSk.subDesc}.</span>`
+              : '';
+            outDetailEl.innerHTML = `🔻 <b>교체 제외: ${outSk.name}</b> (${outReq}) — ${outBase}${outSub}`;
+            outDetailEl.style.display = '';
+          } else {
+            outDetailEl.style.display = 'none';
+            outDetailEl.innerHTML = '';
+          }
+        }
+
+        if (offersEl && offers.length > 0) {
+          const offerIdx = ((endlessRestUiState.offerIdx || 0) % offers.length + offers.length) % offers.length;
+          endlessRestUiState.offerIdx = offerIdx;
+          const activeOfferId = offers[offerIdx];
+          const isIn = swapInId === activeOfferId;
+          const offerActionHtml = isIn
+            ? `<button type="button" class="picked" data-ec-act="toggle-offer">✅ 영입 후보 선택됨 (클릭 시 해제)</button>`
+            : `<button type="button" data-ec-act="toggle-offer">🤝 이 동료로 영입 선택</button>`;
+
+          renderEndlessCompanionCarousel(offersEl, {
+            ids: offers,
+            activeIdx: offerIdx,
+            selectedSet: swapInId ? new Set([swapInId]) : new Set(),
+            navPrefix: '대기 후보',
+            actionHtml: offerActionHtml,
+            onStep: (delta) => stepEndlessRestOfferCarousel(delta),
+            onJump: (idx) => {
               if (!endlessRestUiState) return;
-              const sid = btn.dataset.swapIn;
+              endlessRestUiState.offerIdx = idx;
+              sound?.playPop?.(1, 2, false);
+              renderEndlessRestModal();
+            },
+            onAction: (_act, sid) => {
+              if (!endlessRestUiState) return;
               endlessRestUiState.swapInId = endlessRestUiState.swapInId === sid ? null : sid;
               sound?.playPop?.(1, 3, false);
               renderEndlessRestModal();
-            });
+            },
           });
         }
+
         if (statusEl) {
           if (swapOutId && swapInId && HERO_SKILLS[swapOutId] && HERO_SKILLS[swapInId]) {
             statusEl.innerHTML = `<span>🔄 <b>${HERO_SKILLS[swapOutId].name}</b> → <b style="color:#6ee7b7;">${HERO_SKILLS[swapInId].name}</b> 교체 예정</span>`;
           } else if (swapOutId || swapInId) {
             statusEl.innerHTML = `<span style="color:#fde68a;">교체할 내 동료와 영입할 후보를 둘 다 골라주세요 (미완성 시 유지)</span>`;
           } else {
-            statusEl.innerHTML = `<span style="color:#cbd5e1;">현재 4인 편성 유지 (교체 원할 때만 선택)</span>`;
+            statusEl.innerHTML = `<span style="color:#cbd5e1;">교체하지 않으면 현재 4인 편성을 유지합니다</span>`;
           }
         }
       }
     }
 
+    if (backBtn) {
+      backBtn.style.display = step === 'swap' ? '' : 'none';
+    }
     if (goBtn) {
       const ready = Boolean(pickedBlessing);
       goBtn.disabled = !ready;
-      const nextFloorNum = restData.nextFloor?.floor || ((restData.clearedFloor || 1) + 1);
-      const nextWaveNum = (restData.clearedWave || 7) + 1;
-      goBtn.textContent = ready
-        ? `▶ ${nextFloorNum}층 (Wave ${nextWaveNum}) 출발!`
-        : '✨ 심연의 축복을 1개 선택하세요';
+      if (step === 'blessing') {
+        if (!ready) {
+          goBtn.textContent = '✨ 심연의 축복을 1개 선택하세요';
+        } else if (offers.length > 0) {
+          goBtn.textContent = '다음: 🔄 동료 편성 →';
+        } else {
+          goBtn.textContent = `▶ ${nextFloorNum}층 (Wave ${nextWaveNum}) 출발!`;
+        }
+      } else {
+        const willSwap = Boolean(swapOutId && swapInId && HERO_SKILLS[swapOutId] && HERO_SKILLS[swapInId]);
+        goBtn.textContent = willSwap
+          ? `🔄 교체 후 ${nextFloorNum}층 출발!`
+          : `▶ 편성 유지 · ${nextFloorNum}층 출발!`;
+      }
     }
   }
 
@@ -19103,7 +19545,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.19 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.20 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
