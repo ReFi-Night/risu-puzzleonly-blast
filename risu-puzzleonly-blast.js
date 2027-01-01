@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.33.20
+//@version 0.33.21
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.33.20
+//@display-name 퍼즐온리 블라스트 0.33.21
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.20)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.33.21)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -14610,10 +14610,12 @@
       document.getElementById('mp-shop-modal').classList.remove('show');
       const retId = returnModalAfterShop;
       returnModalAfterShop = null;
-      if (retId && game && game.status === 'gameover') {
+      if (retId === 'mp-clear-modal') {
         document.getElementById(retId)?.classList.add('show');
       } else if (game && game.status === 'gameover') {
-        openStageSelectModalSafe(null);
+        showStartScreen();
+      } else if (retId) {
+        document.getElementById(retId)?.classList.add('show');
       }
       if (scheduleFitFn) scheduleFitFn();
       flushPendingGimmickTutorial();
@@ -14713,7 +14715,7 @@
       document.getElementById('mp-over-modal').classList.remove('show');
       hideStartScreen();
       if (game && game.isEndless) {
-        openEndlessDraftModal('mp-over-modal');
+        openEndlessDraftModal(null);
       } else {
         game.startExpedition();
         if (scheduleFitFn) scheduleFitFn();
@@ -14736,7 +14738,7 @@
     });
     document.getElementById('mp-over-stages').addEventListener('click', () => {
       document.getElementById('mp-over-modal').classList.remove('show');
-      openStageSelect('mp-over-modal');
+      openStageSelect(null);
     });
     const returnToStageSelectFromClear = () => {
       const cm = document.getElementById('mp-clear-modal');
@@ -14793,7 +14795,7 @@
     });
     document.getElementById('mp-over-shop')?.addEventListener('click', () => {
       document.getElementById('mp-over-modal')?.classList.remove('show');
-      openShop('mp-over-modal');
+      openShop(null);
     });
     document.getElementById('mp-over-home').addEventListener('click', () => {
       document.getElementById('mp-over-modal').classList.remove('show');
@@ -14850,8 +14852,11 @@
       document.getElementById('mp-endless-draft-modal')?.classList.remove('show');
       const retId = endlessDraftState?.returnModalId || null;
       endlessDraftState = null;
+      const isActiveRun = Boolean(game && (game.status === 'playing' || game.status === 'animating' || game.status === 'resting'));
       if (retId) {
         document.getElementById(retId)?.classList.add('show');
+      } else if (!isActiveRun) {
+        showStartScreen();
       }
     });
     document.getElementById('mp-endless-draft-go')?.addEventListener('click', () => {
@@ -19545,7 +19550,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.20 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.33.21 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
