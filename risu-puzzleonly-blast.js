@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.24
+//@version 0.34.25
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.24
+//@display-name 퍼즐온리 블라스트 0.34.25
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.24)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.25)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -43,6 +43,7 @@
  * - ✨ v0.34.22 스킨 상점 이모지 변경
  * - 🔥 v0.34.23 화끈한 모드 캐릭터별 토글·스킨 버튼
  * - 👀 v0.34.24 화끈한 모드는 설정에서 켜야 등장, 기본 켜짐
+ * - 🔀 v0.34.25 화끈 토글 왼쪽·스킨 버튼 오른쪽 배치
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -12230,6 +12231,10 @@
         position: absolute; top: 5px; right: 5px; z-index: 4;
         display: flex; flex-direction: column; gap: 5px; align-items: flex-end;
       }
+      .mp-shop-hero-btns-left {
+        position: absolute; top: 5px; left: 5px; z-index: 4;
+        display: flex; flex-direction: column; gap: 5px; align-items: flex-start;
+      }
       .mp-shop-hero-btn {
         padding: 3px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 900;
         background: rgba(10, 16, 40, 0.82); border: 1.5px solid rgba(255, 255, 255, 0.35); color: #e5e7eb;
@@ -12239,7 +12244,7 @@
         background: rgba(220, 38, 38, 0.35); border-color: #f87171; color: #fecaca;
       }
       .mp-shop-hero-badge {
-        position: absolute; top: 5px; left: 5px; z-index: 3;
+        position: absolute; bottom: 5px; right: 5px; z-index: 3;
         padding: 2px 7px; border-radius: 999px; font-size: 9.8px; font-weight: 900;
         background: rgba(46, 204, 113, 0.28); border: 1.5px solid #8ef55b; color: #d9f99d;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
@@ -19021,8 +19026,8 @@
           ${nextSk ? `<button type="button" class="mp-shop-peek right" data-slide-dir="1" title="${nextSk.name} 보기">${renderPeekInner(nextSk)}</button>` : ''}
           <span class="mp-shop-hero-el">${elBadgeTxt}</span>
           ${isEq ? '<span class="mp-shop-hero-badge">✅ 동행 중</span>' : ''}
+          ${saveData.spicyMode ? `<div class="mp-shop-hero-btns-left"><button type="button" class="mp-shop-hero-btn ${isSpicyModeEnabled(sk.id) ? 'on' : ''}" id="mp-shop-spicy-btn" title="이 동료만 화끈한 모드 켜기/끄기">👀 화끈한 모드 ${isSpicyModeEnabled(sk.id) ? '켜짐' : '꺼짐'}</button></div>` : ''}
           <div class="mp-shop-hero-btns">
-            ${saveData.spicyMode ? `<button type="button" class="mp-shop-hero-btn ${isSpicyModeEnabled(sk.id) ? 'on' : ''}" id="mp-shop-spicy-btn" title="이 동료만 화끈한 모드 켜기/끄기">👀 화끈한 모드 ${isSpicyModeEnabled(sk.id) ? '켜짐' : '꺼짐'}</button>` : ''}
             <button type="button" class="mp-shop-hero-btn" id="mp-shop-skin-btn" title="스킨 상점 열기">✨ 스킨</button>
           </div>
         </div>
@@ -20074,7 +20079,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.24 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.25 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
