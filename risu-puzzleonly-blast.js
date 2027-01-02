@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.45
+//@version 0.34.46
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.45
+//@display-name 퍼즐온리 블라스트 0.34.46
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.45)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.46)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -64,6 +64,7 @@
  * - 🙈 v0.34.43 스킨 선택 안내도 엔딩 이후에만
  * - 🎄 v0.34.44 크리스마스 스킨 테마 추가
  * - 🌊 v0.34.45 바다 스킨 테마 추가
+ * - 🔄 v0.34.46 무한 던전 층 이동 시 동료 교체 필수
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -17766,9 +17767,9 @@
           if (swapOutId && swapInId && HERO_SKILLS[swapOutId] && HERO_SKILLS[swapInId]) {
             statusEl.innerHTML = `<span>🔄 <b>${HERO_SKILLS[swapOutId].name}</b> → <b style="color:#6ee7b7;">${HERO_SKILLS[swapInId].name}</b> 교체 예정</span>`;
           } else if (swapOutId || swapInId) {
-            statusEl.innerHTML = `<span style="color:#fde68a;">교체할 내 동료와 영입할 후보를 둘 다 골라주세요 (미완성 시 유지)</span>`;
+            statusEl.innerHTML = `<span style="color:#fde68a;">교체할 내 동료와 영입할 후보를 둘 다 골라주세요</span>`;
           } else {
-            statusEl.innerHTML = `<span style="color:#cbd5e1;">교체하지 않으면 현재 4인 편성을 유지합니다</span>`;
+            statusEl.innerHTML = `<span style="color:#fde68a;">⚠️ 동료 1명을 꼭 교체해야 다음 층으로 갈 수 있어요</span>`;
           }
         }
       }
@@ -17778,7 +17779,8 @@
       backBtn.style.display = step === 'swap' ? '' : 'none';
     }
     if (goBtn) {
-      const ready = Boolean(pickedBlessing);
+      const swapReady = offers.length === 0 || Boolean(swapOutId && swapInId && HERO_SKILLS[swapOutId] && HERO_SKILLS[swapInId]);
+      const ready = Boolean(pickedBlessing) && (step !== 'swap' || swapReady);
       goBtn.disabled = !ready;
       if (step === 'blessing') {
         if (!ready) {
@@ -17792,7 +17794,7 @@
         const willSwap = Boolean(swapOutId && swapInId && HERO_SKILLS[swapOutId] && HERO_SKILLS[swapInId]);
         goBtn.textContent = willSwap
           ? `🔄 교체 후 ${nextFloorNum}층 출발!`
-          : `▶ 편성 유지 · ${nextFloorNum}층 출발!`;
+          : '🔄 교체할 동료를 선택하세요';
       }
     }
   }
@@ -20536,7 +20538,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.45 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.46 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
