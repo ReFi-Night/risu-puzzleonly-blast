@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.28
+//@version 0.34.29
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.28
+//@display-name 퍼즐온리 블라스트 0.34.29
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.28)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.29)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -47,6 +47,7 @@
  * - 🕰️ v0.34.26 빈티지 스킨 가챠 (1뽑기 💎10, 중복 없음)
  * - 🎞️ v0.34.27 스킨 상점 미리보기 순환 표시
  * - 🍰 v0.34.28 파티시에 스킨 테마 추가
+ * - 🧸 v0.34.29 스킨 SD 교체 준비·빈티지 색인순 정렬
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -1346,10 +1347,10 @@
     {
       id: 'vintage', name: '빈티지', emoji: '🕰️', cost: 10, prefix: 'S01',
       skins: [
-        { skillId: 'mechanic_punch', name: '빈티지웨어 길디온' },
         { skillId: 'pirate_sword', name: '바다를 누비는 피오립' },
-        { skillId: 'card_explosion', name: '희대의 마술사 키틀' },
         { skillId: 'soul_ascension', name: '마도서를 연구하는 세이루스' },
+        { skillId: 'card_explosion', name: '희대의 마술사 키틀' },
+        { skillId: 'mechanic_punch', name: '빈티지웨어 길디온' },
       ],
     },
     {
@@ -1503,15 +1504,19 @@
     const ids = Object.keys(HERO_SKILLS);
     ids.forEach((id, idx) => {
       const letter = String.fromCharCode(65 + idx);
-      if (COMPANION_PORTRAITS[id]) map.set(COMPANION_PORTRAITS[id], 'P' + letter);
-      if (COMPANION_PORTRAITS_SPICY[id]) map.set(COMPANION_PORTRAITS_SPICY[id], 'A' + letter);
+      if (COMPANION_PORTRAITS[id]) map.set(COMPANION_PORTRAITS[id], { key: 'P' + letter, skillId: id, letter });
+      if (COMPANION_PORTRAITS_SPICY[id]) map.set(COMPANION_PORTRAITS_SPICY[id], { key: 'A' + letter, skillId: id, letter });
     });
     return map;
   }
   function applyHqSdToImg(img, keyMap) {
     if (!img || img.dataset.mpHqSd) return;
-    const key = keyMap.get(img.getAttribute('src') || '');
-    if (!key) return;
+    const info = keyMap.get(img.getAttribute('src') || '');
+    if (!info) return;
+    // 장착 스킨이 있으면 스킨 SD(sd_hq/S01K 등)로 교체, 없으면 기본/화끈 고화질
+    const themeId = equippedSkinTheme(info.skillId);
+    const theme = themeId ? skinThemeById(themeId) : null;
+    const key = theme ? theme.prefix + info.letter : info.key;
     img.dataset.mpHqSd = key;
     const cached = hqCardCache.get(key);
     if (cached) { img.src = cached; return; }
@@ -20285,7 +20290,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.28 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.29 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
