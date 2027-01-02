@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.48
+//@version 0.34.49
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.48
+//@display-name 퍼즐온리 블라스트 0.34.49
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.48)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.49)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -67,6 +67,7 @@
  * - 🔄 v0.34.46 무한 던전 층 이동 시 동료 교체 필수
  * - 👥 v0.34.47 버번 협곡부터 동료 4명 동행 (4색 보드 유지)
  * - ✂️ v0.34.48 할로윈 SD 누끼 잔여 공간 정리
+ * - ⚖️ v0.34.49 커피빈 기관탑 보스 체력 상향(450) · 4색 보드 속성 분산 패배 조언 추가
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -2481,7 +2482,7 @@
       ghost_forest:        { norm: 250, boss: 380,  bossType: 'B', normTurns: 3, bossTurns: 5 },
       bourbon_canyon:      { norm: 370, boss: 800,  bossType: 'C', normTurns: 3, bossTurns: 6 },
       abandoned_lab:       { norm: 290, boss: 340,  bossType: 'B', normTurns: 3, bossTurns: 5 },
-      coffeebean_tower:    { norm: 340, boss: 350,  bossType: 'B', normTurns: 3, bossTurns: 5 },
+      coffeebean_tower:    { norm: 340, boss: 450,  bossType: 'B', normTurns: 3, bossTurns: 5 },
     },
   };
 
@@ -19961,11 +19962,26 @@
       pushTip('맞춤 팁', '꺼진 <b>🏮 유령 램프</b>가 남아 있으면 모든 피해가 2/3로 줄어요. 웨이브가 시작되면 램프부터 켜봐요');
     }
 
-    // 3. 빈 동행 슬롯 + 대기 동료 있음 (일반 모드 전용)
+    // 3. 빈 동행 슬롯 + 대기 동료 있음 & 4색 보드 속성 분산 경고 (일반 모드 전용)
+    const maxNormalSlots = (!isEndless && saveData) ? getUnlockedCompanionSlots(saveData) : 1;
+    let addedSpreadTip = false;
     if (!isEndless) {
-      const maxSlots = saveData ? getUnlockedCompanionSlots(saveData) : 1;
-      if (equipped.length < maxSlots && unlocked.length > equipped.length) {
+      if (equipped.length < maxNormalSlots && unlocked.length > equipped.length) {
         pushTip('맞춤 팁', '아직 함께할 수 있는 <b>빈 자리</b>가 남아 있어요. <b>동료 영입 &amp; 강화</b>에서 동료를 더 데려가 볼까요');
+      }
+      const distinctReqColors = new Set(
+        equipped
+          .map((sid) => HERO_SKILLS[sid]?.reqColor)
+          .filter((cid) => typeof cid === 'number' && cid >= 0)
+      );
+      if (distinctReqColors.size >= BOARD_COLOR_COUNT) {
+        const isAttrBoss = Boolean(aliveBoss && !aliveBoss.endlessTypeB && !SPECIAL_GIMMICK_BOSSES[aliveBoss.key]);
+        if (isAttrBoss && !distinctReqColors.has(aliveBoss.weakness)) {
+          pushTip('맞춤 팁', '일반 스테이지는 <b>4색 보드</b>라 보스 약점과 동료 4명의 속성이 5색이 되면 뒤쪽 동료 블록이 보드에 나오지 않아요. <b>같은 속성 동료를 겹쳐 편성</b>해 봐요');
+        } else {
+          pushTip('맞춤 팁', '일반 스테이지는 <b>4색 보드</b>라 동료 4명을 모두 다른 속성으로 채우면 나머지 속성 적의 약점 블록이 나오지 않아요. <b>같은 속성 동료를 겹쳐 편성</b>하면 스킬도 함께 차고 유리해요');
+        }
+        addedSpreadTip = true;
       }
     }
 
@@ -20018,6 +20034,9 @@
       '채팅에 메시지를 입력할 때마다 <b>🎟️ 부스터 이용권</b>이 쌓여요. 막힐 땐 잠깐 채팅하고 와도 좋아요',
       '몬스터 <b>공격 턴 옆 마크</b>를 잘 보세요. <b>🛡️ 방패</b>가 붙어 있으면 약점 외의 공격은 통하지 않아요',
     ];
+    if (!isEndless && maxNormalSlots >= 4 && !addedSpreadTip) {
+      general.push('일반 스테이지는 <b>4색 보드</b>로 유지돼요. 동료 4명을 서로 다른 속성으로 채우기보다 <b>같은 속성으로 겹쳐 편성</b>하면 스킬이 함께 차고 적 약점도 잘 나와요');
+    }
     for (let i = general.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [general[i], general[j]] = [general[j], general[i]];
@@ -20545,7 +20564,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.48 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.49 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
