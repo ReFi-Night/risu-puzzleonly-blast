@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.3
+//@version 0.34.4
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.3
+//@display-name 퍼즐온리 블라스트 0.34.4
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.3)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.4)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -22,6 +22,7 @@
  * - 🌌 무한 던전 반복 클리어 층별 보상 💎 7 크리스탈로 통일 (층수 무관 · 최초 돌파 마일스톤은 별도)
  * - 🗜️ v0.34.2 용량 압축: 컷인 카드 q45 · SD 초상 160px · 내장 이미지 base85 인코딩 (주석·코드 가독성 유지)
  * - 🎨 v0.34.3 도감 스킬란 추가: 본 적 있는 스킬 이펙트를 색인순으로 세로 목록에서 다시 보기
+ * - 💉 v0.34.4 로덴 부가 능력 변경: 파괴한 곳 중 폭죽 1개+폭탄 1개 → 폭탄 2개 생성
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -1630,7 +1631,7 @@
       element: 4,
       unlockSubClear: { stageId: 'abandoned_lab', subStage: 1 },
       desc: '이 위치와 무작위 구간들 세로 20칸 파괴 → 🌙 어둠 속성 피해.',
-      subDesc: '파괴한 곳 중 🚀 폭죽 1개, 💣 폭탄 1개 생성',
+      subDesc: '파괴한 곳 중 💣 폭탄 2개 생성',
     },
     card_explosion: {
       id: 'card_explosion',
@@ -7248,18 +7249,18 @@
         }
         this.addScore(580);
       } else if (sid === 'spark_shot') {
-        // 로덴 - 스파크 샷: 이 위치와 무작위 구간들 세로 20(+강화)칸 파괴 -> 어둠 속성 피해 -> (+5강) 파괴한 곳 중 폭죽 1개, 폭탄 1개 생성 (분산)
+        // 로덴 - 스파크 샷: 이 위치와 무작위 구간들 세로 20(+강화)칸 파괴 -> 어둠 속성 피해 -> (+5강) 파괴한 곳 중 폭탄 2개 생성 (분산)
         this.sound.playArcane();
         this.sound.playSlash();
         this.triggerHitstop(0.12, 0.54, true);
-        this.spawnPopup(c + 0.5, r + 0.5, hasSub ? '💉 스파크 샷!! (🚀+💣)' : '💉 스파크 샷!!', '#ddb8ff', 1.44);
+        this.spawnPopup(c + 0.5, r + 0.5, hasSub ? '💉 스파크 샷!! (💣×2)' : '💉 스파크 샷!!', '#ddb8ff', 1.44);
         this.spawnShockwave(c + 0.5, r + 0.5, 5.4, '#9b4dff');
         const destroyedPts = runVerticalCols(destroyCount, '#9b4dff', '#ddb8ff');
         for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue, true);
         }
         if (hasSub) {
-          this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['rocket', 'bomb']));
+          this.queuePendingSkillEffect(() => this.spawnBoostersAtDestroyedCells(destroyedPts, ['bomb', 'bomb']));
         }
         this.addScore(860);
       } else if (sid === 'card_explosion') {
@@ -19709,7 +19710,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.3 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.4 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
