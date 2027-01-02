@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.27
+//@version 0.34.28
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.27
+//@display-name 퍼즐온리 블라스트 0.34.28
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.27)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.28)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -46,6 +46,7 @@
  * - 🔀 v0.34.25 화끈 토글 왼쪽·스킨 버튼 오른쪽 배치
  * - 🕰️ v0.34.26 빈티지 스킨 가챠 (1뽑기 💎10, 중복 없음)
  * - 🎞️ v0.34.27 스킨 상점 미리보기 순환 표시
+ * - 🍰 v0.34.28 파티시에 스킨 테마 추가
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -1349,6 +1350,15 @@
         { skillId: 'pirate_sword', name: '바다를 누비는 피오립' },
         { skillId: 'card_explosion', name: '희대의 마술사 키틀' },
         { skillId: 'soul_ascension', name: '마도서를 연구하는 세이루스' },
+      ],
+    },
+    {
+      id: 'patissier', name: '파티시에', emoji: '🍰', cost: 10, prefix: 'S02',
+      skins: [
+        { skillId: 'aqua_ball', name: '달콤한 마법의 아클란' },
+        { skillId: 'engineering', name: '디저트 병기 에이엘' },
+        { skillId: 'axe_bite', name: '제멋대로 파티시에 바크' },
+        { skillId: 'magma_jewel', name: '오븐의 열기 카르츠' },
       ],
     },
   ];
@@ -16703,10 +16713,10 @@
       return `<div style="margin-bottom:12px;">
         <div style="font-size:14px;font-weight:900;color:#fff;">${theme.emoji} ${theme.name} 테마 <span style="font-size:11px;color:#fde68a;">(${ownedCnt}/${theme.skins.length})</span></div>
         <div style="margin:6px 0;">
-          <img id="mp-skin-preview-img" data-theme="${theme.id}" src="${getSkillCutinCard(previewSkin.skillId, theme.id)}" alt="${previewSkin.name}" draggable="false" style="width:100%;border-radius:12px;display:block;transition:opacity 0.25s;" />
+          <img class="mp-skin-preview-img" data-theme="${theme.id}" src="${getSkillCutinCard(previewSkin.skillId, theme.id)}" alt="${previewSkin.name}" draggable="false" style="width:100%;border-radius:12px;display:block;transition:opacity 0.25s;" />
           <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;">
-            <span id="mp-skin-preview-name" style="font-size:12px;font-weight:900;color:#fef08a;">${previewSkin.name}</span>
-            <span id="mp-skin-preview-dots" style="font-size:10px;color:#fde68a;letter-spacing:2px;">${theme.skins.map((_, i) => i === (skinPreviewIdx % theme.skins.length) ? '●' : '○').join('')}</span>
+            <span class="mp-skin-preview-name" style="font-size:12px;font-weight:900;color:#fef08a;">${previewSkin.name}</span>
+            <span class="mp-skin-preview-dots" style="font-size:10px;color:#fde68a;letter-spacing:2px;">${theme.skins.map((_, i) => i === (skinPreviewIdx % theme.skins.length) ? '●' : '○').join('')}</span>
           </div>
         </div>
         <div style="font-size:11px;color:#cbd5e1;margin:2px 0 4px;">중복 없이 뽑혀요. 다 모으면 더 뽑을 수 없어요.</div>
@@ -16718,36 +16728,41 @@
         ${!allOwned && (saveData?.crystals || 0) < theme.cost ? '<div style="font-size:11px;color:#fca5a5;text-align:center;margin-top:4px;">크리스탈이 부족해요. 무한 던전에서 모아보세요!</div>' : ''}
       </div>`;
     }).join('');
-    // 미리보기 순환: 테마 스킨들을 1.6초마다 교체
-    const previewImg = document.getElementById('mp-skin-preview-img');
-    if (previewImg) {
-      const theme = skinThemeById(previewImg.dataset.theme);
-      if (theme && theme.skins.length > 1) {
-        const showPreview = () => {
-          const skin = theme.skins[skinPreviewIdx % theme.skins.length];
-          previewImg.style.opacity = '0.25';
-          setTimeout(() => {
-            if (!previewImg.isConnected) return;
-            previewImg.src = getSkillCutinCard(skin.skillId, theme.id);
-            previewImg.alt = skin.name;
-            const nameEl = document.getElementById('mp-skin-preview-name');
-            if (nameEl) nameEl.textContent = skin.name;
-            const dotsEl = document.getElementById('mp-skin-preview-dots');
-            if (dotsEl) dotsEl.textContent = theme.skins.map((_, i) => i === (skinPreviewIdx % theme.skins.length) ? '●' : '○').join('');
-            previewImg.style.opacity = '1';
-            applyHqCard(previewImg, skin.skillId, { variant: theme.id });
-          }, 180);
-        };
-        applyHqCard(previewImg, theme.skins[skinPreviewIdx % theme.skins.length].skillId, { variant: theme.id });
-        skinPreviewTimer = setInterval(() => {
-          if (!previewImg.isConnected || !document.getElementById('mp-skinshop-modal')?.classList.contains('show')) {
-            stopSkinPreview();
-            return;
-          }
-          skinPreviewIdx = (skinPreviewIdx + 1) % theme.skins.length;
-          showPreview();
-        }, 1600);
+    // 미리보기 순환: 모든 테마 스킨들을 1.6초마다 교체
+    const previewImgs = [...body.querySelectorAll('img.mp-skin-preview-img')];
+    if (previewImgs.length > 0) {
+      const showPreview = (previewImg) => {
+        const theme = skinThemeById(previewImg.dataset.theme);
+        if (!theme || theme.skins.length < 2) return;
+        const skin = theme.skins[skinPreviewIdx % theme.skins.length];
+        previewImg.style.opacity = '0.25';
+        setTimeout(() => {
+          if (!previewImg.isConnected) return;
+          previewImg.src = getSkillCutinCard(skin.skillId, theme.id);
+          previewImg.alt = skin.name;
+          const wrap = previewImg.parentElement;
+          const nameEl = wrap ? wrap.querySelector('.mp-skin-preview-name') : null;
+          if (nameEl) nameEl.textContent = skin.name;
+          const dotsEl = wrap ? wrap.querySelector('.mp-skin-preview-dots') : null;
+          if (dotsEl) dotsEl.textContent = theme.skins.map((_, i) => i === (skinPreviewIdx % theme.skins.length) ? '●' : '○').join('');
+          previewImg.style.opacity = '1';
+          applyHqCard(previewImg, skin.skillId, { variant: theme.id });
+        }, 180);
+      };
+      for (const previewImg of previewImgs) {
+        const theme = skinThemeById(previewImg.dataset.theme);
+        if (theme) applyHqCard(previewImg, theme.skins[skinPreviewIdx % theme.skins.length].skillId, { variant: theme.id });
       }
+      skinPreviewTimer = setInterval(() => {
+        if (!document.getElementById('mp-skinshop-modal')?.classList.contains('show')) {
+          stopSkinPreview();
+          return;
+        }
+        skinPreviewIdx += 1;
+        for (const previewImg of previewImgs) {
+          if (previewImg.isConnected) showPreview(previewImg);
+        }
+      }, 1600);
     }
     if (skinGachaResult) {
       const img = document.getElementById('mp-skin-gacha-result-img');
@@ -20270,7 +20285,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.27 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.28 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
