@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.41
+//@version 0.34.42
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.41
+//@display-name 퍼즐온리 블라스트 0.34.42
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.41)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.42)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -60,6 +60,7 @@
  * - ⚖️ v0.34.39 블레인·일레스·리플론·아클란 +5강 부가능력 추가
  * - 🎃 v0.34.40 할로윈 스킨 테마 추가, 뽑기 💎20으로 상향
  * - 🌐 v0.34.41 스킨 온라인 필요 안내 문구
+ * - 🙈 v0.34.42 도감 스킨 언급은 엔딩 이후에만
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -18051,7 +18052,9 @@
       const seenSkills = new Set(Array.isArray(saveData.seenSkillCutins) ? saveData.seenSkillCutins : []);
       const allSkills = Object.values(HERO_SKILLS);
       if (cnt) cnt.textContent = ''; // 스킬란은 카운트를 표시하지 않음 (총 개수도 숨김)
-      if (sub) sub.textContent = '스킬을 사용해 컷인을 보면 기록돼요. 카드를 누르면 크게 볼 수 있고, 좌우 스와이프로 의상·스킨을 전환할 수 있어요!';
+      if (sub) sub.textContent = isEndlessUnlocked(saveData)
+        ? '스킬을 사용해 컷인을 보면 기록돼요. 카드를 누르면 크게 볼 수 있고, 좌우 스와이프로 의상·스킨을 전환할 수 있어요!'
+        : '스킬을 사용해 컷인을 보면 기록돼요. 카드를 누르면 크게 볼 수 있어요!';
       if (!sList) return;
       // 다른 도감 탭과 동일하게, 본 적 있는 스킬만 색인순으로 나열 (못 본 건 아예 표시 안 함)
       const discoveredSkills = allSkills
@@ -20512,7 +20515,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.41 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.42 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
