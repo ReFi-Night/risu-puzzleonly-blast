@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.39
+//@version 0.34.40
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.39
+//@display-name 퍼즐온리 블라스트 0.34.40
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.39)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.40)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -58,6 +58,7 @@
  * - 👀 v0.34.37 화끈한 의상을 스킨 슬라이드로 통합, 개별 토글 삭제
  * - 🙈 v0.34.38 평범 모드+스킨 상점 미해금 시 스킨 버튼 숨김
  * - ⚖️ v0.34.39 블레인·일레스·리플론·아클란 +5강 부가능력 추가
+ * - 🎃 v0.34.40 할로윈 스킨 테마 추가, 뽑기 💎20으로 상향
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -1355,7 +1356,7 @@
   // 스킨 테마 (그림은 깃헙 고화질 호스팅, 오프라인이면 기본 카드로 대체)
   const SKIN_THEMES = [
     {
-      id: 'vintage', name: '빈티지', emoji: '🕰️', cost: 10, prefix: 'S01',
+      id: 'vintage', name: '빈티지', emoji: '🕰️', cost: 20, prefix: 'S01',
       skins: [
         { skillId: 'pirate_sword', name: '바다를 누비는 피오립' },
         { skillId: 'soul_ascension', name: '마도서를 연구하는 세이루스' },
@@ -1364,12 +1365,21 @@
       ],
     },
     {
-      id: 'patissier', name: '파티시에', emoji: '🍰', cost: 10, prefix: 'S02',
+      id: 'patissier', name: '파티시에', emoji: '🍰', cost: 20, prefix: 'S02',
       skins: [
         { skillId: 'aqua_ball', name: '달콤한 마법의 아클란' },
         { skillId: 'engineering', name: '디저트 병기 에이엘' },
         { skillId: 'axe_bite', name: '제멋대로 파티시에 바크' },
         { skillId: 'magma_jewel', name: '오븐의 열기 카르츠' },
+      ],
+    },
+    {
+      id: 'halloween', name: '할로윈', emoji: '🎃', cost: 20, prefix: 'S03',
+      skins: [
+        { skillId: 'block_convert', name: '와인 드라큘라 그레트' },
+        { skillId: 'heavy_dynamite', name: '호박 폭탄 마기오' },
+        { skillId: 'bind_whip', name: '화끈한 악마 메루올' },
+        { skillId: 'spark_shot', name: '매드 사이언티스트 로덴' },
       ],
     },
   ];
@@ -20500,7 +20510,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.39 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.40 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
