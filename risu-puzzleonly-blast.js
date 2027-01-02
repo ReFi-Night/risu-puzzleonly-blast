@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.32
+//@version 0.34.33
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.32
+//@display-name 퍼즐온리 블라스트 0.34.33
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.32)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.33)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -51,6 +51,7 @@
  * - 🐛 v0.34.30 도감 스킨 카드에 SD가 뜨던 캐시 충돌 수정
  * - 🎠 v0.34.31 스킨 상점 가로 스와이프 미리보기·테마 카드
  * - 🎠 v0.34.32 스킨 테마 간 가로 슬라이드
+ * - 🎉 v0.34.33 가챠 결과 팝업 연출
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -16693,6 +16694,39 @@
   function stopSkinPreview() {
     if (skinPreviewTimer) { clearInterval(skinPreviewTimer); skinPreviewTimer = null; }
   }
+  // 가챠 결과 팝업: 어두운 배경 + 카드 등장 연출
+  function showSkinGachaPopup(theme, picked) {
+    document.getElementById('mp-skin-gacha-popup')?.remove();
+    const overlay = document.createElement('div');
+    overlay.id = 'mp-skin-gacha-popup';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:120;background:rgba(8,6,20,0.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;box-sizing:border-box;';
+    overlay.innerHTML = `
+      <div style="font-size:15px;font-weight:900;color:#fde68a;letter-spacing:2px;">✨ NEW SKIN ✨</div>
+      <img id="mp-skin-gacha-popup-img" src="${getSkillCutinCard(picked.skillId, theme.id)}" alt="${picked.name}" draggable="false"
+        style="width:min(92vw,520px);border-radius:14px;border:2px solid rgba(253,230,138,0.7);box-shadow:0 0 42px rgba(253,224,71,0.45),0 12px 32px rgba(0,0,0,0.6);display:block;" />
+      <div style="font-size:19px;font-weight:900;color:#fef08a;text-shadow:0 2px 8px rgba(0,0,0,0.7);">${picked.name}</div>
+      <div style="font-size:12px;color:#e2e8f0;">${theme.name} 테마 · 바로 장착했어요</div>
+      <button type="button" id="mp-skin-gacha-popup-close" class="mp-btn mp-btn-gold" style="margin-top:8px;padding:10px 34px;font-size:14px;">확인</button>`;
+    document.body.appendChild(overlay);
+    const img = overlay.querySelector('#mp-skin-gacha-popup-img');
+    if (img) {
+      applyHqCard(img, picked.skillId, { variant: theme.id, force: true, priority: true });
+      if (typeof img.animate === 'function') {
+        img.animate([
+          { transform: 'scale(0.6) rotateY(90deg)', opacity: 0, filter: 'brightness(2.2)' },
+          { transform: 'scale(1.06) rotateY(0deg)', opacity: 1, filter: 'brightness(1.35)', offset: 0.65 },
+          { transform: 'scale(1) rotateY(0deg)', opacity: 1, filter: 'brightness(1)' },
+        ], { duration: 750, easing: 'cubic-bezier(0.2,0.9,0.3,1.2)' });
+      }
+    }
+    if (typeof overlay.animate === 'function') {
+      overlay.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 });
+    }
+    const close = () => overlay.remove();
+    overlay.querySelector('#mp-skin-gacha-popup-close')?.addEventListener('click', close);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+  }
+
   function renderSkinShopModal() {
     const crys = document.getElementById('mp-skinshop-crystals');
     if (crys) crys.textContent = `💎 보유 크리스탈 ${(saveData?.crystals || 0).toLocaleString()}개`;
@@ -16800,6 +16834,7 @@
         if (sound && typeof sound.playUnlock === 'function') sound.playUnlock();
         renderSkinShopModal();
         renderHud();
+        showSkinGachaPopup(theme, picked);
       });
     });
     body.querySelectorAll('button[data-skin-equip]').forEach((btn) => {
@@ -20300,7 +20335,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.32 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.33 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
