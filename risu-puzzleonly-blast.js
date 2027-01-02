@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.12
+//@version 0.34.13
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.12
+//@display-name 퍼즐온리 블라스트 0.34.13
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.12)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.13)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -31,6 +31,7 @@
  * - 🛠️ v0.34.10 고화질 받아오기 경로 추가 (risuFetch) + 크게 보기에 고화질 적용 표시
  * - 🛠️ v0.34.11 고화질 카드를 한 장씩 순서대로 받도록 수정 (동시 요청 시 응답이 섞이던 문제)
  * - 🔎 v0.34.12 크게 보기에 고화질 받아오기 진단 표시 추가
+ * - 🛠️ v0.34.13 온라인에서도 내장 카드만 뜨던 문제 수정 (risuFetch rawResponse+plainFetchForce 우선 사용 및 Uint8Array 디코딩)
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -1260,11 +1261,50 @@
   // 고화질 컷인 카드 (GitHub 호스팅 원본급 해상도, base85 텍스트) — 온라인이면 받아서 교체하고,
   // 오프라인/실패 시에는 내장 544px 카드를 그대로 쓴다 (게임이 망가지지 않음).
   const HQ_CARD_BASE_URL = 'https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/cards_hq/';
+  const HQ_RETRY_COOLDOWN_MS = 15 * 1000; // 오프라인/일시 실패 시 재시도 간격 (15초)
   const hqCardCache = new Map(); // key(XA/IA 등) -> data URL
   const hqCardPending = new Map(); // key -> Promise (중복 요청 방지)
   const hqCardFailedAt = new Map(); // key -> 마지막 실패 시각 (오프라인 시 재시도 간격)
-  let hqFetchQueue = Promise.resolve(); // 동시 요청 시 응답이 섞이는 환경이 있어 한 장씩 순서대로 받는다
-  let hqLastDiag = ''; // 마지막 고화질 받아오기 실패 사유 (크게 보기 상태 표시용)
+  let hqFetchQueue = Promise.resolve(); // 동시 요청 시 응답이 섞이는 환경이 있어 기본 요청은 순차 처리
+
+  function decodeBytesToText(bytes) {
+    if (!bytes || !bytes.length) return '';
+    if (typeof TextDecoder === 'function') {
+      try { return new TextDecoder('utf-8').decode(bytes); } catch (_) {}
+    }
+    let out = '';
+    for (let i = 0; i < bytes.length; i += 8192) {
+      out += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    }
+    return out;
+  }
+
+  async function readHqResponseText(res) {
+    if (!res) return '';
+    if (typeof res.text === 'function') {
+      try {
+        const txt = await res.text();
+        if (typeof txt === 'string' && txt.length) return txt;
+      } catch (_) {}
+    }
+    if (typeof res.arrayBuffer === 'function') {
+      try {
+        const buf = await res.arrayBuffer();
+        if (buf) return decodeBytesToText(new Uint8Array(buf));
+      } catch (_) {}
+    }
+    const raw = res.data;
+    if (typeof raw === 'string') return raw;
+    if (raw instanceof ArrayBuffer) return decodeBytesToText(new Uint8Array(raw));
+    if (ArrayBuffer.isView(raw)) {
+      return decodeBytesToText(new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength));
+    }
+    if (Array.isArray(raw)) return decodeBytesToText(Uint8Array.from(raw));
+    if (raw && typeof raw === 'object' && typeof raw.length === 'number') {
+      return decodeBytesToText(Uint8Array.from(raw));
+    }
+    return String(raw || '');
+  }
 
   function hqCardKey(skillId) {
     const idx = Object.keys(HERO_SKILLS).indexOf(skillId);
@@ -1283,30 +1323,46 @@
     return SKILL_CUTIN_CARDS[id] || SKILL_CUTIN_CARDS_SPICY[id] || '';
   }
 
-  async function fetchHqCard(skillId) {
+  async function fetchHqCard(skillId, options = {}) {
     const key = hqCardKey(skillId);
     if (!key) return null;
     if (hqCardCache.has(key)) return hqCardCache.get(key);
     if (hqCardPending.has(key)) return hqCardPending.get(key);
-    if (Date.now() - (hqCardFailedAt.get(key) || 0) < 5 * 60 * 1000) return null;
+    if (!options.force && Date.now() - (hqCardFailedAt.get(key) || 0) < HQ_RETRY_COOLDOWN_MS) return null;
     const run = async () => {
       try {
         const url = HQ_CARD_BASE_URL + key + '.b85?k=' + key + '&v=2';
         // 일반 fetch 우선 (raw.githubusercontent는 CORS 허용), 막히면 nativeFetch 폴백.
         // nativeFetch가 URL 경로를 구분 못 해 엉뚱한 파일을 주는 환경이 있어 키 헤더로 검증한다.
+        // RisuAI v3 플러그인 iframe은 CSP(connect-src 'none')로 직접 fetch가 차단된다.
+        // 1) risuFetch + rawResponse:true + plainFetchForce:true + Content-Type:text/plain:
+        //    호스트 창에서 CORS 프리플라이트 없이 raw.githubusercontent에 직접 GET (프록시 캐시/JSON 파싱 오류 모두 회피)
+        // 2) risuFetch + rawResponse:true (기본 경로: Tauri/프록시 폴백, JSON 파싱 방지)
+        // 3) nativeFetch 폴백
+        // 4) 일반 fetch 폴백 (CSP 없는 환경)
         const fetchers = [];
-        if (typeof fetch === 'function') fetchers.push(['fetch', (u) => fetch(u)]);
         if (RisuAPI && typeof RisuAPI.risuFetch === 'function') {
-          fetchers.push(['risuFetch', (u) => RisuAPI.risuFetch(u, { method: 'GET' })]);
+          fetchers.push((u) => RisuAPI.risuFetch(u, {
+            method: 'GET',
+            rawResponse: true,
+            plainFetchForce: true,
+            headers: { 'Content-Type': 'text/plain' },
+          }));
+          fetchers.push((u) => RisuAPI.risuFetch(u, {
+            method: 'GET',
+            rawResponse: true,
+          }));
         }
         if (RisuAPI && typeof RisuAPI.nativeFetch === 'function') {
-          fetchers.push(['nativeFetch', (u) => RisuAPI.nativeFetch(u, { method: 'GET' })]);
+          fetchers.push((u) => RisuAPI.nativeFetch(u, { method: 'GET' }));
+        }
+        if (typeof fetch === 'function') {
+          fetchers.push((u) => fetch(u));
         }
         if (!fetchers.length) throw new Error('no fetch available');
         let text = '';
         let lastError = null;
-        const diag = [];
-        for (const [fetcherName, doFetch] of fetchers) {
+        for (const doFetch of fetchers) {
           try {
             const res = await Promise.race([
               doFetch(url),
@@ -1315,23 +1371,20 @@
             if (!res || (typeof res.ok === 'boolean' && !res.ok)) {
               throw new Error('http ' + (res && res.status));
             }
-            const rawBody = typeof res.text === 'function' ? await res.text() : res.data;
-            const body = String(rawBody || '').trim();
-            if (!body.startsWith(key + ':')) {
-              throw new Error('wrong payload len=' + body.length + ' head=' + body.slice(0, 16).replace(/[^ -~]/g, '?'));
-            }
-            text = body.slice(key.length + 1);
+            const rawText = await readHqResponseText(res);
+            const body = String(rawText || '').replace(/^\uFEFF/, '').trim();
+            if (!body.startsWith(key + ':')) throw new Error('wrong card payload');
+            text = body.slice(key.length + 1).replace(/\s+/g, '');
             break;
           } catch (e) {
             lastError = e;
-            diag.push(fetcherName + ': ' + String((e && e.message) || e).slice(0, 80));
           }
         }
-        hqLastDiag = diag.join(' | ');
         if (!text) throw lastError || new Error('fetch failed');
         if (text.length % 5 !== 0) throw new Error('bad payload');
         const dataUrl = decodeEmbeddedImage(text);
         if (!dataUrl.startsWith('data:image/webp;base64,')) throw new Error('bad image');
+        hqCardFailedAt.delete(key);
         hqCardCache.set(key, dataUrl);
         return dataUrl;
       } catch (_) {
@@ -1341,21 +1394,23 @@
         hqCardPending.delete(key);
       }
     };
-    const task = hqFetchQueue.then(run, run);
-    hqFetchQueue = task.then(() => {}, () => {});
+    const task = options.priority ? run() : hqFetchQueue.then(run, run);
+    if (!options.priority) {
+      hqFetchQueue = task.then(() => {}, () => {});
+    }
     hqCardPending.set(key, task);
     return task;
   }
 
   // 이미 떠 있는 <img>를 고화질로 교체 (받는 동안 사라졌으면 무시)
-  function applyHqCard(img, skillId) {
+  function applyHqCard(img, skillId, options) {
     if (!img || !skillId) return Promise.resolve(false);
     const cached = hqCardCache.get(hqCardKey(skillId));
     if (cached) {
       if (img.src !== cached) img.src = cached;
       return Promise.resolve(true);
     }
-    return fetchHqCard(skillId).then((dataUrl) => {
+    return fetchHqCard(skillId, options).then((dataUrl) => {
       if (dataUrl && img.isConnected) {
         img.src = dataUrl;
         return true;
@@ -17362,12 +17417,10 @@
     `;
     box.style.display = 'flex';
     box.onclick = () => { box.style.display = 'none'; box.innerHTML = ''; };
-    applyHqCard(box.querySelector('img'), skillId).then((applied) => {
+    applyHqCard(box.querySelector('img'), skillId, { force: true, priority: true }).then((applied) => {
       const status = box.querySelector('#mp-skill-codex-hq-status');
       if (status && box.style.display !== 'none') {
-        status.textContent = applied
-          ? '고화질 적용됨 · 눌러서 닫기'
-          : '내장 화질 · ' + (hqLastDiag || '대기 중') + ' · 눌러서 닫기';
+        status.textContent = applied ? '고화질 적용됨 · 눌러서 닫기' : '내장 화질 (온라인에서 고화질로 교체) · 눌러서 닫기';
       }
     });
   }
@@ -19702,6 +19755,7 @@
     if (RisuAPI && typeof RisuAPI.showContainer === 'function') {
       await RisuAPI.showContainer('fullscreen');
     }
+    preloadHqCardsForEquipped();
     if (scheduleFitFn) scheduleFitFn();
     if (game) game.startLoop();
     startChatPolling();
@@ -19842,7 +19896,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.12 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.13 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
