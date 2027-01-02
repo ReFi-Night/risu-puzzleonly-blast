@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.46
+//@version 0.34.47
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.46
+//@display-name 퍼즐온리 블라스트 0.34.47
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.46)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.47)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -65,6 +65,7 @@
  * - 🎄 v0.34.44 크리스마스 스킨 테마 추가
  * - 🌊 v0.34.45 바다 스킨 테마 추가
  * - 🔄 v0.34.46 무한 던전 층 이동 시 동료 교체 필수
+ * - 👥 v0.34.47 버번 협곡부터 동료 4명 동행 (4색 보드 유지)
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -85,7 +86,7 @@
   const MAX_WAVE = 3;
   const BOARD_COLOR_COUNT = 4;
   const MAX_OBSTACLE_ON_BOARD = 16;
-  const MAX_EQUIPPED_SKILLS = 3;
+  const MAX_EQUIPPED_SKILLS = 4;
   const BOOSTER_TICKET_TYPES = [
     { id: 'bomb', name: '폭탄 이용권', shortName: '폭탄', icon: '💣', booster: 'bomb', desc: '시작 시 보드에 💣 폭탄 1개 배치' },
     { id: 'rocket', name: '폭죽 이용권', shortName: '폭죽', icon: '🚀', booster: 'rocket', desc: '시작 시 보드에 🚀 폭죽(로켓) 1개 배치' },
@@ -475,18 +476,23 @@
     return st.reqStages.every((reqId) => cleared.has(reqId));
   }
 
-  // v0.30.2: 진행도 연동 영구 동행 인원 해금 (최대 3명 제한)
+  // v0.30.2: 진행도 연동 영구 동행 인원 해금 (최대 4명 제한, v0.34.47)
   // - 기본: 1명
   // - 후르츠 아일랜드 해금 시: 2명 영구 해금
-  // - 소다 해협 해금 시: 3명 영구 해금 (최대)
+  // - 소다 해협 해금 시: 3명 영구 해금
+  // - 버번 협곡 해금 시: 4명 영구 해금 (최대)
+  // 일반 스테이지는 4색 보드 유지: 보스 약점 + 동료 속성이 4색을 넘으면
+  // 뒤쪽 동료 속성은 보드에 나오지 않으므로 속성 겹치기 편성이 유리하다.
   function getUnlockedCompanionSlots(data) {
+    if (isStageUnlocked('bourbon_canyon', data)) return 4;
     if (isStageUnlocked('soda_strait', data)) return 3;
     if (isStageUnlocked('fruit_island', data)) return 2;
     return 1;
   }
 
   function getCompanionSlotUnlockStage(slotCount) {
-    if (slotCount >= 3) return getStageById('soda_strait');
+    if (slotCount >= 4) return getStageById('bourbon_canyon');
+    if (slotCount === 3) return getStageById('soda_strait');
     if (slotCount === 2) return getStageById('fruit_island');
     return null;
   }
@@ -13977,7 +13983,7 @@
               <div class="mp-tut-box">
                 <div class="mp-tut-row"><strong>❤️ 5하트 체력 &amp; 교대 공격:</strong> 체력은 총 <b>5</b>이며 일반 공격은 <b>-1</b>, 보스 공격은 <b>-2</b>씩 감소합니다(체력 <b>2 이하</b> 위험 경고)! 같은 웨이브에서 선두 몬스터를 처치하면 다음 적이 <b>잔여 턴을 승계(최소 2턴)</b>하며, 새 웨이브에서는 공격 턴이 새로 시작됩니다!</div>
                 <div class="mp-tut-row"><strong>💬 답장 알림 &amp; 부스터 이용권:</strong> 리수 채팅에 메시지를 입력하면 <b>💣 폭탄 · 🚀 폭죽 · 🌈 무지개 이용권 중 랜덤 1장</b>이 지급되며, AI 답장이 도착하면 상단 알림 배지가 반짝여 알려줍니다! 스테이지 진입 시 보드 위에서 원하는 이용권을 골라 바로 배치하세요!</div>
-                <div class="mp-tut-row"><strong>🤝 동료 동행 &amp; 동적 4색 보드:</strong> <b>동료 영입 &amp; 강화</b>에서 최대 3명까지 동행할 수 있으며, 보드가 <b>보스 약점 최우선 → 동행 동료 속성 → 일반 적 약점 → 기타</b> 순의 <b>4색</b>으로 자동 구성됩니다!</div>
+                <div class="mp-tut-row"><strong>🤝 동료 동행 &amp; 동적 4색 보드:</strong> <b>동료 영입 &amp; 강화</b>에서 최대 4명까지 동행할 수 있으며, 보드가 <b>보스 약점 최우선 → 동행 동료 속성 → 일반 적 약점 → 기타</b> 순의 <b>4색</b>으로 자동 구성됩니다! 동료 속성이 겹칠수록 유리해요.</div>
                 <div class="mp-tut-row"><strong>🧩 연타 퍼즐 &amp; 특수 아이템:</strong> 같은 색 블록 <b>2개 이상</b>을 연타해 터트리세요! <b>5개(폭죽) · 7개(폭탄) · 9개(무지개)</b> 이상 묶으면 아이템이 생성되며 웨이브가 넘어가도 유지됩니다!</div>
                 <div class="mp-tut-row"><strong>👑 보스 약점 &amp; 🛡️전용 마크:</strong> 보스의 <b>공격 턴 옆 마크</b>가 약점 힌트입니다! 일반 보스(<b>약점 마크</b>)는 약점 1배 · 그 외 1/2 피해를 입고, <b>방패(🛡️전용) 마크 속성 보스</b>는 약점 1배 · 비약점 동료 스킬 1/2 · 그 외 일반 공격은 면역이며, <b>기믹 전용 보스(🐹·🍯·🎋·🪨)</b>는 해당 기믹으로만 피해를 입습니다!</div>
                 <div class="mp-tut-row"><strong>⚡ 동료 스킬 &amp; +5강 부가 능력:</strong> 게이지가 가득 차면 보드 위에 <b>동료 스킬 블록</b>이 등장하며, 터치 시 <b>1턴을 사용해 고유 스킬을 발동</b>합니다. 유료 동료는 <b>+5강 달성 시 고유 부가 능력</b>(블록 생성 · 일반 공격 2배 · 부스터 생성 · 임시 체력)이 추가돼요!</div>
@@ -20538,7 +20544,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.46 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.47 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
