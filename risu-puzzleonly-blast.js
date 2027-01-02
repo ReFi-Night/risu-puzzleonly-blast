@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.15
+//@version 0.34.16
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.15
+//@display-name 퍼즐온리 블라스트 0.34.16
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.15)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.16)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -34,6 +34,7 @@
  * - 🛠️ v0.34.13 온라인에서도 내장 카드만 뜨던 문제 수정 (risuFetch rawResponse+plainFetchForce 우선 사용 및 Uint8Array 디코딩)
  * - 🖼️ v0.34.14 SD 초상 고화질(512px) 온라인 교체 추가 (오프라인은 내장 256px)
  * - ✂️ v0.34.15 일러스트 누끼 테두리 흰 끼 정리
+ * - 🤝 v0.34.16 무한 던전 진행 중에도 홈 동료 영입에서는 전체 동료 표시
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -18669,7 +18670,9 @@
     const eq = getActivePartyIds();
     const eqSkill = eq[0] ? HERO_SKILLS[eq[0]] : null;
 
-    const inEndless = Boolean(game && game.isEndless && (game.status === 'playing' || game.status === 'animating' || game.status === 'resting'));
+    // 홈(시작 화면)에서 연 영입 창은 무한 던전 진행 중이어도 전체 동료를 보여준다
+    const atHome = Boolean(document.getElementById('mp-start-screen')?.classList.contains('show'));
+    const inEndless = Boolean(!atHome && game && game.isEndless && (game.status === 'playing' || game.status === 'animating' || game.status === 'resting'));
     const endlessPartyIds = inEndless && Array.isArray(game.endlessState?.party)
       ? game.endlessState.party.filter((id) => Boolean(HERO_SKILLS[id]))
       : [];
@@ -19942,7 +19945,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.15 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.16 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
