@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.21
+//@version 0.34.22
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.21
+//@display-name 퍼즐온리 블라스트 0.34.22
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.21)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.22)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -39,7 +39,8 @@
  * - 🖼️ v0.34.18 SD 고화질을 원본 투명 PNG로 교체
  * - 🎨 v0.34.19 일러스트 카드를 원본 PNG로 교체
  * - 📖 v0.34.20 도감 크게 보기 제목 느낌표 제거
- * - 👗 v0.34.21 스킨 상점 버튼·해금 팝업 (전 랜드 클리어 후)
+ * - ✨ v0.34.21 스킨 상점 버튼·해금 팝업 (전 랜드 클리어 후)
+ * - ✨ v0.34.22 스킨 상점 이모지 변경
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -13777,12 +13778,12 @@
               <div class="mp-recruit-sunburst"></div>
               <div class="mp-recruit-body">
                 <div class="mp-recruit-ribbon" style="background:linear-gradient(90deg, #ec4899, #f59e0b, #a855f7);color:#fff;">✨ SKIN SHOP OPEN · 스킨 상점 개방! ✨</div>
-                <div class="mp-endless-reveal-orb" style="background:radial-gradient(circle at 35% 30%, rgba(251,207,232,0.55), rgba(219,39,119,0.85) 55%, rgba(15,23,42,0.96));box-shadow:0 0 24px rgba(236,72,153,0.72), 0 0 10px rgba(250,204,21,0.45) inset;">👗</div>
+                <div class="mp-endless-reveal-orb" style="background:radial-gradient(circle at 35% 30%, rgba(251,207,232,0.55), rgba(219,39,119,0.85) 55%, rgba(15,23,42,0.96));box-shadow:0 0 24px rgba(236,72,153,0.72), 0 0 10px rgba(250,204,21,0.45) inset;">✨</div>
                 <div class="mp-slot-unlock-stage" style="background:rgba(236,72,153,0.28);border-color:rgba(249,168,212,0.65);color:#fdf2f8;">🏆 전 17개 랜드 완주 달성!</div>
-                <div class="mp-recruit-name" style="font-size:19px;color:#fef08a;">👗 스킨 상점 오픈!</div>
+                <div class="mp-recruit-name" style="font-size:19px;color:#fef08a;">✨ 스킨 상점 오픈!</div>
                 <div class="mp-recruit-desc" style="color:#fce7f3;">모든 랜드를 정복한 당신에게 스킨 상점이 열렸습니다! 💎 크리스탈로 동료들의 특별한 의상을 만나보세요!</div>
                 <div class="mp-modal-actions" style="margin-top:8px;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                  <button class="mp-btn mp-btn-gold" id="mp-skinshop-reveal-go" style="padding:9px 10px;font-size:12.5px;">👗 지금 구경하기</button>
+                  <button class="mp-btn mp-btn-gold" id="mp-skinshop-reveal-go" style="padding:9px 10px;font-size:12.5px;">✨ 지금 구경하기</button>
                   <button class="mp-btn" id="mp-skinshop-reveal-close" style="padding:9px 10px;font-size:12.5px;">확인</button>
                 </div>
               </div>
@@ -13792,7 +13793,7 @@
           <!-- Skin Shop Modal (v0.34.21, 상품은 추후 추가) -->
           <div class="mp-modal" id="mp-skinshop-modal">
             <div class="mp-card" style="max-width:372px;max-height:86%;overflow-y:auto;">
-              <h3>👗 스킨 상점</h3>
+              <h3>✨ 스킨 상점</h3>
               <p id="mp-skinshop-crystals" style="font-size:12px;color:#fff6b3;font-weight:800;margin-bottom:6px;"></p>
               <p style="font-size:12px;color:#e5e7eb;">스킨 상품을 준비 중이에요. 조금만 기다려주세요!</p>
               <div class="mp-modal-actions" style="margin-top:10px;">
@@ -14174,7 +14175,7 @@
                   <button class="mp-start-btn quit" id="mp-start-quit">✖ 종료</button>
                 </div>
                 <div id="mp-start-skinshop-row" style="display:none;justify-content:center;">
-                  <button class="mp-start-btn" id="mp-start-skinshop" style="width:62%;">👗 스킨 상점</button>
+                  <button class="mp-start-btn" id="mp-start-skinshop" style="width:62%;">✨ 스킨 상점</button>
                 </div>
               </div>
             </div>
@@ -20030,7 +20031,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.21 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.22 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
