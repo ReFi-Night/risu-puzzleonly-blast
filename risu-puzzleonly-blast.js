@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.10
+//@version 0.34.11
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.10
+//@display-name 퍼즐온리 블라스트 0.34.11
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.10)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.11)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -29,6 +29,7 @@
  * - 🔍 v0.34.8 도감 스킬란 크게 보기 부활 (고화질 카드, 눌러서 닫기)
  * - 🖼️ v0.34.9 고화질 카드 원본급으로 상향 (일반 1632px · 화끈 1216px)
  * - 🛠️ v0.34.10 고화질 받아오기 경로 추가 (risuFetch) + 크게 보기에 고화질 적용 표시
+ * - 🛠️ v0.34.11 고화질 카드를 한 장씩 순서대로 받도록 수정 (동시 요청 시 응답이 섞이던 문제)
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -1261,6 +1262,7 @@
   const hqCardCache = new Map(); // key(XA/IA 등) -> data URL
   const hqCardPending = new Map(); // key -> Promise (중복 요청 방지)
   const hqCardFailedAt = new Map(); // key -> 마지막 실패 시각 (오프라인 시 재시도 간격)
+  let hqFetchQueue = Promise.resolve(); // 동시 요청 시 응답이 섞이는 환경이 있어 한 장씩 순서대로 받는다
 
   function hqCardKey(skillId) {
     const idx = Object.keys(HERO_SKILLS).indexOf(skillId);
@@ -1285,7 +1287,7 @@
     if (hqCardCache.has(key)) return hqCardCache.get(key);
     if (hqCardPending.has(key)) return hqCardPending.get(key);
     if (Date.now() - (hqCardFailedAt.get(key) || 0) < 5 * 60 * 1000) return null;
-    const task = (async () => {
+    const run = async () => {
       try {
         const url = HQ_CARD_BASE_URL + key + '.b85?k=' + key + '&v=2';
         // 일반 fetch 우선 (raw.githubusercontent는 CORS 허용), 막히면 nativeFetch 폴백.
@@ -1331,7 +1333,9 @@
       } finally {
         hqCardPending.delete(key);
       }
-    })();
+    };
+    const task = hqFetchQueue.then(run, run);
+    hqFetchQueue = task.then(() => {}, () => {});
     hqCardPending.set(key, task);
     return task;
   }
@@ -19829,7 +19833,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.10 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.11 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
