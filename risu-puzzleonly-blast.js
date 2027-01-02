@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.19
+//@version 0.34.20
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.19
+//@display-name 퍼즐온리 블라스트 0.34.20
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.19)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.20)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -38,6 +38,7 @@
  * - ✂️ v0.34.17 SD 초상 누끼 테두리 정리
  * - 🖼️ v0.34.18 SD 고화질을 원본 투명 PNG로 교체
  * - 🎨 v0.34.19 일러스트 카드를 원본 PNG로 교체
+ * - 📖 v0.34.20 도감 크게 보기 제목 느낌표 제거
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -17460,7 +17461,7 @@
     const card = getSkillCutinCard(skillId);
     box.innerHTML = `
       ${card ? `<img src="${card}" alt="${sk.name} ${sk.skillName}" draggable="false" />` : ''}
-      <div class="mp-skill-codex-lightbox-title">${sk.skillName}!!</div>
+      <div class="mp-skill-codex-lightbox-title">${sk.skillName}</div>
       <div class="mp-skill-codex-lightbox-sub">${sk.icon} ${sk.name} · ${blk.emoji}${blk.name} · ${sk.reqLabel || ''}</div>
       <div class="mp-skill-codex-lightbox-sub" id="mp-skill-codex-hq-status" style="opacity:0.75;">눌러서 닫기</div>
     `;
@@ -19948,7 +19949,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.19 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.20 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
