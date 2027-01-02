@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.13
+//@version 0.34.14
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.13
+//@display-name 퍼즐온리 블라스트 0.34.14
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.13)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.14)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -32,6 +32,7 @@
  * - 🛠️ v0.34.11 고화질 카드를 한 장씩 순서대로 받도록 수정 (동시 요청 시 응답이 섞이던 문제)
  * - 🔎 v0.34.12 크게 보기에 고화질 받아오기 진단 표시 추가
  * - 🛠️ v0.34.13 온라인에서도 내장 카드만 뜨던 문제 수정 (risuFetch rawResponse+plainFetchForce 우선 사용 및 Uint8Array 디코딩)
+ * - 🖼️ v0.34.14 SD 초상 고화질(512px) 온라인 교체 추가 (오프라인은 내장 256px)
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -1326,12 +1327,16 @@
   async function fetchHqCard(skillId, options = {}) {
     const key = hqCardKey(skillId);
     if (!key) return null;
+    return fetchHqByKey(key, HQ_CARD_BASE_URL, options);
+  }
+
+  async function fetchHqByKey(key, baseUrl, options = {}) {
     if (hqCardCache.has(key)) return hqCardCache.get(key);
     if (hqCardPending.has(key)) return hqCardPending.get(key);
     if (!options.force && Date.now() - (hqCardFailedAt.get(key) || 0) < HQ_RETRY_COOLDOWN_MS) return null;
     const run = async () => {
       try {
-        const url = HQ_CARD_BASE_URL + key + '.b85?k=' + key + '&v=2';
+        const url = baseUrl + key + '.b85?k=' + key + '&v=2';
         // 일반 fetch 우선 (raw.githubusercontent는 CORS 허용), 막히면 nativeFetch 폴백.
         // nativeFetch가 URL 경로를 구분 못 해 엉뚱한 파일을 주는 환경이 있어 키 헤더로 검증한다.
         // RisuAI v3 플러그인 iframe은 CSP(connect-src 'none')로 직접 fetch가 차단된다.
@@ -1420,6 +1425,45 @@
   }
 
   // 편성 중인 동료분은 미리 받아둬서 첫 컷인부터 고화질로
+  const SD_HQ_BASE_URL = 'https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/sd_hq/';
+  let hqSdObserver = null;
+  // 내장 SD 초상 data URL -> sd_hq 키 (PA~PX 일반 / AA~AX 화끈)
+  function buildSdPortraitKeyMap() {
+    const map = new Map();
+    const ids = Object.keys(HERO_SKILLS);
+    ids.forEach((id, idx) => {
+      const letter = String.fromCharCode(65 + idx);
+      if (COMPANION_PORTRAITS[id]) map.set(COMPANION_PORTRAITS[id], 'P' + letter);
+      if (COMPANION_PORTRAITS_SPICY[id]) map.set(COMPANION_PORTRAITS_SPICY[id], 'A' + letter);
+    });
+    return map;
+  }
+  function applyHqSdToImg(img, keyMap) {
+    if (!img || img.dataset.mpHqSd) return;
+    const key = keyMap.get(img.getAttribute('src') || '');
+    if (!key) return;
+    img.dataset.mpHqSd = key;
+    const cached = hqCardCache.get(key);
+    if (cached) { img.src = cached; return; }
+    fetchHqByKey(key, SD_HQ_BASE_URL).then((dataUrl) => {
+      if (dataUrl && img.isConnected) img.src = dataUrl;
+    }).catch(() => {});
+  }
+  function initHqSdObserver() {
+    if (hqSdObserver || typeof MutationObserver !== 'function' || !document.body) return;
+    const keyMap = buildSdPortraitKeyMap();
+    const scan = (root) => {
+      if (!root || root.nodeType !== 1) return;
+      if (root.tagName === 'IMG') applyHqSdToImg(root, keyMap);
+      root.querySelectorAll && root.querySelectorAll('img').forEach((img) => applyHqSdToImg(img, keyMap));
+    };
+    scan(document.body);
+    hqSdObserver = new MutationObserver((mutations) => {
+      mutations.forEach((m) => m.addedNodes.forEach(scan));
+    });
+    hqSdObserver.observe(document.body, { childList: true, subtree: true });
+  }
+
   function preloadHqCardsForEquipped() {
     const ids = (typeof saveData !== 'undefined' && saveData && Array.isArray(saveData.equippedSkills))
       ? saveData.equippedSkills
@@ -19756,6 +19800,7 @@
       await RisuAPI.showContainer('fullscreen');
     }
     preloadHqCardsForEquipped();
+    initHqSdObserver();
     if (scheduleFitFn) scheduleFitFn();
     if (game) game.startLoop();
     startChatPolling();
@@ -19896,7 +19941,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.13 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.14 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
