@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.2
+//@version 0.34.3
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.2
+//@display-name 퍼즐온리 블라스트 0.34.3
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.2)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.3)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -21,6 +21,7 @@
  * - 🎨 일러스트 스킬 컷인 기본 적용 (스킬 이펙트 상점 폐지 · SD 스킬 컷인 삭제 · 화끈한 모드 의상 연동)
  * - 🌌 무한 던전 반복 클리어 층별 보상 💎 7 크리스탈로 통일 (층수 무관 · 최초 돌파 마일스톤은 별도)
  * - 🗜️ v0.34.2 용량 압축: 컷인 카드 q45 · SD 초상 160px · 내장 이미지 base85 인코딩 (주석·코드 가독성 유지)
+ * - 🎨 v0.34.3 도감 스킬란 추가: 본 적 있는 스킬 이펙트를 색인순으로 세로 목록에서 다시 보기
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -511,6 +512,7 @@
       soundOn: true,
       seenMonsters: [],
       seenGimmicks: [],
+      seenSkillCutins: [],
       basicTutorialSeen: false,
       bossWeaknessTutorialSeen: false,
       bossImmuneTutorialSeen: false,
@@ -584,6 +586,9 @@
         : (merged.endlessBestWave > 0);
       if (!Array.isArray(merged.seenMonsters)) merged.seenMonsters = [];
       if (!Array.isArray(merged.seenGimmicks)) merged.seenGimmicks = [];
+      merged.seenSkillCutins = Array.isArray(merged.seenSkillCutins)
+        ? [...new Set(merged.seenSkillCutins.filter((x) => typeof x === 'string'))]
+        : [];
       if (typeof merged.spicyMode !== 'boolean') merged.spicyMode = false;
       // v0.34.1: 스킬 이펙트 상점 폐지 — 구버전 스킨 보유/장착 필드 정리
       delete merged.skillSkinsOwned;
@@ -12348,6 +12353,46 @@
       .mp-gimmick-list {
         display: flex; flex-direction: column; gap: 7px; overflow-y: auto; max-height: 345px; padding: 2px 2px 8px; text-align: left;
       }
+      /* 도감 스킬란: 본 적 있는 컷인만 색인순 세로 목록 */
+      .mp-skill-codex-list {
+        display: flex; flex-direction: column; gap: 10px; overflow-y: auto; max-height: 345px; padding: 2px 2px 10px; text-align: left;
+      }
+      .mp-skill-codex-row {
+        background: rgba(0, 0, 0, 0.3); border: 1.5px solid rgba(255, 255, 255, 0.16);
+        border-radius: 12px; padding: 8px; cursor: pointer;
+      }
+      .mp-skill-codex-card {
+        display: block; width: 100%; aspect-ratio: 544 / 372; object-fit: cover;
+        border-radius: 8px; pointer-events: none;
+      }
+      .mp-skill-codex-meta {
+        display: flex; align-items: center; gap: 6px; margin-top: 7px;
+      }
+      .mp-skill-codex-no {
+        flex: none; font-size: 10px; font-weight: 900; color: #0f172a;
+        background: linear-gradient(180deg, #fde68a, #f59e0b);
+        border-radius: 999px; padding: 1px 7px;
+      }
+      .mp-skill-codex-name { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 900; color: #fffaf0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .mp-skill-codex-elem { flex: none; font-size: 10.5px; font-weight: 800; color: #ffe78a; }
+      .mp-skill-codex-desc { margin-top: 3px; font-size: 10.5px; line-height: 1.45; color: #cfe2ff; }
+      #mp-skill-codex-lightbox {
+        position: absolute; inset: 0; z-index: 5;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+        background: rgba(8, 6, 20, 0.92); padding: 18px; cursor: pointer;
+      }
+      #mp-skill-codex-lightbox img {
+        width: 100%; max-width: 420px; aspect-ratio: 544 / 372; object-fit: cover;
+        border-radius: 12px; border: 2px solid rgba(253, 224, 71, 0.65);
+        box-shadow: 0 0 32px rgba(251, 146, 60, 0.45);
+        animation: mpSkillCutin 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+        pointer-events: none;
+      }
+      .mp-skill-codex-lightbox-title {
+        font-size: 20px; font-weight: 900; font-style: italic; color: #ffffff; text-align: center;
+        text-shadow: 0 2px 0 rgba(15, 23, 42, 0.95), 0 4px 12px rgba(0, 0, 0, 0.8);
+      }
+      .mp-skill-codex-lightbox-sub { font-size: 11px; font-weight: 800; color: #cfe2ff; text-align: center; }
       .mp-gimmick-card {
         display: flex; gap: 9px; align-items: flex-start;
         background: rgba(0, 0, 0, 0.3); border: 1.5px solid rgba(255, 255, 255, 0.16);
@@ -13335,14 +13380,17 @@
                 <button class="mp-lb-tab active" data-tab="monsters">🐾 몬스터</button>
                 <button class="mp-lb-tab" data-tab="bosses">👑 보스</button>
                 <button class="mp-lb-tab" data-tab="gimmicks">✨ 기믹</button>
+                <button class="mp-lb-tab" data-tab="skills">🎨 스킬</button>
               </div>
               <p id="mp-codex-sub" style="margin-bottom:8px;">만난 적 있는 몬스터만 기록돼요. 5대 약점(💧물 · 🌙어둠 · 🔥불 · 🍃풀 · ✨빛)을 노려보세요!</p>
               <div id="mp-codex-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;overflow-y:auto;padding:2px 2px 10px;max-height:345px;"></div>
               <div class="mp-gimmick-list" id="mp-codex-gimmick-list" style="display:none;"></div>
+              <div class="mp-skill-codex-list" id="mp-codex-skill-list" style="display:none;"></div>
               <div class="mp-modal-actions">
                 <button class="mp-btn mp-btn-gold" id="mp-codex-close">닫기</button>
               </div>
             </div>
+            <div id="mp-skill-codex-lightbox" style="display:none;"></div>
           </div>
 
           <!-- Companion Recruit & Upgrade Modal -->
@@ -13994,7 +14042,7 @@
     });
     document.getElementById('mp-codex-tabs').querySelectorAll('button').forEach((btn) => {
       btn.addEventListener('click', () => {
-        codexTab = btn.dataset.tab === 'gimmicks' ? 'gimmicks' : btn.dataset.tab === 'bosses' ? 'bosses' : 'monsters';
+        codexTab = ['gimmicks', 'bosses', 'skills'].includes(btn.dataset.tab) ? btn.dataset.tab : 'monsters';
         renderCodexModal();
       });
     });
@@ -14512,6 +14560,7 @@
     document.getElementById('mp-dbg-unlock-codex')?.addEventListener('click', async () => {
       saveData.seenMonsters = [...NORMAL_MONSTERS.map((m) => m.key), ...BOSS_MONSTERS.map((m) => m.key)];
       saveData.seenGimmicks = STAGE_GIMMICKS.map((g) => g.id);
+      saveData.seenSkillCutins = Object.keys(HERO_SKILLS);
       await saveGameData(saveData);
       renderHud();
       if (game && game.status === 'playing') game.spawnPopup(GRID_SIZE / 2, GRID_SIZE / 2, '📖 도감 전체 개방!', '#fde047', 1.2);
@@ -17177,9 +17226,28 @@
     modal.classList.add('show');
   }
 
+  // 도감 스킬란에서 카드 클릭 시 크게 보기 (다시 클릭하면 닫힘)
+  function showSkillCodexLightbox(skillId) {
+    const box = document.getElementById('mp-skill-codex-lightbox');
+    const sk = HERO_SKILLS[skillId];
+    if (!box || !sk) return;
+    const elIdx = typeof sk.element === 'number' ? sk.element : (typeof sk.reqColor === 'number' ? sk.reqColor : 0);
+    const blk = BLOCKS[elIdx] || BLOCKS[0];
+    const card = getSkillCutinCard(skillId);
+    box.innerHTML = `
+      ${card ? `<img src="${card}" alt="${sk.name} ${sk.skillName}" draggable="false" />` : ''}
+      <div class="mp-skill-codex-lightbox-title">${sk.skillName}!!</div>
+      <div class="mp-skill-codex-lightbox-sub">${sk.icon} ${sk.name} · ${blk.emoji}${blk.name} · ${sk.reqLabel || ''}</div>
+      <div class="mp-skill-codex-lightbox-sub" style="opacity:0.75;">눌러서 닫기</div>
+    `;
+    box.style.display = 'flex';
+    box.onclick = () => { box.style.display = 'none'; box.innerHTML = ""; };
+  }
+
   function renderCodexModal() {
     const grid = document.getElementById('mp-codex-grid');
     const gList = document.getElementById('mp-codex-gimmick-list');
+    const sList = document.getElementById('mp-codex-skill-list');
     const cnt = document.getElementById('mp-codex-count');
     const sub = document.getElementById('mp-codex-sub');
     const tabs = document.getElementById('mp-codex-tabs');
@@ -17189,9 +17257,47 @@
       });
     }
 
+    if (codexTab === 'skills') {
+      if (grid) grid.style.display = 'none';
+      if (gList) gList.style.display = 'none';
+      if (sList) sList.style.display = 'flex';
+      const seenSkills = new Set(Array.isArray(saveData.seenSkillCutins) ? saveData.seenSkillCutins : []);
+      const allSkills = Object.values(HERO_SKILLS);
+      if (cnt) cnt.textContent = ''; // 스킬란은 카운트를 표시하지 않음 (총 개수도 숨김)
+      if (sub) sub.textContent = '스킬을 사용해 컷인을 보면 기록돼요. 카드를 누르면 크게 볼 수 있고, 의상은 화끈한 모드 설정을 따라요!';
+      if (!sList) return;
+      // 다른 도감 탭과 동일하게, 본 적 있는 스킬만 색인순으로 나열 (못 본 건 아예 표시 안 함)
+      const discoveredSkills = allSkills
+        .map((sk, idx) => ({ sk, idx }))
+        .filter(({ sk }) => seenSkills.has(sk.id));
+      if (discoveredSkills.length === 0) {
+        sList.innerHTML = `<div style="text-align:center;padding:22px 10px;font-size:11.5px;color:#b9d4ff;font-weight:800;line-height:1.6;">아직 기록된 스킬 이펙트가 없어요.<br/>동료의 스킬을 사용해 컷인을 보면 자동으로 기록됩니다!</div>`;
+        return;
+      }
+      sList.innerHTML = discoveredSkills.map(({ sk }) => {
+        const elIdx = typeof sk.element === 'number' ? sk.element : (typeof sk.reqColor === 'number' ? sk.reqColor : 0);
+        const blk = BLOCKS[elIdx] || BLOCKS[0];
+        const card = getSkillCutinCard(sk.id);
+        return `
+          <div class="mp-skill-codex-row" data-skill="${sk.id}" title="눌러서 크게 보기">
+            ${card ? `<img class="mp-skill-codex-card" src="${card}" alt="${sk.name} ${sk.skillName}" draggable="false" />` : ''}
+            <div class="mp-skill-codex-meta">
+              <span class="mp-skill-codex-name">${sk.icon} ${sk.name} · ${sk.skillName}</span>
+              <span class="mp-skill-codex-elem">${blk.emoji}${blk.name}</span>
+            </div>
+            <div class="mp-skill-codex-desc">${sk.desc || ''}</div>
+          </div>`;
+      }).join('');
+      sList.querySelectorAll('.mp-skill-codex-row[data-skill]').forEach((row) => {
+        row.addEventListener('click', () => showSkillCodexLightbox(row.dataset.skill));
+      });
+      return;
+    }
+
     if (codexTab === 'gimmicks') {
       if (grid) grid.style.display = 'none';
       if (gList) gList.style.display = 'flex';
+      if (sList) sList.style.display = 'none';
       const seenG = new Set(Array.isArray(saveData.seenGimmicks) ? saveData.seenGimmicks : []);
       if (cnt) cnt.textContent = `(발견 ${STAGE_GIMMICKS.filter((g) => seenG.has(g.id)).length} / ${STAGE_GIMMICKS.length})`;
       if (sub) sub.textContent = '탐험 중 마주친 구간별 기믹이 기록돼요. 언제든 규칙과 공략 팁을 확인하세요!';
@@ -17247,6 +17353,7 @@
 
     if (grid) grid.style.display = 'grid';
     if (gList) gList.style.display = 'none';
+    if (sList) sList.style.display = 'none';
     if (!grid) return;
     const seen = new Set(Array.isArray(saveData.seenMonsters) ? saveData.seenMonsters : []);
 
@@ -17501,6 +17608,14 @@
     const blk = BLOCKS[elIdx] || BLOCKS[0];
     const theme = SKILL_CUTIN_THEMES[elIdx] || SKILL_CUTIN_THEMES[0];
     const card = getSkillCutinCard(skillId);
+    // 도감 스킬란 기록: 실제로 본 컷인만 기록 (화끈한 모드 의상과 무관하게 스킬 단위)
+    if (saveData && HERO_SKILLS[skillId]) {
+      if (!Array.isArray(saveData.seenSkillCutins)) saveData.seenSkillCutins = [];
+      if (!saveData.seenSkillCutins.includes(skillId)) {
+        saveData.seenSkillCutins.push(skillId);
+        saveGameData(saveData);
+      }
+    }
 
     if (skillCutinClearTimer) { clearTimeout(skillCutinClearTimer); skillCutinClearTimer = null; }
     clearBossCutin(false);
@@ -19594,7 +19709,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.2 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.3 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
