@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.36
+//@version 0.34.37
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.36
+//@display-name 퍼즐온리 블라스트 0.34.37
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.36)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.37)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -55,6 +55,7 @@
  * - 👕 v0.34.34 동료별 스킨 선택 창
  * - 🖱️ v0.34.35 스킨 테마 마우스 드래그 스와이프
  * - 🧸 v0.34.36 스킨 선택 SD 슬라이드·도감 좌우 스와이프·뽑기 버그 수정
+ * - 👀 v0.34.37 화끈한 의상을 스킨 슬라이드로 통합, 개별 토글 삭제
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -16762,7 +16763,10 @@
           <button type="button" id="mp-picker-close" style="background:none;border:none;color:#cbd5e1;font-size:18px;font-weight:900;cursor:pointer;padding:2px 6px;">✕</button>
         </div>
         <div id="mp-picker-strip" style="display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;">
-          ${slide((isSpicyModeEnabled(skillId) ? 'A' : 'P') + letter, '기본 의상', isSpicyModeEnabled(skillId) ? '화끈한 모드' : '기본', !equipped, 'data-picker-equip=""')}
+          ${saveData.spicyMode
+            ? slide('A' + letter, '화끈한 의상', '👀 화끈한 모드', !equipped && isSpicyModeEnabled(skillId), 'data-picker-equip="spicy"')
+              + slide('P' + letter, '평범한 의상', '기본', !equipped && !isSpicyModeEnabled(skillId), 'data-picker-equip="normal"')
+            : slide('P' + letter, '기본 의상', '기본', !equipped, 'data-picker-equip="normal"')}
           ${owned.map(({ theme, skin }) => slide(theme.prefix + letter, skin.name, theme.name + ' 테마', equipped === theme.id, `data-picker-equip="${theme.id}"`)).join('')}
         </div>
         ${owned.length > 0 ? '<div style="text-align:center;font-size:11px;color:#cbd5e1;margin-top:6px;">← 스와이프해서 스킨 전환 →</div>' : `<div style="font-size:12px;color:#cbd5e1;text-align:center;padding:6px 0 0;">${hasAnySkin ? '아직 보유한 스킨이 없어요.' : '이 동료의 스킨은 아직 없어요.'}</div>`}
@@ -16777,7 +16781,10 @@
     // 장착 중인 스킨 슬라이드부터 보여주기 + 마우스 드래그
     const strip = overlay.querySelector('#mp-picker-strip');
     if (strip) {
-      const eqIdx = equipped ? 1 + owned.findIndex(({ theme }) => theme.id === equipped) : 0;
+      const baseCount = saveData.spicyMode ? 2 : 1;
+      const eqIdx = equipped
+        ? baseCount + owned.findIndex(({ theme }) => theme.id === equipped)
+        : (saveData.spicyMode && !isSpicyModeEnabled(skillId) ? 1 : 0);
       if (eqIdx > 0) requestAnimationFrame(() => { strip.scrollLeft = eqIdx * strip.clientWidth; });
       let dragging = false, startX = 0, startScroll = 0, moved = false;
       strip.style.cursor = 'grab';
@@ -16796,7 +16803,7 @@
         if (!dragging) return;
         dragging = false; strip.style.cursor = 'grab'; strip.style.scrollSnapType = 'x mandatory';
         const w = strip.clientWidth || 1;
-        const idx = Math.max(0, Math.min(owned.length, Math.round(strip.scrollLeft / w)));
+        const idx = Math.max(0, Math.min(baseCount + owned.length - 1, Math.round(strip.scrollLeft / w)));
         strip.scrollTo({ left: idx * w, behavior: 'smooth' });
       };
       strip.addEventListener('pointerup', endDrag);
@@ -16813,7 +16820,11 @@
       btn.addEventListener('click', async () => {
         if (!saveData.skinEquipped || typeof saveData.skinEquipped !== 'object') saveData.skinEquipped = {};
         const themeId = btn.dataset.pickerEquip;
-        if (themeId) saveData.skinEquipped[skillId] = themeId;
+        if (themeId === 'spicy' || themeId === 'normal') {
+          delete saveData.skinEquipped[skillId];
+          if (!saveData.spicyByCompanion || typeof saveData.spicyByCompanion !== 'object') saveData.spicyByCompanion = {};
+          saveData.spicyByCompanion[skillId] = themeId === 'spicy';
+        } else if (themeId) saveData.skinEquipped[skillId] = themeId;
         else delete saveData.skinEquipped[skillId];
         await saveGameData(saveData);
         preloadHqCardsForEquipped();
@@ -19424,7 +19435,6 @@
           ${nextSk ? `<button type="button" class="mp-shop-peek right" data-slide-dir="1" title="${nextSk.name} 보기">${renderPeekInner(nextSk)}</button>` : ''}
           <span class="mp-shop-hero-el">${elBadgeTxt}</span>
           ${isEq ? '<span class="mp-shop-hero-badge">✅ 동행 중</span>' : ''}
-          ${saveData.spicyMode ? `<div class="mp-shop-hero-btns-left"><button type="button" class="mp-shop-hero-btn ${isSpicyModeEnabled(sk.id) ? 'on' : ''}" id="mp-shop-spicy-btn" title="이 동료만 화끈한 모드 켜기/끄기">👀 화끈한 모드 ${isSpicyModeEnabled(sk.id) ? '켜짐' : '꺼짐'}</button></div>` : ''}
           <div class="mp-shop-hero-btns">
             <button type="button" class="mp-shop-hero-btn" id="mp-shop-skin-btn" title="이 동료의 스킨 보기">✨ 스킨</button>
           </div>
@@ -19452,15 +19462,6 @@
       ${hiddenCount > 0 ? `<div class="mp-shop-hidden-hint">🔒 스테이지를 클리어하다보면 새로운 동료들이 해금됩니다!</div>` : ''}
     `;
 
-    document.getElementById('mp-shop-spicy-btn')?.addEventListener('click', async () => {
-      if (!saveData.spicyByCompanion || typeof saveData.spicyByCompanion !== 'object') saveData.spicyByCompanion = {};
-      saveData.spicyByCompanion[sk.id] = !isSpicyModeEnabled(sk.id);
-      await saveGameData(saveData);
-      preloadHqCardsForEquipped();
-      if (sound && typeof sound.playPop === 'function') sound.playPop(1, 3, false);
-      renderShopModal();
-      renderHud();
-    });
     document.getElementById('mp-shop-skin-btn')?.addEventListener('click', () => {
       if (sound && typeof sound.playPop === 'function') sound.playPop(1, 2, false);
       openCompanionSkinPicker(sk.id);
@@ -20477,7 +20478,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.36 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.37 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
