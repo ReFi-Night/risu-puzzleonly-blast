@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.33
+//@version 0.34.34
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.33
+//@display-name 퍼즐온리 블라스트 0.34.34
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.33)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.34)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -52,6 +52,7 @@
  * - 🎠 v0.34.31 스킨 상점 가로 스와이프 미리보기·테마 카드
  * - 🎠 v0.34.32 스킨 테마 간 가로 슬라이드
  * - 🎉 v0.34.33 가챠 결과 팝업 연출
+ * - 👕 v0.34.34 동료별 스킨 선택 창
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -16727,6 +16728,65 @@
     overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
   }
 
+  // 동료별 스킨 선택: 보유 스킨 + 기본 의상, 눌러서 장착
+  function openCompanionSkinPicker(skillId) {
+    document.getElementById('mp-companion-skin-picker')?.remove();
+    const sk = HERO_SKILLS[skillId];
+    if (!sk) return;
+    const equipped = equippedSkinTheme(skillId);
+    const owned = [];
+    for (const theme of SKIN_THEMES) {
+      const skin = theme.skins.find((s) => s.skillId === skillId);
+      if (skin && isSkinOwned(theme.id, skillId)) owned.push({ theme, skin });
+    }
+    const hasAnySkin = SKIN_THEMES.some((t) => t.skins.some((s) => s.skillId === skillId));
+    const card = (variant, name, sub, isEq, dataAttr) => `
+      <button type="button" ${dataAttr} style="display:block;width:100%;text-align:left;background:${isEq ? 'rgba(253,224,71,0.14)' : 'rgba(255,255,255,0.05)'};border:1px solid ${isEq ? 'rgba(253,224,71,0.8)' : 'rgba(255,255,255,0.16)'};border-radius:12px;padding:8px;cursor:pointer;">
+        <img data-picker-variant="${variant}" src="${getSkillCutinCard(skillId, variant)}" alt="${name}" draggable="false" style="width:100%;border-radius:8px;display:block;" />
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
+          <span style="font-size:13px;font-weight:900;color:#fef08a;">${name}</span>
+          <span style="font-size:11px;font-weight:800;color:${isEq ? '#fde68a' : '#cbd5e1'};">${isEq ? '✅ 장착 중' : sub}</span>
+        </div>
+      </button>`;
+    const overlay = document.createElement('div');
+    overlay.id = 'mp-companion-skin-picker';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:118;background:rgba(8,6,20,0.85);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;';
+    overlay.innerHTML = `
+      <div style="width:min(94vw,460px);max-height:88vh;overflow-y:auto;background:#1e1b33;border:1px solid rgba(253,230,138,0.4);border-radius:16px;padding:14px;box-sizing:border-box;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span style="font-size:15px;font-weight:900;color:#fff;">✨ ${sk.name} 스킨</span>
+          <button type="button" id="mp-picker-close" style="background:none;border:none;color:#cbd5e1;font-size:18px;font-weight:900;cursor:pointer;padding:2px 6px;">✕</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          ${card(isSpicyModeEnabled(skillId) ? 'spicy' : 'normal', '기본 의상', '눌러서 장착', !equipped, 'data-picker-equip=""')}
+          ${owned.map(({ theme, skin }) => card(theme.id, skin.name, theme.name + ' 테마 · 눌러서 장착', equipped === theme.id, `data-picker-equip="${theme.id}"`)).join('')}
+          ${owned.length === 0 ? `<div style="font-size:12px;color:#cbd5e1;text-align:center;padding:4px 0;">${hasAnySkin ? '아직 보유한 스킨이 없어요.' : '이 동료의 스킨은 아직 없어요.'}</div>` : ''}
+        </div>
+        <button type="button" id="mp-picker-shop" class="mp-btn mp-btn-gold" style="width:100%;margin-top:12px;padding:10px;font-size:13px;">✨ 스킨 상점 가기</button>
+      </div>`;
+    document.body.appendChild(overlay);
+    overlay.querySelectorAll('img[data-picker-variant]').forEach((img) => {
+      applyHqCard(img, skillId, { variant: img.dataset.pickerVariant, force: true, priority: true });
+    });
+    const close = () => overlay.remove();
+    overlay.querySelector('#mp-picker-close')?.addEventListener('click', close);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+    overlay.querySelector('#mp-picker-shop')?.addEventListener('click', () => { close(); openSkinShopModal(); });
+    overlay.querySelectorAll('button[data-picker-equip]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!saveData.skinEquipped || typeof saveData.skinEquipped !== 'object') saveData.skinEquipped = {};
+        const themeId = btn.dataset.pickerEquip;
+        if (themeId) saveData.skinEquipped[skillId] = themeId;
+        else delete saveData.skinEquipped[skillId];
+        await saveGameData(saveData);
+        preloadHqCardsForEquipped();
+        if (sound && typeof sound.playPop === 'function') sound.playPop(1, 3, false);
+        close();
+        renderShopModal();
+      });
+    });
+  }
+
   function renderSkinShopModal() {
     const crys = document.getElementById('mp-skinshop-crystals');
     if (crys) crys.textContent = `💎 보유 크리스탈 ${(saveData?.crystals || 0).toLocaleString()}개`;
@@ -19284,7 +19344,7 @@
           ${isEq ? '<span class="mp-shop-hero-badge">✅ 동행 중</span>' : ''}
           ${saveData.spicyMode ? `<div class="mp-shop-hero-btns-left"><button type="button" class="mp-shop-hero-btn ${isSpicyModeEnabled(sk.id) ? 'on' : ''}" id="mp-shop-spicy-btn" title="이 동료만 화끈한 모드 켜기/끄기">👀 화끈한 모드 ${isSpicyModeEnabled(sk.id) ? '켜짐' : '꺼짐'}</button></div>` : ''}
           <div class="mp-shop-hero-btns">
-            <button type="button" class="mp-shop-hero-btn" id="mp-shop-skin-btn" title="스킨 상점 열기">✨ 스킨</button>
+            <button type="button" class="mp-shop-hero-btn" id="mp-shop-skin-btn" title="이 동료의 스킨 보기">✨ 스킨</button>
           </div>
         </div>
 
@@ -19321,7 +19381,7 @@
     });
     document.getElementById('mp-shop-skin-btn')?.addEventListener('click', () => {
       if (sound && typeof sound.playPop === 'function') sound.playPop(1, 2, false);
-      openSkinShopModal();
+      openCompanionSkinPicker(sk.id);
     });
     document.getElementById('mp-shop-prev')?.addEventListener('click', () => stepShopCarousel(-1));
     document.getElementById('mp-shop-next')?.addEventListener('click', () => stepShopCarousel(1));
@@ -20335,7 +20395,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.33 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.34 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
