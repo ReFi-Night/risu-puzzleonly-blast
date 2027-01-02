@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.35
+//@version 0.34.36
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.35
+//@display-name 퍼즐온리 블라스트 0.34.36
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.35)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.36)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -54,6 +54,7 @@
  * - 🎉 v0.34.33 가챠 결과 팝업 연출
  * - 👕 v0.34.34 동료별 스킨 선택 창
  * - 🖱️ v0.34.35 스킨 테마 마우스 드래그 스와이프
+ * - 🧸 v0.34.36 스킨 선택 SD 슬라이드·도감 좌우 스와이프·뽑기 버그 수정
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -16741,14 +16742,16 @@
       if (skin && isSkinOwned(theme.id, skillId)) owned.push({ theme, skin });
     }
     const hasAnySkin = SKIN_THEMES.some((t) => t.skins.some((s) => s.skillId === skillId));
-    const card = (variant, name, sub, isEq, dataAttr) => `
-      <button type="button" ${dataAttr} style="display:block;width:100%;text-align:left;background:${isEq ? 'rgba(253,224,71,0.14)' : 'rgba(255,255,255,0.05)'};border:1px solid ${isEq ? 'rgba(253,224,71,0.8)' : 'rgba(255,255,255,0.16)'};border-radius:12px;padding:8px;cursor:pointer;">
-        <img data-picker-variant="${variant}" src="${getSkillCutinCard(skillId, variant)}" alt="${name}" draggable="false" style="width:100%;border-radius:8px;display:block;" />
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
-          <span style="font-size:13px;font-weight:900;color:#fef08a;">${name}</span>
-          <span style="font-size:11px;font-weight:800;color:${isEq ? '#fde68a' : '#cbd5e1'};">${isEq ? '✅ 장착 중' : sub}</span>
+    const letter = String.fromCharCode(65 + Object.keys(HERO_SKILLS).indexOf(skillId));
+    const slide = (sdKey, name, sub, isEq, dataAttr) => `
+      <div style="flex:0 0 100%;scroll-snap-align:start;box-sizing:border-box;padding:2px;text-align:center;">
+        <div style="background:${isEq ? 'rgba(253,224,71,0.14)' : 'rgba(255,255,255,0.05)'};border:1px solid ${isEq ? 'rgba(253,224,71,0.8)' : 'rgba(255,255,255,0.16)'};border-radius:12px;padding:10px;">
+          <img data-picker-sd="${sdKey}" src="${getCompanionPortrait(skillId)}" alt="${name}" draggable="false" style="width:min(62vw,240px);aspect-ratio:1;object-fit:contain;display:block;margin:0 auto;" />
+          <div style="font-size:14px;font-weight:900;color:#fef08a;margin-top:6px;">${name}</div>
+          <div style="font-size:11px;color:#cbd5e1;">${sub}</div>
+          <button type="button" ${dataAttr} class="mp-btn ${isEq ? 'mp-btn-gold' : ''}" style="margin-top:8px;padding:8px 26px;font-size:13px;">${isEq ? '✅ 장착 중' : '장착'}</button>
         </div>
-      </button>`;
+      </div>`;
     const overlay = document.createElement('div');
     overlay.id = 'mp-companion-skin-picker';
     overlay.style.cssText = 'position:fixed;inset:0;z-index:118;background:rgba(8,6,20,0.85);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;';
@@ -16758,17 +16761,50 @@
           <span style="font-size:15px;font-weight:900;color:#fff;">✨ ${sk.name} 스킨</span>
           <button type="button" id="mp-picker-close" style="background:none;border:none;color:#cbd5e1;font-size:18px;font-weight:900;cursor:pointer;padding:2px 6px;">✕</button>
         </div>
-        <div style="display:flex;flex-direction:column;gap:10px;">
-          ${card(isSpicyModeEnabled(skillId) ? 'spicy' : 'normal', '기본 의상', '눌러서 장착', !equipped, 'data-picker-equip=""')}
-          ${owned.map(({ theme, skin }) => card(theme.id, skin.name, theme.name + ' 테마 · 눌러서 장착', equipped === theme.id, `data-picker-equip="${theme.id}"`)).join('')}
-          ${owned.length === 0 ? `<div style="font-size:12px;color:#cbd5e1;text-align:center;padding:4px 0;">${hasAnySkin ? '아직 보유한 스킨이 없어요.' : '이 동료의 스킨은 아직 없어요.'}</div>` : ''}
+        <div id="mp-picker-strip" style="display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;">
+          ${slide((isSpicyModeEnabled(skillId) ? 'A' : 'P') + letter, '기본 의상', isSpicyModeEnabled(skillId) ? '화끈한 모드' : '기본', !equipped, 'data-picker-equip=""')}
+          ${owned.map(({ theme, skin }) => slide(theme.prefix + letter, skin.name, theme.name + ' 테마', equipped === theme.id, `data-picker-equip="${theme.id}"`)).join('')}
         </div>
+        ${owned.length > 0 ? '<div style="text-align:center;font-size:11px;color:#cbd5e1;margin-top:6px;">← 스와이프해서 스킨 전환 →</div>' : `<div style="font-size:12px;color:#cbd5e1;text-align:center;padding:6px 0 0;">${hasAnySkin ? '아직 보유한 스킨이 없어요.' : '이 동료의 스킨은 아직 없어요.'}</div>`}
         <button type="button" id="mp-picker-shop" class="mp-btn mp-btn-gold" style="width:100%;margin-top:12px;padding:10px;font-size:13px;">✨ 스킨 상점 가기</button>
       </div>`;
     document.body.appendChild(overlay);
-    overlay.querySelectorAll('img[data-picker-variant]').forEach((img) => {
-      applyHqCard(img, skillId, { variant: img.dataset.pickerVariant, force: true, priority: true });
+    overlay.querySelectorAll('img[data-picker-sd]').forEach((img) => {
+      fetchHqByKey(img.dataset.pickerSd, SD_HQ_BASE_URL, { force: true, priority: true }).then((dataUrl) => {
+        if (dataUrl && img.isConnected) img.src = dataUrl;
+      }).catch(() => {});
     });
+    // 장착 중인 스킨 슬라이드부터 보여주기 + 마우스 드래그
+    const strip = overlay.querySelector('#mp-picker-strip');
+    if (strip) {
+      const eqIdx = equipped ? 1 + owned.findIndex(({ theme }) => theme.id === equipped) : 0;
+      if (eqIdx > 0) requestAnimationFrame(() => { strip.scrollLeft = eqIdx * strip.clientWidth; });
+      let dragging = false, startX = 0, startScroll = 0, moved = false;
+      strip.style.cursor = 'grab';
+      strip.addEventListener('pointerdown', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        dragging = true; moved = false; startX = e.clientX; startScroll = strip.scrollLeft;
+        strip.style.scrollSnapType = 'none'; strip.style.cursor = 'grabbing';
+      });
+      strip.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        if (Math.abs(dx) > 4) moved = true;
+        strip.scrollLeft = startScroll - dx;
+      });
+      const endDrag = () => {
+        if (!dragging) return;
+        dragging = false; strip.style.cursor = 'grab'; strip.style.scrollSnapType = 'x mandatory';
+        const w = strip.clientWidth || 1;
+        const idx = Math.max(0, Math.min(owned.length, Math.round(strip.scrollLeft / w)));
+        strip.scrollTo({ left: idx * w, behavior: 'smooth' });
+      };
+      strip.addEventListener('pointerup', endDrag);
+      strip.addEventListener('pointerleave', endDrag);
+      strip.addEventListener('click', (e) => {
+        if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; }
+      }, true);
+    }
     const close = () => overlay.remove();
     overlay.querySelector('#mp-picker-close')?.addEventListener('click', close);
     overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
@@ -16794,6 +16830,9 @@
     const body = document.getElementById('mp-skinshop-body');
     if (!body) return;
     stopSkinPreview();
+    const prevStrip = document.getElementById('mp-skin-theme-strip');
+    const prevThemeIdx = prevStrip && prevStrip.clientWidth
+      ? Math.round(prevStrip.scrollLeft / prevStrip.clientWidth) : 0;
     body.innerHTML = '<div id="mp-skin-theme-strip" style="display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;align-items:flex-start;">' + SKIN_THEMES.map((theme) => {
       const ownedCnt = theme.skins.filter((s) => isSkinOwned(theme.id, s.skillId)).length;
       const allOwned = ownedCnt >= theme.skins.length;
@@ -16807,12 +16846,7 @@
         return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 2px;border-bottom:1px solid rgba(255,255,255,0.08);">
           <span style="font-size:12px;font-weight:800;color:${owned ? '#fef08a' : '#cbd5e1'};">${owned ? '✨' : '🔒'} ${s.name}</span>${btn}</div>`;
       }).join('');
-      const resultHtml = (skinGachaResult && skinGachaResult.themeId === theme.id)
-        ? `<div style="text-align:center;margin:8px 0;">
-             <img id="mp-skin-gacha-result-img" src="${getSkillCutinCard(skinGachaResult.skillId, theme.id)}" alt="${skinGachaResult.name}" draggable="false" style="width:100%;border-radius:12px;display:block;" />
-             <div style="font-size:13px;font-weight:900;color:#fef08a;margin-top:6px;">🎉 ${skinGachaResult.name} 획득!</div>
-           </div>`
-        : '';
+      const resultHtml = '';
       const previewSkin = theme.skins[skinPreviewIdx % theme.skins.length];
       return `<div style="flex:0 0 100%;scroll-snap-align:start;box-sizing:border-box;padding:2px;">
       <div style="border:1px solid rgba(253,230,138,0.35);border-radius:14px;padding:10px;background:linear-gradient(160deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02));box-shadow:0 2px 10px rgba(0,0,0,0.35);">
@@ -16835,6 +16869,11 @@
         ${!allOwned && (saveData?.crystals || 0) < theme.cost ? '<div style="font-size:11px;color:#fca5a5;text-align:center;margin-top:4px;">크리스탈이 부족해요. 무한 던전에서 모아보세요!</div>' : ''}
       </div></div>`;
     }).join('') + '</div>' + (SKIN_THEMES.length > 1 ? '<div style="text-align:center;font-size:11px;color:#cbd5e1;margin-top:6px;">← 스와이프해서 테마 전환 →</div>' : '');
+    // 다시 그릴 때 보던 테마 위치 복원
+    const restoreStrip = document.getElementById('mp-skin-theme-strip');
+    if (restoreStrip && prevThemeIdx > 0) {
+      requestAnimationFrame(() => { restoreStrip.scrollLeft = prevThemeIdx * restoreStrip.clientWidth; });
+    }
     // 테마 스트립: 마우스 드래그로도 스와이프
     const themeStrip = document.getElementById('mp-skin-theme-strip');
     if (themeStrip) {
@@ -16908,10 +16947,7 @@
         stepPreview(1);
       }, 2400);
     }
-    if (skinGachaResult) {
-      const img = document.getElementById('mp-skin-gacha-result-img');
-      if (img) applyHqCard(img, skinGachaResult.skillId, { variant: skinGachaResult.themeId, force: true, priority: true });
-    }
+
     body.querySelectorAll('button[data-skin-pull]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const theme = skinThemeById(btn.dataset.skinPull);
@@ -17886,7 +17922,7 @@
     modal.classList.add('show');
   }
 
-  // 도감 스킬란에서 카드 클릭 시 크게 보기 (고화질 카드, 위아래 스와이프로 의상/스킨 전환, 눌러서 닫기)
+  // 도감 스킬란에서 카드 클릭 시 크게 보기 (고화질 카드, 좌우 스와이프로 의상/스킨 전환, 눌러서 닫기)
   function showSkillCodexLightbox(skillId) {
     const box = document.getElementById('mp-skill-codex-lightbox');
     const sk = HERO_SKILLS[skillId];
@@ -17913,25 +17949,36 @@
       applyHqCard(box.querySelector('img'), skillId, { force: true, priority: true, variant: v.variant }).then((applied) => {
         const status = box.querySelector('#mp-skill-codex-hq-status');
         if (status && box.style.display !== 'none') {
-          const swipeHint = variants.length > 1 ? '위아래 스와이프로 전환 · ' : '';
+          const swipeHint = variants.length > 1 ? '좌우 스와이프로 전환 · ' : '';
           status.textContent = (applied ? '고화질 적용됨 · ' : '내장 화질 (온라인에서 고화질로 교체) · ') + swipeHint + '눌러서 닫기';
         }
       });
     };
     box.style.display = 'flex';
     renderVariant();
-    let touchY = null;
+    let touchX = null;
     let swiped = false;
-    box.ontouchstart = (e) => { touchY = e.touches[0].clientY; swiped = false; };
-    box.ontouchend = (e) => {
-      if (touchY === null || variants.length < 2) return;
-      const dy = e.changedTouches[0].clientY - touchY;
-      touchY = null;
-      if (Math.abs(dy) < 40) return;
+    const swipeTo = (dx) => {
+      if (Math.abs(dx) < 40 || variants.length < 2) return;
       swiped = true;
-      vi = (vi + (dy < 0 ? 1 : -1) + variants.length) % variants.length;
+      vi = (vi + (dx < 0 ? 1 : -1) + variants.length) % variants.length;
       if (sound && typeof sound.playPop === 'function') sound.playPop(1, 2, false);
       renderVariant();
+    };
+    box.ontouchstart = (e) => { touchX = e.touches[0].clientX; swiped = false; };
+    box.ontouchend = (e) => {
+      if (touchX === null) return;
+      const dx = e.changedTouches[0].clientX - touchX;
+      touchX = null;
+      swipeTo(dx);
+    };
+    let mouseX = null;
+    box.onpointerdown = (e) => { if (e.pointerType === 'mouse') { mouseX = e.clientX; swiped = false; } };
+    box.onpointerup = (e) => {
+      if (mouseX === null) return;
+      const dx = e.clientX - mouseX;
+      mouseX = null;
+      swipeTo(dx);
     };
     box.onclick = () => {
       if (swiped) { swiped = false; return; }
@@ -17959,7 +18006,7 @@
       const seenSkills = new Set(Array.isArray(saveData.seenSkillCutins) ? saveData.seenSkillCutins : []);
       const allSkills = Object.values(HERO_SKILLS);
       if (cnt) cnt.textContent = ''; // 스킬란은 카운트를 표시하지 않음 (총 개수도 숨김)
-      if (sub) sub.textContent = '스킬을 사용해 컷인을 보면 기록돼요. 카드를 누르면 크게 볼 수 있고, 위아래 스와이프로 의상·스킨을 전환할 수 있어요!';
+      if (sub) sub.textContent = '스킬을 사용해 컷인을 보면 기록돼요. 카드를 누르면 크게 볼 수 있고, 좌우 스와이프로 의상·스킨을 전환할 수 있어요!';
       if (!sList) return;
       // 다른 도감 탭과 동일하게, 본 적 있는 스킬만 색인순으로 나열 (못 본 건 아예 표시 안 함)
       const discoveredSkills = allSkills
@@ -20430,7 +20477,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.35 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.36 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
