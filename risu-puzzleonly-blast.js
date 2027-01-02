@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.16
+//@version 0.34.17
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.16
+//@display-name 퍼즐온리 블라스트 0.34.17
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.16)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.17)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -35,6 +35,7 @@
  * - 🖼️ v0.34.14 SD 초상 고화질(512px) 온라인 교체 추가 (오프라인은 내장 256px)
  * - ✂️ v0.34.15 일러스트 누끼 테두리 흰 끼 정리
  * - 🤝 v0.34.16 무한 던전 진행 중에도 홈 동료 영입에서는 전체 동료 표시
+ * - ✂️ v0.34.17 SD 초상 누끼 테두리 정리
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -1338,7 +1339,7 @@
     if (!options.force && Date.now() - (hqCardFailedAt.get(key) || 0) < HQ_RETRY_COOLDOWN_MS) return null;
     const run = async () => {
       try {
-        const url = baseUrl + key + '.b85?k=' + key + '&v=3';
+        const url = baseUrl + key + '.b85?k=' + key + '&v=4';
         // 일반 fetch 우선 (raw.githubusercontent는 CORS 허용), 막히면 nativeFetch 폴백.
         // nativeFetch가 URL 경로를 구분 못 해 엉뚱한 파일을 주는 환경이 있어 키 헤더로 검증한다.
         // RisuAI v3 플러그인 iframe은 CSP(connect-src 'none')로 직접 fetch가 차단된다.
@@ -19945,7 +19946,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.16 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.17 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
