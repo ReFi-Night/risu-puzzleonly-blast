@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.25
+//@version 0.34.26
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.25
+//@display-name 퍼즐온리 블라스트 0.34.26
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.25)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.26)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -44,6 +44,7 @@
  * - 🔥 v0.34.23 화끈한 모드 캐릭터별 토글·스킨 버튼
  * - 👀 v0.34.24 화끈한 모드는 설정에서 켜야 등장, 기본 켜짐
  * - 🔀 v0.34.25 화끈 토글 왼쪽·스킨 버튼 오른쪽 배치
+ * - 🕰️ v0.34.26 빈티지 스킨 가챠 (1뽑기 💎10, 중복 없음)
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -527,6 +528,8 @@
       debugMode: false,
       spicyMode: false,
       spicyByCompanion: {},
+      skinsOwned: [],
+      skinEquipped: {},
       bestScore: 0,
       totalKills: 0,
       bestCombo: 0,
@@ -617,6 +620,12 @@
       if (typeof merged.spicyMode !== 'boolean') merged.spicyMode = false;
       merged.spicyByCompanion = (merged.spicyByCompanion && typeof merged.spicyByCompanion === 'object' && !Array.isArray(merged.spicyByCompanion))
         ? Object.fromEntries(Object.entries(merged.spicyByCompanion).filter(([, v]) => typeof v === 'boolean'))
+        : {};
+      merged.skinsOwned = Array.isArray(merged.skinsOwned)
+        ? [...new Set(merged.skinsOwned.filter((x) => typeof x === 'string'))]
+        : [];
+      merged.skinEquipped = (merged.skinEquipped && typeof merged.skinEquipped === 'object' && !Array.isArray(merged.skinEquipped))
+        ? Object.fromEntries(Object.entries(merged.skinEquipped).filter(([, v]) => typeof v === 'string'))
         : {};
       // v0.34.1: 스킬 이펙트 상점 폐지 — 구버전 스킨 보유/장착 필드 정리
       delete merged.skillSkinsOwned;
@@ -1330,25 +1339,52 @@
     return String(raw || '');
   }
 
-  function hqCardKey(skillId) {
+  // 스킨 테마 (그림은 깃헙 고화질 호스팅, 오프라인이면 기본 카드로 대체)
+  const SKIN_THEMES = [
+    {
+      id: 'vintage', name: '빈티지', emoji: '🕰️', cost: 10, prefix: 'V',
+      skins: [
+        { skillId: 'mechanic_punch', name: '빈티지웨어 길디온' },
+        { skillId: 'pirate_sword', name: '바다를 누비는 피오립' },
+        { skillId: 'card_explosion', name: '희대의 마술사 키틀' },
+        { skillId: 'soul_ascension', name: '마도서를 연구하는 세이루스' },
+      ],
+    },
+  ];
+  function skinOwnedKey(themeId, skillId) { return themeId + ':' + skillId; }
+  function isSkinOwned(themeId, skillId) {
+    return Boolean(saveData && Array.isArray(saveData.skinsOwned) && saveData.skinsOwned.includes(skinOwnedKey(themeId, skillId)));
+  }
+  function equippedSkinTheme(skillId) {
+    const themeId = saveData && saveData.skinEquipped ? saveData.skinEquipped[skillId] : null;
+    return (themeId && isSkinOwned(themeId, skillId)) ? themeId : null;
+  }
+  function skinThemeById(themeId) { return SKIN_THEMES.find((t) => t.id === themeId) || null; }
+
+  // variant: 'normal' | 'spicy' | 테마 id. 생략하면 장착 스킨 > 화끈한 모드 > 기본 순
+  function hqCardKey(skillId, variant) {
     const idx = Object.keys(HERO_SKILLS).indexOf(skillId);
     if (idx < 0) return '';
-    return (isSpicyModeEnabled(skillId) ? 'I' : 'X') + String.fromCharCode(65 + idx);
+    const letter = String.fromCharCode(65 + idx);
+    const v = variant || equippedSkinTheme(skillId) || (isSpicyModeEnabled(skillId) ? 'spicy' : 'normal');
+    if (v === 'normal') return 'X' + letter;
+    if (v === 'spicy') return 'I' + letter;
+    const theme = skinThemeById(v);
+    return theme ? theme.prefix + letter : 'X' + letter;
   }
 
-  function getSkillCutinCard(skillOrId) {
+  function getSkillCutinCard(skillOrId, variant) {
     const id = typeof skillOrId === 'string' ? skillOrId : skillOrId?.id;
     if (!id) return '';
-    const hq = hqCardCache.get(hqCardKey(id));
+    const hq = hqCardCache.get(hqCardKey(id, variant));
     if (hq) return hq;
-    if (isSpicyModeEnabled(id) && SKILL_CUTIN_CARDS_SPICY[id]) {
-      return SKILL_CUTIN_CARDS_SPICY[id];
-    }
+    const v = variant || equippedSkinTheme(id) || (isSpicyModeEnabled(id) ? 'spicy' : 'normal');
+    if (v === 'spicy' && SKILL_CUTIN_CARDS_SPICY[id]) return SKILL_CUTIN_CARDS_SPICY[id];
     return SKILL_CUTIN_CARDS[id] || SKILL_CUTIN_CARDS_SPICY[id] || '';
   }
 
   async function fetchHqCard(skillId, options = {}) {
-    const key = hqCardKey(skillId);
+    const key = hqCardKey(skillId, options.variant);
     if (!key) return null;
     return fetchHqByKey(key, HQ_CARD_BASE_URL, options);
   }
@@ -1433,7 +1469,7 @@
   // 이미 떠 있는 <img>를 고화질로 교체 (받는 동안 사라졌으면 무시)
   function applyHqCard(img, skillId, options) {
     if (!img || !skillId) return Promise.resolve(false);
-    const cached = hqCardCache.get(hqCardKey(skillId));
+    const cached = hqCardCache.get(hqCardKey(skillId, options && options.variant));
     if (cached) {
       if (img.src !== cached) img.src = cached;
       return Promise.resolve(true);
@@ -13824,7 +13860,7 @@
             <div class="mp-card" style="max-width:372px;max-height:86%;overflow-y:auto;">
               <h3>✨ 스킨 상점</h3>
               <p id="mp-skinshop-crystals" style="font-size:12px;color:#fff6b3;font-weight:800;margin-bottom:6px;"></p>
-              <p style="font-size:12px;color:#e5e7eb;">스킨 상품을 준비 중이에요. 조금만 기다려주세요!</p>
+              <div id="mp-skinshop-body"></div>
               <div class="mp-modal-actions" style="margin-top:10px;">
                 <button class="mp-btn" id="mp-skinshop-close">닫기</button>
               </div>
@@ -16630,11 +16666,90 @@
     if (!maybeShowSkinShopReveal()) maybeShowEndlessSurpriseReveal();
   }
 
+  let skinGachaResult = null; // { themeId, skillId, name }
+  function renderSkinShopModal() {
+    const crys = document.getElementById('mp-skinshop-crystals');
+    if (crys) crys.textContent = `💎 보유 크리스탈 ${(saveData?.crystals || 0).toLocaleString()}개`;
+    const body = document.getElementById('mp-skinshop-body');
+    if (!body) return;
+    body.innerHTML = SKIN_THEMES.map((theme) => {
+      const ownedCnt = theme.skins.filter((s) => isSkinOwned(theme.id, s.skillId)).length;
+      const allOwned = ownedCnt >= theme.skins.length;
+      const canPull = !allOwned && (saveData?.crystals || 0) >= theme.cost;
+      const rows = theme.skins.map((s) => {
+        const owned = isSkinOwned(theme.id, s.skillId);
+        const eq = equippedSkinTheme(s.skillId) === theme.id;
+        const btn = !owned ? '<span style="opacity:0.55;font-size:11px;font-weight:800;">미보유</span>'
+          : eq ? `<button type="button" class="mp-btn mp-btn-gold" data-skin-unequip="${s.skillId}" style="padding:4px 10px;font-size:11px;">✅ 장착 중</button>`
+          : `<button type="button" class="mp-btn" data-skin-equip="${s.skillId}" data-skin-theme="${theme.id}" style="padding:4px 10px;font-size:11px;">장착</button>`;
+        return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 2px;border-bottom:1px solid rgba(255,255,255,0.08);">
+          <span style="font-size:12px;font-weight:800;color:${owned ? '#fef08a' : '#cbd5e1'};">${owned ? '✨' : '🔒'} ${s.name}</span>${btn}</div>`;
+      }).join('');
+      const resultHtml = (skinGachaResult && skinGachaResult.themeId === theme.id)
+        ? `<div style="text-align:center;margin:8px 0;">
+             <img id="mp-skin-gacha-result-img" src="${getSkillCutinCard(skinGachaResult.skillId, theme.id)}" alt="${skinGachaResult.name}" draggable="false" style="width:100%;border-radius:12px;display:block;" />
+             <div style="font-size:13px;font-weight:900;color:#fef08a;margin-top:6px;">🎉 ${skinGachaResult.name} 획득!</div>
+           </div>`
+        : '';
+      return `<div style="margin-bottom:12px;">
+        <div style="font-size:14px;font-weight:900;color:#fff;">${theme.emoji} ${theme.name} 테마 <span style="font-size:11px;color:#fde68a;">(${ownedCnt}/${theme.skins.length})</span></div>
+        <div style="font-size:11px;color:#cbd5e1;margin:2px 0 4px;">중복 없이 뽑혀요. 다 모으면 더 뽑을 수 없어요.</div>
+        ${rows}
+        ${resultHtml}
+        <button type="button" class="mp-btn mp-btn-gold" data-skin-pull="${theme.id}" ${canPull ? '' : 'disabled'} style="width:100%;margin-top:8px;padding:10px;font-size:13px;">
+          ${allOwned ? '🏆 전부 모았어요!' : `🎰 1뽑기 💎${theme.cost}`}
+        </button>
+        ${!allOwned && (saveData?.crystals || 0) < theme.cost ? '<div style="font-size:11px;color:#fca5a5;text-align:center;margin-top:4px;">크리스탈이 부족해요. 무한 던전에서 모아보세요!</div>' : ''}
+      </div>`;
+    }).join('');
+    if (skinGachaResult) {
+      const img = document.getElementById('mp-skin-gacha-result-img');
+      if (img) applyHqCard(img, skinGachaResult.skillId, { variant: skinGachaResult.themeId, force: true, priority: true });
+    }
+    body.querySelectorAll('button[data-skin-pull]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const theme = skinThemeById(btn.dataset.skinPull);
+        if (!theme) return;
+        const pool = theme.skins.filter((s) => !isSkinOwned(theme.id, s.skillId));
+        if (pool.length === 0 || (saveData.crystals || 0) < theme.cost) return;
+        saveData.crystals -= theme.cost;
+        const picked = pool[Math.floor(Math.random() * pool.length)];
+        saveData.skinsOwned.push(skinOwnedKey(theme.id, picked.skillId));
+        if (!saveData.skinEquipped || typeof saveData.skinEquipped !== 'object') saveData.skinEquipped = {};
+        saveData.skinEquipped[picked.skillId] = theme.id;
+        skinGachaResult = { themeId: theme.id, skillId: picked.skillId, name: picked.name };
+        await saveGameData(saveData);
+        preloadHqCardsForEquipped();
+        if (sound && typeof sound.playUnlock === 'function') sound.playUnlock();
+        renderSkinShopModal();
+        renderHud();
+      });
+    });
+    body.querySelectorAll('button[data-skin-equip]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!saveData.skinEquipped || typeof saveData.skinEquipped !== 'object') saveData.skinEquipped = {};
+        saveData.skinEquipped[btn.dataset.skinEquip] = btn.dataset.skinTheme;
+        await saveGameData(saveData);
+        preloadHqCardsForEquipped();
+        if (sound && typeof sound.playPop === 'function') sound.playPop(1, 3, false);
+        renderSkinShopModal();
+      });
+    });
+    body.querySelectorAll('button[data-skin-unequip]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (saveData.skinEquipped) delete saveData.skinEquipped[btn.dataset.skinUnequip];
+        await saveGameData(saveData);
+        if (sound && typeof sound.playPop === 'function') sound.playPop(1, 2, false);
+        renderSkinShopModal();
+      });
+    });
+  }
+
   function openSkinShopModal() {
     const modal = document.getElementById('mp-skinshop-modal');
     if (!modal) return;
-    const crys = document.getElementById('mp-skinshop-crystals');
-    if (crys) crys.textContent = `💎 보유 크리스탈 ${(saveData?.crystals || 0).toLocaleString()}개`;
+    skinGachaResult = null;
+    renderSkinShopModal();
     modal.classList.add('show');
   }
 
@@ -17564,28 +17679,57 @@
     modal.classList.add('show');
   }
 
-  // 도감 스킬란에서 카드 클릭 시 크게 보기 (고화질 카드, 다시 클릭하면 닫힘)
+  // 도감 스킬란에서 카드 클릭 시 크게 보기 (고화질 카드, 위아래 스와이프로 의상/스킨 전환, 눌러서 닫기)
   function showSkillCodexLightbox(skillId) {
     const box = document.getElementById('mp-skill-codex-lightbox');
     const sk = HERO_SKILLS[skillId];
     if (!box || !sk) return;
     const elIdx = typeof sk.element === 'number' ? sk.element : (typeof sk.reqColor === 'number' ? sk.reqColor : 0);
     const blk = BLOCKS[elIdx] || BLOCKS[0];
-    const card = getSkillCutinCard(skillId);
-    box.innerHTML = `
-      ${card ? `<img src="${card}" alt="${sk.name} ${sk.skillName}" draggable="false" />` : ''}
-      <div class="mp-skill-codex-lightbox-title">${sk.skillName}</div>
-      <div class="mp-skill-codex-lightbox-sub">${sk.icon} ${sk.name} · ${blk.emoji}${blk.name} · ${sk.reqLabel || ''}</div>
-      <div class="mp-skill-codex-lightbox-sub" id="mp-skill-codex-hq-status" style="opacity:0.75;">눌러서 닫기</div>
-    `;
+    const variants = [{ variant: 'normal', label: sk.skillName }];
+    if (saveData && saveData.spicyMode) variants.push({ variant: 'spicy', label: sk.skillName + ' · 👀 화끈한 모드' });
+    for (const theme of SKIN_THEMES) {
+      const skin = theme.skins.find((s) => s.skillId === skillId);
+      if (skin && isSkinOwned(theme.id, skillId)) variants.push({ variant: theme.id, label: skin.name });
+    }
+    const current = equippedSkinTheme(skillId) || (isSpicyModeEnabled(skillId) ? 'spicy' : 'normal');
+    let vi = Math.max(0, variants.findIndex((v) => v.variant === current));
+    const renderVariant = () => {
+      const v = variants[vi];
+      const card = getSkillCutinCard(skillId, v.variant);
+      box.innerHTML = `
+        ${card ? `<img src="${card}" alt="${sk.name} ${sk.skillName}" draggable="false" />` : ''}
+        <div class="mp-skill-codex-lightbox-title">${v.label}</div>
+        <div class="mp-skill-codex-lightbox-sub">${sk.icon} ${sk.name} · ${blk.emoji}${blk.name} · ${sk.reqLabel || ''}</div>
+        <div class="mp-skill-codex-lightbox-sub" id="mp-skill-codex-hq-status" style="opacity:0.75;">눌러서 닫기</div>
+      `;
+      applyHqCard(box.querySelector('img'), skillId, { force: true, priority: true, variant: v.variant }).then((applied) => {
+        const status = box.querySelector('#mp-skill-codex-hq-status');
+        if (status && box.style.display !== 'none') {
+          const swipeHint = variants.length > 1 ? '위아래 스와이프로 전환 · ' : '';
+          status.textContent = (applied ? '고화질 적용됨 · ' : '내장 화질 (온라인에서 고화질로 교체) · ') + swipeHint + '눌러서 닫기';
+        }
+      });
+    };
     box.style.display = 'flex';
-    box.onclick = () => { box.style.display = 'none'; box.innerHTML = ''; };
-    applyHqCard(box.querySelector('img'), skillId, { force: true, priority: true }).then((applied) => {
-      const status = box.querySelector('#mp-skill-codex-hq-status');
-      if (status && box.style.display !== 'none') {
-        status.textContent = applied ? '고화질 적용됨 · 눌러서 닫기' : '내장 화질 (온라인에서 고화질로 교체) · 눌러서 닫기';
-      }
-    });
+    renderVariant();
+    let touchY = null;
+    let swiped = false;
+    box.ontouchstart = (e) => { touchY = e.touches[0].clientY; swiped = false; };
+    box.ontouchend = (e) => {
+      if (touchY === null || variants.length < 2) return;
+      const dy = e.changedTouches[0].clientY - touchY;
+      touchY = null;
+      if (Math.abs(dy) < 40) return;
+      swiped = true;
+      vi = (vi + (dy < 0 ? 1 : -1) + variants.length) % variants.length;
+      if (sound && typeof sound.playPop === 'function') sound.playPop(1, 2, false);
+      renderVariant();
+    };
+    box.onclick = () => {
+      if (swiped) { swiped = false; return; }
+      box.style.display = 'none'; box.innerHTML = '';
+    };
   }
 
   function renderCodexModal() {
@@ -17608,7 +17752,7 @@
       const seenSkills = new Set(Array.isArray(saveData.seenSkillCutins) ? saveData.seenSkillCutins : []);
       const allSkills = Object.values(HERO_SKILLS);
       if (cnt) cnt.textContent = ''; // 스킬란은 카운트를 표시하지 않음 (총 개수도 숨김)
-      if (sub) sub.textContent = '스킬을 사용해 컷인을 보면 기록돼요. 카드를 누르면 크게 볼 수 있고, 의상은 화끈한 모드 설정을 따라요!';
+      if (sub) sub.textContent = '스킬을 사용해 컷인을 보면 기록돼요. 카드를 누르면 크게 볼 수 있고, 위아래 스와이프로 의상·스킨을 전환할 수 있어요!';
       if (!sList) return;
       // 다른 도감 탭과 동일하게, 본 적 있는 스킬만 색인순으로 나열 (못 본 건 아예 표시 안 함)
       const discoveredSkills = allSkills
@@ -20079,7 +20223,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.25 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.26 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
