@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.42
+//@version 0.34.43
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.42
+//@display-name 퍼즐온리 블라스트 0.34.43
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.42)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.43)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -61,6 +61,7 @@
  * - 🎃 v0.34.40 할로윈 스킨 테마 추가, 뽑기 💎20으로 상향
  * - 🌐 v0.34.41 스킨 온라인 필요 안내 문구
  * - 🙈 v0.34.42 도감 스킨 언급은 엔딩 이후에만
+ * - 🙈 v0.34.43 스킨 선택 안내도 엔딩 이후에만
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -16804,7 +16805,7 @@
           ${owned.map(({ theme, skin }) => slide(theme.prefix + letter, skin.name, theme.name + ' 테마', equipped === theme.id, `data-picker-equip="${theme.id}"`)).join('')}
         </div>
         ${owned.length > 0 ? '<div style="text-align:center;font-size:11px;color:#cbd5e1;margin-top:6px;">← 스와이프해서 스킨 전환 →</div>' : `<div style="font-size:12px;color:#cbd5e1;text-align:center;padding:6px 0 0;">${hasAnySkin ? '아직 보유한 스킨이 없어요.' : '이 동료의 스킨은 아직 없어요.'}</div>`}
-        <div style="font-size:11px;color:#cbd5e1;text-align:center;margin-top:10px;">🌐 서버와 연결되지 않으면 스킨이 출력되지 않아요.</div>
+        ${isEndlessUnlocked(saveData) ? '<div style="font-size:11px;color:#cbd5e1;text-align:center;margin-top:10px;">🌐 서버와 연결되지 않으면 스킨이 출력되지 않아요.</div>' : ''}
         <button type="button" id="mp-picker-shop" class="mp-btn mp-btn-gold" style="width:100%;margin-top:8px;padding:10px;font-size:13px;">✨ 스킨 상점 가기</button>
       </div>`;
     document.body.appendChild(overlay);
@@ -20515,7 +20516,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.42 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.43 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
