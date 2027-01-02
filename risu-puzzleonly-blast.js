@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.34
+//@version 0.34.35
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.34
+//@display-name 퍼즐온리 블라스트 0.34.35
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.34)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.35)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -53,6 +53,7 @@
  * - 🎠 v0.34.32 스킨 테마 간 가로 슬라이드
  * - 🎉 v0.34.33 가챠 결과 팝업 연출
  * - 👕 v0.34.34 동료별 스킨 선택 창
+ * - 🖱️ v0.34.35 스킨 테마 마우스 드래그 스와이프
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -16834,6 +16835,40 @@
         ${!allOwned && (saveData?.crystals || 0) < theme.cost ? '<div style="font-size:11px;color:#fca5a5;text-align:center;margin-top:4px;">크리스탈이 부족해요. 무한 던전에서 모아보세요!</div>' : ''}
       </div></div>`;
     }).join('') + '</div>' + (SKIN_THEMES.length > 1 ? '<div style="text-align:center;font-size:11px;color:#cbd5e1;margin-top:6px;">← 스와이프해서 테마 전환 →</div>' : '');
+    // 테마 스트립: 마우스 드래그로도 스와이프
+    const themeStrip = document.getElementById('mp-skin-theme-strip');
+    if (themeStrip) {
+      let dragging = false, startX = 0, startScroll = 0, moved = false;
+      themeStrip.style.cursor = 'grab';
+      themeStrip.addEventListener('pointerdown', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        dragging = true; moved = false;
+        startX = e.clientX; startScroll = themeStrip.scrollLeft;
+        themeStrip.style.scrollSnapType = 'none';
+        themeStrip.style.cursor = 'grabbing';
+      });
+      themeStrip.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        if (Math.abs(dx) > 4) moved = true;
+        themeStrip.scrollLeft = startScroll - dx;
+      });
+      const endDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        themeStrip.style.cursor = 'grab';
+        themeStrip.style.scrollSnapType = 'x mandatory';
+        const w = themeStrip.clientWidth || 1;
+        const idx = Math.max(0, Math.min(SKIN_THEMES.length - 1, Math.round(themeStrip.scrollLeft / w)));
+        themeStrip.scrollTo({ left: idx * w, behavior: 'smooth' });
+      };
+      themeStrip.addEventListener('pointerup', endDrag);
+      themeStrip.addEventListener('pointerleave', endDrag);
+      // 드래그 후 클릭이 버튼을 누르지 않게
+      themeStrip.addEventListener('click', (e) => {
+        if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; }
+      }, true);
+    }
     // 미리보기: 자동 순환 + ‹ › 버튼으로 수동 전환
     const previewImgs = [...body.querySelectorAll('img.mp-skin-preview-img')];
     const showPreview = (previewImg) => {
@@ -20395,7 +20430,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.34 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.35 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
