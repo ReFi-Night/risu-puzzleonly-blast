@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.11
+//@version 0.34.12
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.11
+//@display-name 퍼즐온리 블라스트 0.34.12
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.11)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.12)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -30,6 +30,7 @@
  * - 🖼️ v0.34.9 고화질 카드 원본급으로 상향 (일반 1632px · 화끈 1216px)
  * - 🛠️ v0.34.10 고화질 받아오기 경로 추가 (risuFetch) + 크게 보기에 고화질 적용 표시
  * - 🛠️ v0.34.11 고화질 카드를 한 장씩 순서대로 받도록 수정 (동시 요청 시 응답이 섞이던 문제)
+ * - 🔎 v0.34.12 크게 보기에 고화질 받아오기 진단 표시 추가
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -1263,6 +1264,7 @@
   const hqCardPending = new Map(); // key -> Promise (중복 요청 방지)
   const hqCardFailedAt = new Map(); // key -> 마지막 실패 시각 (오프라인 시 재시도 간격)
   let hqFetchQueue = Promise.resolve(); // 동시 요청 시 응답이 섞이는 환경이 있어 한 장씩 순서대로 받는다
+  let hqLastDiag = ''; // 마지막 고화질 받아오기 실패 사유 (크게 보기 상태 표시용)
 
   function hqCardKey(skillId) {
     const idx = Object.keys(HERO_SKILLS).indexOf(skillId);
@@ -1293,17 +1295,18 @@
         // 일반 fetch 우선 (raw.githubusercontent는 CORS 허용), 막히면 nativeFetch 폴백.
         // nativeFetch가 URL 경로를 구분 못 해 엉뚱한 파일을 주는 환경이 있어 키 헤더로 검증한다.
         const fetchers = [];
-        if (typeof fetch === 'function') fetchers.push((u) => fetch(u));
+        if (typeof fetch === 'function') fetchers.push(['fetch', (u) => fetch(u)]);
         if (RisuAPI && typeof RisuAPI.risuFetch === 'function') {
-          fetchers.push((u) => RisuAPI.risuFetch(u, { method: 'GET' }));
+          fetchers.push(['risuFetch', (u) => RisuAPI.risuFetch(u, { method: 'GET' })]);
         }
         if (RisuAPI && typeof RisuAPI.nativeFetch === 'function') {
-          fetchers.push((u) => RisuAPI.nativeFetch(u, { method: 'GET' }));
+          fetchers.push(['nativeFetch', (u) => RisuAPI.nativeFetch(u, { method: 'GET' })]);
         }
         if (!fetchers.length) throw new Error('no fetch available');
         let text = '';
         let lastError = null;
-        for (const doFetch of fetchers) {
+        const diag = [];
+        for (const [fetcherName, doFetch] of fetchers) {
           try {
             const res = await Promise.race([
               doFetch(url),
@@ -1314,13 +1317,17 @@
             }
             const rawBody = typeof res.text === 'function' ? await res.text() : res.data;
             const body = String(rawBody || '').trim();
-            if (!body.startsWith(key + ':')) throw new Error('wrong card payload');
+            if (!body.startsWith(key + ':')) {
+              throw new Error('wrong payload len=' + body.length + ' head=' + body.slice(0, 16).replace(/[^ -~]/g, '?'));
+            }
             text = body.slice(key.length + 1);
             break;
           } catch (e) {
             lastError = e;
+            diag.push(fetcherName + ': ' + String((e && e.message) || e).slice(0, 80));
           }
         }
+        hqLastDiag = diag.join(' | ');
         if (!text) throw lastError || new Error('fetch failed');
         if (text.length % 5 !== 0) throw new Error('bad payload');
         const dataUrl = decodeEmbeddedImage(text);
@@ -17358,7 +17365,9 @@
     applyHqCard(box.querySelector('img'), skillId).then((applied) => {
       const status = box.querySelector('#mp-skill-codex-hq-status');
       if (status && box.style.display !== 'none') {
-        status.textContent = applied ? '고화질 적용됨 · 눌러서 닫기' : '내장 화질 (온라인에서 고화질로 교체) · 눌러서 닫기';
+        status.textContent = applied
+          ? '고화질 적용됨 · 눌러서 닫기'
+          : '내장 화질 · ' + (hqLastDiag || '대기 중') + ' · 눌러서 닫기';
       }
     });
   }
@@ -19833,7 +19842,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.11 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.12 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
