@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.43
+//@version 0.34.44
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.43
+//@display-name 퍼즐온리 블라스트 0.34.44
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.43)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.44)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -62,6 +62,7 @@
  * - 🌐 v0.34.41 스킨 온라인 필요 안내 문구
  * - 🙈 v0.34.42 도감 스킨 언급은 엔딩 이후에만
  * - 🙈 v0.34.43 스킨 선택 안내도 엔딩 이후에만
+ * - 🎄 v0.34.44 크리스마스 스킨 테마 추가
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -1383,6 +1384,15 @@
         { skillId: 'heavy_dynamite', name: '호박 폭탄 마기오' },
         { skillId: 'bind_whip', name: '화끈한 악마 메루올' },
         { skillId: 'spark_shot', name: '매드 사이언티스트 로덴' },
+      ],
+    },
+    {
+      id: 'christmas', name: '크리스마스', emoji: '🎄', cost: 20, prefix: 'S04',
+      skins: [
+        { skillId: 'burning_crash', name: '이글거리는 산타 블레인' },
+        { skillId: 'healing_light', name: '성탄의 천사 세빌트' },
+        { skillId: 'treasure_hunting', name: '선물 도둑 지롬' },
+        { skillId: 'hammer_smash', name: '장난감 요정 니엘' },
       ],
     },
   ];
@@ -20516,7 +20526,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.43 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.44 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
