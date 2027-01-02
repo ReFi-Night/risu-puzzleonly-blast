@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.38
+//@version 0.34.39
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.38
+//@display-name 퍼즐온리 블라스트 0.34.39
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.38)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.39)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -57,6 +57,7 @@
  * - 🧸 v0.34.36 스킨 선택 SD 슬라이드·도감 좌우 스와이프·뽑기 버그 수정
  * - 👀 v0.34.37 화끈한 의상을 스킨 슬라이드로 통합, 개별 토글 삭제
  * - 🙈 v0.34.38 평범 모드+스킨 상점 미해금 시 스킨 버튼 숨김
+ * - ⚖️ v0.34.39 블레인·일레스·리플론·아클란 +5강 부가능력 추가
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -1573,6 +1574,7 @@
       element: 0,
       unlockSubClear: { stageId: 'chili_desert', subStage: 1 },
       desc: '이 위치와 무작위 구간들 세로 10칸 파괴 → 🔥 불 속성 피해.',
+      subDesc: '파괴한 곳 중 🔥 불 블록 5개 생성',
     },
     plasma_dash: {
       id: 'plasma_dash',
@@ -1590,6 +1592,7 @@
       element: 1,
       unlockSubClear: { stageId: 'lemon_cave', subStage: 1 },
       desc: '대각선 네 방향으로 튕겨가며 10칸 파괴 → ✨ 빛 속성 피해.',
+      subDesc: '파괴한 곳 중 ✨ 빛 블록 5개 생성',
     },
     grass_arrow: {
       id: 'grass_arrow',
@@ -1607,6 +1610,7 @@
       element: 2,
       unlockSubClear: { stageId: 'pistachio_forest', subStage: 1 },
       desc: '이 위치와 무작위 구간들 가로 10칸 파괴 → 🍃 풀 속성 피해.',
+      subDesc: '파괴한 곳 중 🍃 풀 블록 5개 생성',
     },
     aqua_ball: {
       id: 'aqua_ball',
@@ -1624,6 +1628,7 @@
       element: 3,
       unlockSubClear: { stageId: 'mint_beach', subStage: 1 },
       desc: '주변 10칸 파괴 → 💧 물 속성 피해.',
+      subDesc: '파괴한 곳 중 💧 물 블록 5개 생성',
     },
     block_convert: {
       id: 'block_convert',
@@ -7262,36 +7267,52 @@
       const hasSub = getSkillLevel(sid, this.saveData) >= 5;
 
       if (sid === 'burning_crash') {
-        // 블레인 - 버닝 크래쉬: 이 위치와 무작위 구간들 세로 10(+강화)칸 파괴 -> 불 속성 피해
+        // 블레인 - 버닝 크래쉬: 이 위치와 무작위 구간들 세로 10(+강화)칸 파괴 -> 불 속성 피해 -> (+5강) 파괴한 곳 중 불 블록 5개 생성
         this.sound.playFireball();
-        this.spawnPopup(c + 0.5, r + 0.5, '🔥 버닝 크래쉬!!', '#ff9aa2', 1.32);
-        for (const p of runVerticalCols(destroyCount, '#ff4757', '#ff9aa2')) {
+        this.spawnPopup(c + 0.5, r + 0.5, hasSub ? '🔥 버닝 크래쉬!! (🔥×5)' : '🔥 버닝 크래쉬!!', '#ff9aa2', 1.32);
+        const destroyedPts = runVerticalCols(destroyCount, '#ff4757', '#ff9aa2');
+        for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue);
+        }
+        if (hasSub) {
+          this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 5, 0));
         }
         this.addScore(420);
       } else if (sid === 'plasma_dash') {
-        // 일레스 - 플라즈마 대쉬: 대각선 4방향 10(+강화)칸 반사 파괴 -> 빛 속성 피해
+        // 일레스 - 플라즈마 대쉬: 대각선 4방향 10(+강화)칸 반사 파괴 -> 빛 속성 피해 -> (+5강) 파괴한 곳 중 빛 블록 5개 생성
         this.sound.playArcane();
-        this.spawnPopup(c + 0.5, r + 0.5, '⚡ 플라즈마 대쉬!!', '#fff28c', 1.32);
-        for (const p of runDiagonalBounce(destroyCount, '#ffc312', '#fef08a')) {
+        this.spawnPopup(c + 0.5, r + 0.5, hasSub ? '⚡ 플라즈마 대쉬!! (✨×5)' : '⚡ 플라즈마 대쉬!!', '#fff28c', 1.32);
+        const destroyedPts = runDiagonalBounce(destroyCount, '#ffc312', '#fef08a');
+        for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue);
+        }
+        if (hasSub) {
+          this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 5, 1));
         }
         this.addScore(420);
       } else if (sid === 'grass_arrow') {
-        // 리플론 - 그래스 애로우: 이 위치와 무작위 구간들 가로 10(+강화)칸 파괴 -> 풀 속성 피해
+        // 리플론 - 그래스 애로우: 이 위치와 무작위 구간들 가로 10(+강화)칸 파괴 -> 풀 속성 피해 -> (+5강) 파괴한 곳 중 풀 블록 5개 생성
         this.sound.playSlash();
-        this.spawnPopup(c + 0.5, r + 0.5, '🍀 그래스 애로우!!', '#93f5b4', 1.32);
-        for (const p of runHorizontalRows(destroyCount, '#26c963', '#93f5b4')) {
+        this.spawnPopup(c + 0.5, r + 0.5, hasSub ? '🍀 그래스 애로우!! (🍃×5)' : '🍀 그래스 애로우!!', '#93f5b4', 1.32);
+        const destroyedPts = runHorizontalRows(destroyCount, '#26c963', '#93f5b4');
+        for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue);
+        }
+        if (hasSub) {
+          this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 5, 2));
         }
         this.addScore(420);
       } else if (sid === 'aqua_ball') {
-        // 아클란 - 아쿠아볼: 주변 10(+강화)칸 파괴 -> 물 속성 피해
+        // 아클란 - 아쿠아볼: 주변 10(+강화)칸 파괴 -> 물 속성 피해 -> (+5강) 파괴한 곳 중 물 블록 5개 생성
         this.sound.playSplash();
-        this.spawnPopup(c + 0.5, r + 0.5, '💧 아쿠아볼!!', '#96d4ff', 1.32);
+        this.spawnPopup(c + 0.5, r + 0.5, hasSub ? '💧 아쿠아볼!! (💧×5)' : '💧 아쿠아볼!!', '#96d4ff', 1.32);
         this.spawnShockwave(c + 0.5, r + 0.5, 3.1, '#258fff');
-        for (const p of pickNearestCells(destroyCount)) {
+        const destroyedPts = pickNearestCells(destroyCount);
+        for (const p of destroyedPts) {
           this.blastCell(p.rr, p.cc, chainQueue);
+        }
+        if (hasSub) {
+          this.queuePendingSkillEffect(() => this.convertDestroyedCellsToColor(destroyedPts, 5, 3));
         }
         this.addScore(420);
       } else if (sid === 'block_convert') {
@@ -20479,7 +20500,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.38 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.39 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
