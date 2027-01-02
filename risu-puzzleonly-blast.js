@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.20
+//@version 0.34.21
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.20
+//@display-name 퍼즐온리 블라스트 0.34.21
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.20)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.21)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -39,6 +39,7 @@
  * - 🖼️ v0.34.18 SD 고화질을 원본 투명 PNG로 교체
  * - 🎨 v0.34.19 일러스트 카드를 원본 PNG로 교체
  * - 📖 v0.34.20 도감 크게 보기 제목 느낌표 제거
+ * - 👗 v0.34.21 스킨 상점 버튼·해금 팝업 (전 랜드 클리어 후)
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -541,6 +542,7 @@
       endlessBestFloor: 0,
       endlessClaimedMilestones: [],
       endlessRevealSeen: false,
+      skinShopRevealSeen: false,
       endlessGuideSeen: false,
       activeRun: null,
       endlessActiveRun: null,
@@ -601,6 +603,7 @@
       merged.endlessRevealSeen = typeof merged.endlessRevealSeen === 'boolean'
         ? merged.endlessRevealSeen
         : (merged.endlessBestWave > 0);
+      merged.skinShopRevealSeen = merged.skinShopRevealSeen === true;
       if (!Array.isArray(merged.seenMonsters)) merged.seenMonsters = [];
       if (!Array.isArray(merged.seenGimmicks)) merged.seenGimmicks = [];
       merged.seenSkillCutins = Array.isArray(merged.seenSkillCutins)
@@ -13429,6 +13432,8 @@
         transition: opacity 0.22s ease, filter 0.22s ease;
       }
       #mp-endless-reveal-modal { z-index: 92; }
+      #mp-skinshop-reveal-modal { z-index: 93; }
+      #mp-skinshop-modal { z-index: 94; }
       .mp-endless-reveal-orb {
         width: 74px; height: 74px; border-radius: 50%;
         display: flex; align-items: center; justify-content: center; font-size: 38px;
@@ -13762,6 +13767,36 @@
                   <button class="mp-btn mp-btn-gold" id="mp-slot-unlock-shop" style="padding:9px 10px;font-size:12.5px;">🤝 지금 편성하기</button>
                   <button class="mp-btn" id="mp-slot-unlock-close" style="padding:9px 10px;font-size:12.5px;">확인</button>
                 </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Skin Shop Reveal Modal (v0.34.21) -->
+          <div class="mp-modal" id="mp-skinshop-reveal-modal">
+            <div class="mp-card mp-recruit-card" style="border-color:rgba(244,114,182,0.82);background:linear-gradient(160deg, rgba(80,7,36,0.97), rgba(15,23,42,0.98));">
+              <div class="mp-recruit-sunburst"></div>
+              <div class="mp-recruit-body">
+                <div class="mp-recruit-ribbon" style="background:linear-gradient(90deg, #ec4899, #f59e0b, #a855f7);color:#fff;">✨ SKIN SHOP OPEN · 스킨 상점 개방! ✨</div>
+                <div class="mp-endless-reveal-orb" style="background:radial-gradient(circle at 35% 30%, rgba(251,207,232,0.55), rgba(219,39,119,0.85) 55%, rgba(15,23,42,0.96));box-shadow:0 0 24px rgba(236,72,153,0.72), 0 0 10px rgba(250,204,21,0.45) inset;">👗</div>
+                <div class="mp-slot-unlock-stage" style="background:rgba(236,72,153,0.28);border-color:rgba(249,168,212,0.65);color:#fdf2f8;">🏆 전 17개 랜드 완주 달성!</div>
+                <div class="mp-recruit-name" style="font-size:19px;color:#fef08a;">👗 스킨 상점 오픈!</div>
+                <div class="mp-recruit-desc" style="color:#fce7f3;">모든 랜드를 정복한 당신에게 스킨 상점이 열렸습니다! 💎 크리스탈로 동료들의 특별한 의상을 만나보세요!</div>
+                <div class="mp-modal-actions" style="margin-top:8px;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                  <button class="mp-btn mp-btn-gold" id="mp-skinshop-reveal-go" style="padding:9px 10px;font-size:12.5px;">👗 지금 구경하기</button>
+                  <button class="mp-btn" id="mp-skinshop-reveal-close" style="padding:9px 10px;font-size:12.5px;">확인</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Skin Shop Modal (v0.34.21, 상품은 추후 추가) -->
+          <div class="mp-modal" id="mp-skinshop-modal">
+            <div class="mp-card" style="max-width:372px;max-height:86%;overflow-y:auto;">
+              <h3>👗 스킨 상점</h3>
+              <p id="mp-skinshop-crystals" style="font-size:12px;color:#fff6b3;font-weight:800;margin-bottom:6px;"></p>
+              <p style="font-size:12px;color:#e5e7eb;">스킨 상품을 준비 중이에요. 조금만 기다려주세요!</p>
+              <div class="mp-modal-actions" style="margin-top:10px;">
+                <button class="mp-btn" id="mp-skinshop-close">닫기</button>
               </div>
             </div>
           </div>
@@ -14137,6 +14172,9 @@
                 <div class="mp-start-row" style="grid-template-columns:1fr 1fr;">
                   <button class="mp-start-btn" id="mp-start-settings">⚙️ 설정</button>
                   <button class="mp-start-btn quit" id="mp-start-quit">✖ 종료</button>
+                </div>
+                <div id="mp-start-skinshop-row" style="display:none;justify-content:center;">
+                  <button class="mp-start-btn" id="mp-start-skinshop" style="width:62%;">👗 스킨 상점</button>
                 </div>
               </div>
             </div>
@@ -14986,6 +15024,23 @@
       if (sound && typeof sound.playPop === 'function') sound.playPop(2, 4, false);
       openEndlessEntryModal('mp-stage-modal');
     });
+    document.getElementById('mp-skinshop-reveal-go')?.addEventListener('click', () => {
+      document.getElementById('mp-skinshop-reveal-modal')?.classList.remove('show');
+      if (sound && typeof sound.playPop === 'function') sound.playPop(2, 4, false);
+      openSkinShopModal();
+    });
+    document.getElementById('mp-skinshop-reveal-close')?.addEventListener('click', () => {
+      document.getElementById('mp-skinshop-reveal-modal')?.classList.remove('show');
+      if (sound && typeof sound.playPop === 'function') sound.playPop(1, 2, false);
+      if (scheduleFitFn) scheduleFitFn();
+      maybeShowEndlessSurpriseReveal();
+    });
+    document.getElementById('mp-skinshop-close')?.addEventListener('click', () => {
+      document.getElementById('mp-skinshop-modal')?.classList.remove('show');
+      if (sound && typeof sound.playPop === 'function') sound.playPop(1, 2, false);
+      if (scheduleFitFn) scheduleFitFn();
+      maybeShowEndlessSurpriseReveal();
+    });
     document.getElementById('mp-endless-reveal-close')?.addEventListener('click', () => {
       document.getElementById('mp-endless-reveal-modal')?.classList.remove('show');
       if (sound && typeof sound.playPop === 'function') sound.playPop(1, 2, false);
@@ -15433,6 +15488,7 @@
     });
     document.getElementById('mp-start-shop').addEventListener('click', () => openShop(null));
     document.getElementById('mp-start-codex').addEventListener('click', openCodex);
+    document.getElementById('mp-start-skinshop')?.addEventListener('click', () => openSkinShopModal());
     document.getElementById('mp-start-quit').addEventListener('click', () => closeGame());
 
 
@@ -16471,6 +16527,7 @@
     const playBtn = document.getElementById('mp-start-play');
     const abandonBtn = document.getElementById('mp-start-abandon');
     const endlessRow = document.getElementById('mp-start-endless-row');
+    const skinShopRow = document.getElementById('mp-start-skinshop-row');
     const endlessBtn = document.getElementById('mp-start-endless');
     const endlessAbandonBtn = document.getElementById('mp-start-endless-abandon');
     const newBtn = document.getElementById('mp-start-new');
@@ -16490,6 +16547,7 @@
         playBtn.textContent = '🗺️ 스테이지 선택';
       }
     }
+    if (skinShopRow) skinShopRow.style.display = unlockedEndless ? 'flex' : 'none';
     if (endlessRow) {
       endlessRow.style.display = unlockedEndless ? '' : 'none';
       endlessRow.classList.toggle('has-abandon', Boolean(endlessInfo));
@@ -16537,12 +16595,35 @@
       mons.innerHTML = arts.map((item) => `<img src="${item.src}" draggable="false" alt="${item.name}" title="${item.name}" />`).join('');
     }
     el.classList.add('show');
-    maybeShowEndlessSurpriseReveal();
+    if (!maybeShowSkinShopReveal()) maybeShowEndlessSurpriseReveal();
+  }
+
+  function openSkinShopModal() {
+    const modal = document.getElementById('mp-skinshop-modal');
+    if (!modal) return;
+    const crys = document.getElementById('mp-skinshop-crystals');
+    if (crys) crys.textContent = `💎 보유 크리스탈 ${(saveData?.crystals || 0).toLocaleString()}개`;
+    modal.classList.add('show');
+  }
+
+  // 전 랜드 클리어 후 스킨 상점 해금 팝업 (무한 던전 팝업보다 먼저)
+  function maybeShowSkinShopReveal() {
+    if (!saveData || !isEndlessUnlocked(saveData) || saveData.skinShopRevealSeen) return false;
+    for (const blockId of ['mp-clear-modal', 'mp-unlock-modal', 'mp-recruit-modal', 'mp-slot-unlock-modal', 'mp-skinshop-reveal-modal', 'mp-endless-reveal-modal']) {
+      if (document.getElementById(blockId)?.classList.contains('show')) return false;
+    }
+    const modal = document.getElementById('mp-skinshop-reveal-modal');
+    if (!modal) return false;
+    saveData.skinShopRevealSeen = true;
+    saveGameData(saveData);
+    modal.classList.add('show');
+    if (sound && typeof sound.playUnlock === 'function') sound.playUnlock();
+    return true;
   }
 
   function maybeShowEndlessSurpriseReveal() {
     if (!saveData || !isEndlessUnlocked(saveData) || saveData.endlessRevealSeen) return false;
-    for (const blockId of ['mp-clear-modal', 'mp-unlock-modal', 'mp-recruit-modal', 'mp-slot-unlock-modal', 'mp-endless-reveal-modal']) {
+    for (const blockId of ['mp-clear-modal', 'mp-unlock-modal', 'mp-recruit-modal', 'mp-slot-unlock-modal', 'mp-skinshop-reveal-modal', 'mp-skinshop-modal', 'mp-endless-reveal-modal']) {
       if (document.getElementById(blockId)?.classList.contains('show')) return false;
     }
     const modal = document.getElementById('mp-endless-reveal-modal');
@@ -19949,7 +20030,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.20 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.21 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
