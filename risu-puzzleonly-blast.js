@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.29
+//@version 0.34.30
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.29
+//@display-name 퍼즐온리 블라스트 0.34.30
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.29)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.30)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -48,6 +48,7 @@
  * - 🎞️ v0.34.27 스킨 상점 미리보기 순환 표시
  * - 🍰 v0.34.28 파티시에 스킨 테마 추가
  * - 🧸 v0.34.29 스킨 SD 교체 준비·빈티지 색인순 정렬
+ * - 🐛 v0.34.30 도감 스킨 카드에 SD가 뜨던 캐시 충돌 수정
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -1388,7 +1389,7 @@
   function getSkillCutinCard(skillOrId, variant) {
     const id = typeof skillOrId === 'string' ? skillOrId : skillOrId?.id;
     if (!id) return '';
-    const hq = hqCardCache.get(hqCardKey(id, variant));
+    const hq = hqCardCache.get(HQ_CARD_BASE_URL + hqCardKey(id, variant));
     if (hq) return hq;
     const v = variant || equippedSkinTheme(id) || (isSpicyModeEnabled(id) ? 'spicy' : 'normal');
     if (v === 'spicy' && SKILL_CUTIN_CARDS_SPICY[id]) return SKILL_CUTIN_CARDS_SPICY[id];
@@ -1402,9 +1403,10 @@
   }
 
   async function fetchHqByKey(key, baseUrl, options = {}) {
-    if (hqCardCache.has(key)) return hqCardCache.get(key);
-    if (hqCardPending.has(key)) return hqCardPending.get(key);
-    if (!options.force && Date.now() - (hqCardFailedAt.get(key) || 0) < HQ_RETRY_COOLDOWN_MS) return null;
+    const cacheKey = baseUrl + key; // 카드/SD가 같은 키(S01K 등)를 써도 캐시가 섞이지 않게
+    if (hqCardCache.has(cacheKey)) return hqCardCache.get(cacheKey);
+    if (hqCardPending.has(cacheKey)) return hqCardPending.get(cacheKey);
+    if (!options.force && Date.now() - (hqCardFailedAt.get(cacheKey) || 0) < HQ_RETRY_COOLDOWN_MS) return null;
     const run = async () => {
       try {
         const url = baseUrl + key + '.b85?k=' + key + '&v=6';
@@ -1460,28 +1462,28 @@
         if (text.length % 5 !== 0) throw new Error('bad payload');
         const dataUrl = decodeEmbeddedImage(text);
         if (!dataUrl.startsWith('data:image/webp;base64,')) throw new Error('bad image');
-        hqCardFailedAt.delete(key);
-        hqCardCache.set(key, dataUrl);
+        hqCardFailedAt.delete(cacheKey);
+        hqCardCache.set(cacheKey, dataUrl);
         return dataUrl;
       } catch (_) {
-        hqCardFailedAt.set(key, Date.now());
+        hqCardFailedAt.set(cacheKey, Date.now());
         return null;
       } finally {
-        hqCardPending.delete(key);
+        hqCardPending.delete(cacheKey);
       }
     };
     const task = options.priority ? run() : hqFetchQueue.then(run, run);
     if (!options.priority) {
       hqFetchQueue = task.then(() => {}, () => {});
     }
-    hqCardPending.set(key, task);
+    hqCardPending.set(cacheKey, task);
     return task;
   }
 
   // 이미 떠 있는 <img>를 고화질로 교체 (받는 동안 사라졌으면 무시)
   function applyHqCard(img, skillId, options) {
     if (!img || !skillId) return Promise.resolve(false);
-    const cached = hqCardCache.get(hqCardKey(skillId, options && options.variant));
+    const cached = hqCardCache.get(HQ_CARD_BASE_URL + hqCardKey(skillId, options && options.variant));
     if (cached) {
       if (img.src !== cached) img.src = cached;
       return Promise.resolve(true);
@@ -1518,7 +1520,7 @@
     const theme = themeId ? skinThemeById(themeId) : null;
     const key = theme ? theme.prefix + info.letter : info.key;
     img.dataset.mpHqSd = key;
-    const cached = hqCardCache.get(key);
+    const cached = hqCardCache.get(SD_HQ_BASE_URL + key);
     if (cached) { img.src = cached; return; }
     fetchHqByKey(key, SD_HQ_BASE_URL).then((dataUrl) => {
       if (dataUrl && img.isConnected) img.src = dataUrl;
@@ -20290,7 +20292,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.29 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.30 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
