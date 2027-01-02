@@ -1,13 +1,13 @@
 //@name risu-puzzleonly-blast
 //@api 3.0
-//@version 0.34.7
+//@version 0.34.8
 //@update-url https://raw.githubusercontent.com/ReFi-Night/risu-puzzleonly-blast/main/risu-puzzleonly-blast.js
-//@display-name 퍼즐온리 블라스트 0.34.7
+//@display-name 퍼즐온리 블라스트 0.34.8
 //@arg button_location string 실행 버튼 위치 (chat, action, hamburger 중 입력 / 기본값: chat)
 //@arg sound_enabled string 기본 효과음 설정 (on 또는 off / 기본값: on)
 
 /**
- * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.7)
+ * RisuAI Plugin API v3.0 — 퍼즐온리 블라스트 (v0.34.8)
  *
  * - 즉시 진입(바로 보드 이어하기/시작) + RisuAI 답장 생성/도착 실시간 알림 배지(클릭 시 채팅 즉시 복귀)
  * - 레벨/EXP 폐지 · 공격력 10 고정(UI 비표시) · ❤️ 5하트 체력(일반 -1 / 보스 -2 · 체력 2 이하 위험 경고)
@@ -26,6 +26,7 @@
  * - 🎨 v0.34.5 도감 스킬란 크게 보기 제거 (목록에서 바로 감상)
  * - 🖼️ v0.34.6 고화질 컷인 카드: 온라인이면 GitHub에서 1088px 버전을 받아 교체, 오프라인이면 내장 544px 사용
  * - 🛠️ v0.34.7 고화질 카드가 전부 블레인으로 나오던 문제 수정 + SD 초상 256px 화질 복구
+ * - 🔍 v0.34.8 도감 스킬란 크게 보기 부활 (고화질 카드, 눌러서 닫기)
  *
  * 설치 방법:
  *   RisuAI 설정 -> 플러그인 -> 플러그인 가져오기(Import Plugin) -> 이 파일 선택
@@ -12452,7 +12453,7 @@
       }
       .mp-skill-codex-row {
         background: rgba(0, 0, 0, 0.3); border: 1.5px solid rgba(255, 255, 255, 0.16);
-        border-radius: 12px; padding: 8px;
+        border-radius: 12px; padding: 8px; cursor: pointer;
       }
       .mp-skill-codex-card {
         display: block; width: 100%; aspect-ratio: 544 / 372; object-fit: cover;
@@ -12469,6 +12470,27 @@
       .mp-skill-codex-name { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 900; color: #fffaf0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .mp-skill-codex-elem { flex: none; font-size: 10.5px; font-weight: 800; color: #ffe78a; }
       .mp-skill-codex-desc { margin-top: 3px; font-size: 10.5px; line-height: 1.45; color: #cfe2ff; }
+      #mp-skill-codex-lightbox {
+        position: absolute; inset: 0; z-index: 5;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+        background: rgba(8, 6, 20, 0.94); padding: 18px; cursor: pointer;
+      }
+      #mp-skill-codex-lightbox img {
+        width: 100%; max-width: 460px; aspect-ratio: 544 / 372; object-fit: cover;
+        border-radius: 12px; border: 2px solid rgba(253, 224, 71, 0.65);
+        box-shadow: 0 0 32px rgba(251, 146, 60, 0.45);
+        animation: mpSkillCodexZoom 0.25s ease-out both;
+        pointer-events: none;
+      }
+      @keyframes mpSkillCodexZoom {
+        from { transform: scale(0.94); opacity: 0; }
+        to { transform: scale(1); opacity: 1; }
+      }
+      .mp-skill-codex-lightbox-title {
+        font-size: 20px; font-weight: 900; font-style: italic; color: #ffffff; text-align: center;
+        text-shadow: 0 2px 0 rgba(15, 23, 42, 0.95), 0 4px 12px rgba(0, 0, 0, 0.8);
+      }
+      .mp-skill-codex-lightbox-sub { font-size: 11px; font-weight: 800; color: #cfe2ff; text-align: center; }
       .mp-gimmick-card {
         display: flex; gap: 9px; align-items: flex-start;
         background: rgba(0, 0, 0, 0.3); border: 1.5px solid rgba(255, 255, 255, 0.16);
@@ -13466,6 +13488,7 @@
                 <button class="mp-btn mp-btn-gold" id="mp-codex-close">닫기</button>
               </div>
             </div>
+            <div id="mp-skill-codex-lightbox" style="display:none;"></div>
           </div>
 
           <!-- Companion Recruit & Upgrade Modal -->
@@ -17302,6 +17325,25 @@
     modal.classList.add('show');
   }
 
+  // 도감 스킬란에서 카드 클릭 시 크게 보기 (고화질 카드, 다시 클릭하면 닫힘)
+  function showSkillCodexLightbox(skillId) {
+    const box = document.getElementById('mp-skill-codex-lightbox');
+    const sk = HERO_SKILLS[skillId];
+    if (!box || !sk) return;
+    const elIdx = typeof sk.element === 'number' ? sk.element : (typeof sk.reqColor === 'number' ? sk.reqColor : 0);
+    const blk = BLOCKS[elIdx] || BLOCKS[0];
+    const card = getSkillCutinCard(skillId);
+    box.innerHTML = `
+      ${card ? `<img src="${card}" alt="${sk.name} ${sk.skillName}" draggable="false" />` : ''}
+      <div class="mp-skill-codex-lightbox-title">${sk.skillName}!!</div>
+      <div class="mp-skill-codex-lightbox-sub">${sk.icon} ${sk.name} · ${blk.emoji}${blk.name} · ${sk.reqLabel || ''}</div>
+      <div class="mp-skill-codex-lightbox-sub" style="opacity:0.75;">눌러서 닫기</div>
+    `;
+    box.style.display = 'flex';
+    box.onclick = () => { box.style.display = 'none'; box.innerHTML = ''; };
+    applyHqCard(box.querySelector('img'), skillId);
+  }
+
   function renderCodexModal() {
     const grid = document.getElementById('mp-codex-grid');
     const gList = document.getElementById('mp-codex-gimmick-list');
@@ -17322,7 +17364,7 @@
       const seenSkills = new Set(Array.isArray(saveData.seenSkillCutins) ? saveData.seenSkillCutins : []);
       const allSkills = Object.values(HERO_SKILLS);
       if (cnt) cnt.textContent = ''; // 스킬란은 카운트를 표시하지 않음 (총 개수도 숨김)
-      if (sub) sub.textContent = '스킬을 사용해 컷인을 보면 기록돼요. 의상은 화끈한 모드 설정을 따라요!';
+      if (sub) sub.textContent = '스킬을 사용해 컷인을 보면 기록돼요. 카드를 누르면 크게 볼 수 있고, 의상은 화끈한 모드 설정을 따라요!';
       if (!sList) return;
       // 다른 도감 탭과 동일하게, 본 적 있는 스킬만 색인순으로 나열 (못 본 건 아예 표시 안 함)
       const discoveredSkills = allSkills
@@ -17337,7 +17379,7 @@
         const blk = BLOCKS[elIdx] || BLOCKS[0];
         const card = getSkillCutinCard(sk.id);
         return `
-          <div class="mp-skill-codex-row">
+          <div class="mp-skill-codex-row" data-skill="${sk.id}" title="눌러서 크게 보기">
             ${card ? `<img class="mp-skill-codex-card" src="${card}" alt="${sk.name} ${sk.skillName}" draggable="false" />` : ''}
             <div class="mp-skill-codex-meta">
               <span class="mp-skill-codex-name">${sk.icon} ${sk.name} · ${sk.skillName}</span>
@@ -17348,6 +17390,9 @@
       }).join('');
       sList.querySelectorAll('img.mp-skill-codex-card').forEach((img, i) => {
         if (discoveredSkills[i]) applyHqCard(img, discoveredSkills[i].sk.id);
+      });
+      sList.querySelectorAll('.mp-skill-codex-row[data-skill]').forEach((row) => {
+        row.addEventListener('click', () => showSkillCodexLightbox(row.dataset.skill));
       });
       return;
     }
@@ -19769,7 +19814,7 @@
         });
       }
 
-      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.7 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
+      console.log('[MonsterPuzzle] RisuAI Plugin v3 v0.34.8 (퍼즐온리 블라스트) initialized (button:', locArg + ')');
     } else {
       await openGame();
     }
